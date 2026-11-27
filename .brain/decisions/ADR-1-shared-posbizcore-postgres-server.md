@@ -1,8 +1,8 @@
-# ADR: Use the shared posbizcore PostgreSQL server
+# ADR: Use the shared posbizcore PostgreSQL server with a dedicated taskora role
 
 - Created: 2026-11-27 18:52 Africa/Johannesburg
 - Author: Charl (recorded with Claude Code)
-- Status: Draft
+- Status: Accepted
 - Supersedes: None
 
 ## Context
@@ -22,17 +22,23 @@ Taskora's `.env` was set up to use that server (`DB_HOST=postgres`, `DB_DATABASE
    Disadvantages: a one-off role setup step on the shared server; still depends on the posbizcore stack.
 
 ## Decision
-Proposed: option 1, because it is how the environment is already set up.
+Option 3: use the posbizcore Postgres server, with a dedicated `taskora` role that owns only Taskora's databases.
 
-- The `app` service joins the external `posbizcore_default` network and connects to `postgres:5432`.
-- Taskora uses only its own databases (`taskora_dev`, and later a test database if one is needed).
-- PHPUnit keeps using in-memory SQLite (`phpunit.xml`).
-
-Option 3 is a small step up from option 1 if access between projects becomes a concern.
+- The `app` service joins the external `posbizcore_default` network and connects to `postgres:5432` as `taskora`.
+- The `taskora` role has `LOGIN` only: no superuser, no `CREATEDB`, no `CREATEROLE`.
+- `taskora` owns `taskora_dev`, its `public` schema, and every table and sequence in it.
+- `CONNECT` and `TEMPORARY` on `taskora_dev` are revoked from `PUBLIC`, so other projects' roles cannot connect to it. `posbizcore` is a superuser and can still reach it.
+- Taskora uses only its own databases (`taskora_dev`, and later a test database if one is needed). PHPUnit keeps using in-memory SQLite (`phpunit.xml`).
+- The `taskora` password lives only in each developer's `.env`. It is never committed.
 
 ## Consequences
-Setup is lighter, and the three projects share one database server. The posbizcore stack must be running before Taskora starts. Wiping posbizcore's volume also wipes Taskora's data. Taskora's database user can reach the other projects' databases.
+Taskora cannot read or change the posbiz or posbizcore data, and a mistake in Taskora cannot drop their databases. Setup gains a one-off step to create the role (`docs/developer-setup.md` section 4).
+
+Still true from option 1: the posbizcore stack must be running before Taskora starts; `docker compose down -v` in posbizcore wipes Taskora's data too; and the Postgres version (17) is set by the posbizcore repo.
+
+`taskora` can still open a connection to the other databases, because they keep the default `CONNECT` grant to `PUBLIC`. It sees no tables there (checked on posbiz_dev and posbizcore_dev). Revoking that grant is up to those projects.
 
 ## Approval and evidence
-Approval: pending.
-Configuration: `docker-compose.yml`, `.env.example`, `docs/developer-setup.md` section 4. Tests: none.
+Approved by Charl on 2026-11-27 (Claude Code session, choosing option 3: "a dedicated taskora user would be good").
+Applied to the local shared server on 2026-11-27: role created, ownership of `taskora_dev` and its objects transferred, `PUBLIC` connect revoked. Checked with `php artisan migrate:status` (connects as `taskora@taskora_dev`) and by querying posbiz_dev and posbizcore_dev as `taskora` (0 tables visible).
+Implemented in: commit recorded in REL-3. Tests: none (configuration only; `phpunit.xml` uses SQLite).

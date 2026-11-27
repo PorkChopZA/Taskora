@@ -6,7 +6,7 @@ This guide sets up Taskora on a Windows development machine. Taskora runs Larave
 
 ## 1. Overview
 
-Taskora is a Laravel application. It runs as two containers, `app` (PHP-FPM) and `web` (Nginx). It does not run its own PostgreSQL. It uses its own database on the Postgres server from the posbizcore stack (ADR-1 in `.brain/decisions/`, status Draft).
+Taskora is a Laravel application. It runs as two containers, `app` (PHP-FPM) and `web` (Nginx). It does not run its own PostgreSQL. It uses its own database on the Postgres server from the posbizcore stack with its own `taskora` role (ADR-1 in `.brain/decisions/`).
 
 ## 2. Prerequisites
 
@@ -40,11 +40,11 @@ DB_CONNECTION=pgsql
 DB_HOST=postgres
 DB_PORT=5432
 DB_DATABASE=taskora_dev
-DB_USERNAME=posbizcore
-DB_PASSWORD=<the posbizcore stack's DB password>
+DB_USERNAME=taskora
+DB_PASSWORD=<the password you set for the taskora role in section 4>
 ```
 
-The database server is shared with the posbizcore stack (section 4), so the user and password are the ones posbizcore uses.
+The database server is shared with the posbizcore stack, but Taskora logs in with its own `taskora` role, which owns only `taskora_dev` (section 4, ADR-1).
 
 Never commit `.env`. It is listed in `.gitignore`.
 
@@ -60,22 +60,31 @@ Taskora connects to the posbizcore Postgres server: the `app` service joins posb
    docker compose ps
    ```
 
-2. Create the Taskora database once on that server:
+2. Create the `taskora` role once on that server, and set its password when prompted. Use the same password in `.env`:
 
    ```bash
-   docker exec posbizcore-postgres-1 createdb -U posbizcore taskora_dev
+   docker exec posbizcore-postgres-1 psql -U posbizcore -d postgres -c "CREATE ROLE taskora LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;"
+   docker exec -it posbizcore-postgres-1 psql -U posbizcore -d postgres -c "\password taskora"
    ```
 
-3. Confirm it exists:
+3. Create the Taskora database, owned by `taskora`, and stop other roles from connecting to it:
 
    ```bash
-   docker exec posbizcore-postgres-1 psql -U posbizcore -d taskora_dev -c "SELECT current_database(), version();"
+   docker exec posbizcore-postgres-1 createdb -U posbizcore -O taskora taskora_dev
+   docker exec posbizcore-postgres-1 psql -U posbizcore -d postgres -c "REVOKE CONNECT, TEMPORARY ON DATABASE taskora_dev FROM PUBLIC;"
+   docker exec posbizcore-postgres-1 psql -U posbizcore -d taskora_dev -c "ALTER SCHEMA public OWNER TO taskora;"
+   ```
+
+4. Confirm the role can connect:
+
+   ```bash
+   docker exec -it posbizcore-postgres-1 psql -h localhost -U taskora -d taskora_dev -c "SELECT current_user, current_database(), version();"
    ```
 
 Notes:
 
 - The Postgres version is pinned in posbizcore's `docker-compose.yml`, not in this repo.
-- Taskora uses only its own databases (`taskora_dev`), never posbizcore's or posbiz's.
+- Taskora uses only its own databases (`taskora_dev`), never posbizcore's or posbiz's. The `taskora` role is not a superuser and has no privileges on the other projects' tables.
 - `docker compose down -v` in posbizcore deletes its Postgres volume, and that includes the Taskora databases.
 - The PHPUnit suite doesn't use Postgres. `phpunit.xml` runs tests against in-memory SQLite.
 
@@ -159,6 +168,5 @@ Set the Database field to `taskora_dev`. If it is left empty, some clients conne
 
 ## 11. Open items
 
-- Approval of ADR-1 (shared posbizcore Postgres server).
 - Exact PHP version to pin. The Dockerfile uses `php:8.4-fpm`, and `composer.json` requires PHP `^8.3`.
 - Install Laravel Boost (`composer require laravel/boost --dev && php artisan boost:install`), as `CLAUDE.md` asks.
