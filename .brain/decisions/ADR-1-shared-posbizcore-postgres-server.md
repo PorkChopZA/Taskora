@@ -41,4 +41,4 @@ Still true from option 1: the posbizcore stack must be running before Taskora st
 ## Approval and evidence
 Approved by Charl on 2026-11-27 (Claude Code session, choosing option 3: "a dedicated taskora user would be good").
 Applied to the local shared server on 2026-11-27: role created, ownership of `taskora_dev` and its objects transferred, `PUBLIC` connect revoked. Checked with `php artisan migrate:status` (connects as `taskora@taskora_dev`) and by querying posbiz_dev and posbizcore_dev as `taskora` (0 tables visible).
-Implemented in: commit recorded in REL-3. Tests: none (configuration only; `phpunit.xml` uses SQLite).
+Implemented in: commit 89dbad0 (branch feature/project-brain, see REL-3). Tests: none (configuration only; `phpunit.xml` uses SQLite).
