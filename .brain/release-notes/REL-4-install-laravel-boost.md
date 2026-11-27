@@ -20,6 +20,7 @@ For developers: Laravel Boost guidelines are now in `CLAUDE.md` and `AGENTS.md`,
 
 ## Validation
 Committed on branch `feature/project-brain`. Not pushed, merged or deployed. `boost:install` completed without errors. The MCP server was not started, because the running containers still use the old `posbiz` project name (KN-1). Not reviewed.
+Update 2026-11-27 19:05 Africa/Johannesburg: after the containers were recreated as `taskora-app-1` and `taskora-web-1`, the MCP server connected from Claude Code, and its `get-absolute-url` tool returned http://localhost:8083.
 
 ## Customer release note (draft)
 None needed. This is an internal change with no effect on customers.
