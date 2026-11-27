@@ -29,6 +29,7 @@ Committed on branch `feature/phase-4-swimlanes-cards` (from `feature/phase-3-boa
 The tests run on SQLite, which ignores row locks, so ordering was also checked on PostgreSQL against the running app: as owner@acme.test, created board "Sprint 12" (got To do, Doing, Done), added four cards, used Move to (top of Doing, bottom of Done), then made twelve JSON moves into the same slot until the gap ran out. Move 11 renumbered the swimlane, and the final order and positions were correct (1024, 1280, 1536, 3072). No errors were logged. This board remains in the local dev database. Screenshots of the board and an open card matched the theme.
 Due date column is `due_on` (date), where ADR-7 says `due_at`; recorded in the plan.
 Not reviewed in a PR.
+Update 2026-11-27 20:15 Africa/Johannesburg: merged into `main` by fast-forward to 4753dda and pushed to GitHub, at Charl's request. No pull request or review. The full suite passed (247 tests) on that commit before the merge.
 
 ## Customer release note (draft)
 **Your boards come to life**

@@ -20,6 +20,7 @@ Adds `docs/plan-v0.1-multi-tenant-kanban.md`, the plan for turning Taskora into 
 
 ## Validation
 Committed on branch `feature/phase-0-foundations`. Not pushed, merged or deployed. Documents only; no tests apply. Not reviewed in a PR.
+Update 2026-11-27 20:15 Africa/Johannesburg: merged into `main` by fast-forward to 4753dda and pushed to GitHub, at Charl's request. No pull request or review. The full suite passed (247 tests) on that commit before the merge.
 
 ## Customer release note (draft)
 None needed. This is an internal planning change.

@@ -26,6 +26,7 @@ Committed on branch `feature/phase-3-boards` (from `feature/phase-2-invitations`
 Against the running app: owner@acme.test created three boards in Acme Design (Website relaunch, Annual report, Hiring); aisha@acme.test (member) renamed Hiring to Hiring 2027 but got 403 archiving it; the owner archived and restored it; admin@example.com opened an Acme board; the member got 404 for an Acme board under `/karoo`. These boards remain in the local dev database. Screenshots of the list and an archived board matched the theme.
 Implementation note: the current client is now bound in the container while a client page is handled, as ADR-5 describes (REL-10 noted it wasn't yet).
 Not reviewed in a PR.
+Update 2026-11-27 20:15 Africa/Johannesburg: merged into `main` by fast-forward to 4753dda and pushed to GitHub, at Charl's request. No pull request or review. The full suite passed (247 tests) on that commit before the merge.
 
 ## Customer release note (draft)
 **Boards**

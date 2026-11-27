@@ -30,6 +30,7 @@ Committed on branch `feature/phase-6-real-dashboard` (from `feature/phase-5-drag
 Against the running app on PostgreSQL: Acme Design's home showed 4 cards on 4 boards, 1 overdue ("Write brief", due 25 Nov), the recently updated cards and the team; Karoo Hardware (no boards, no members) showed the empty states to the platform administrator. Screenshots matched the theme. One error was logged at 18:12:58 UTC ("Undefined variable $completed"): a page loaded in the minute between the new controller and the new view being written; later requests returned 200.
 Plan wording changed: "my cards due soon" became due soon across the client plus "Added by me", and "recently moved" became "recently updated", because cards have no assignees and moves aren't logged yet (plan Phase 6).
 Not reviewed in a PR.
+Update 2026-11-27 20:15 Africa/Johannesburg: merged into `main` by fast-forward to 4753dda and pushed to GitHub, at Charl's request. No pull request or review. The full suite passed (247 tests) on that commit before the merge.
 
 ## Customer release note (draft)
 **Your overview, for real**

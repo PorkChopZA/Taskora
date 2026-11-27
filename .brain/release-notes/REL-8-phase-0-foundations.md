@@ -27,6 +27,7 @@ Committed on branch `feature/phase-0-foundations`. Not pushed, merged or deploye
 `php artisan test`: 27 passed (96 assertions), including 7 new tests for the command. Pint passed.
 Against the running app: both seeded users have UUIDv7 IDs; `admin@example.com` signs in and the session row stores the user's UUID; a test email sent through the app reached Mailpit from `noreply@taskora.test`; the `taskora` role still owns every table.
 Not reviewed in a PR.
+Update 2026-11-27 20:15 Africa/Johannesburg: merged into `main` by fast-forward to 4753dda and pushed to GitHub, at Charl's request. No pull request or review. The full suite passed (247 tests) on that commit before the merge.
 
 ## Customer release note (draft)
 None needed. This is internal groundwork with no customer-facing change.

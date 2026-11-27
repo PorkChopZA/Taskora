@@ -27,6 +27,7 @@ Committed on branch `feature/phase-2-invitations` (from `feature/phase-1-clients
 Run end to end against the running app with real email through Mailpit: the platform admin invited owner@acme.test to Acme Design; the email arrived with a working link; the invitee created an account and landed on `/acme-design`; the link then answered 404; the new administrator invited aisha@acme.test as a member, who accepted; the member got 403 on Members and 404 on `/karoo`; suspending Acme Design showed the member the suspended page, and restoring it let them back in. Screenshots of the members page, the invitation page, the client switcher and the client home matched the theme. These test accounts (owner@acme.test, aisha@acme.test) remain in the local dev database.
 Implementation notes against the ADRs: the current client is carried by the route parameter and `URL::defaults` (KN-6), not bound separately in the container as ADR-5 describes; the `BelongsToClient` trait moves to Phase 3 (plan updated).
 Not reviewed in a PR.
+Update 2026-11-27 20:15 Africa/Johannesburg: merged into `main` by fast-forward to 4753dda and pushed to GitHub, at Charl's request. No pull request or review. The full suite passed (247 tests) on that commit before the merge.
 
 ## Customer release note (draft)
 **Invite your team**

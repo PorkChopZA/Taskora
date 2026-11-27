@@ -31,6 +31,7 @@ Committed on branch `feature/phase-1-clients` (from `feature/phase-0-foundations
 `php artisan test`: 64 passed (191 assertions), including 37 new client tests. Pint passed.
 Against the running app as `admin@example.com`: created three clients (Acme Design, Karoo Hardware, Bayside Books; they remain in the local dev database), the empty slug became `acme-design`, the slug `admin` was refused with "That slug is reserved by Taskora. Choose another.", Bayside Books was suspended. `test@example.com` got 403 on `/admin/clients`. Screenshots of the list, edit and error states matched the theme.
 Not reviewed in a PR.
+Update 2026-11-27 20:15 Africa/Johannesburg: merged into `main` by fast-forward to 4753dda and pushed to GitHub, at Charl's request. No pull request or review. The full suite passed (247 tests) on that commit before the merge.
 
 ## Customer release note (draft)
 None needed yet. Clients can't use anything until invitations arrive in Phase 2.
