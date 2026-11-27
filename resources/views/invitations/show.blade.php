@@ -9,7 +9,7 @@
         @case('accept')
             <form method="POST" action="{{ route('invitations.accept', $token) }}" class="mt-6">
                 @csrf
-                <x-button type="submit" variant="primary" class="w-full">Accept and open {{ $invitation->client->name }}</x-button>
+                <x-button size="lg" type="submit" variant="primary" class="w-full">Accept and open {{ $invitation->client->name }}</x-button>
             </form>
             @break
 
@@ -19,13 +19,13 @@
             </p>
             <form method="POST" action="{{ route('logout') }}" class="mt-4">
                 @csrf
-                <x-button type="submit" class="w-full">Sign out</x-button>
+                <x-button size="lg" type="submit" class="w-full">Sign out</x-button>
             </form>
             @break
 
         @case('sign-in')
             <p class="mt-6 text-sm">You already have a {{ config('app.name') }} account. Sign in with it to accept.</p>
-            <x-button :href="route('login')" variant="primary" class="mt-4 w-full">Sign in to accept</x-button>
+            <x-button size="lg" :href="route('login')" variant="primary" class="mt-4 w-full">Sign in to accept</x-button>
             @break
 
         @default
@@ -35,7 +35,7 @@
                 <x-form.field name="name" label="Your name" autocomplete="name" required autofocus />
                 <x-form.field name="password" label="Password" type="password" autocomplete="new-password" required hint="At least 8 characters." />
                 <x-form.field name="password_confirmation" label="Confirm password" type="password" autocomplete="new-password" required />
-                <x-button type="submit" variant="primary" class="mt-1 w-full">Create account and join</x-button>
+                <x-button size="lg" type="submit" variant="primary" class="mt-1 w-full">Create account and join</x-button>
             </form>
     @endswitch
 </x-layouts.guest>

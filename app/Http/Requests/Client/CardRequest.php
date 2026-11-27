@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Client;
 
+use App\Casts\SanitizedHtml;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -31,7 +32,7 @@ class CardRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:200'],
-            'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:'.SanitizedHtml::MAX_LENGTH],
             'due_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
         ];
     }

@@ -14,6 +14,7 @@ use App\Http\Controllers\Client\CardCommentController;
 use App\Http\Controllers\Client\CardController;
 use App\Http\Controllers\Client\CardLabelController;
 use App\Http\Controllers\Client\CardMoveController;
+use App\Http\Controllers\Client\CardPanelController;
 use App\Http\Controllers\Client\ChecklistItemController;
 use App\Http\Controllers\Client\ChecklistItemMoveController;
 use App\Http\Controllers\Client\HomeController;
@@ -77,6 +78,8 @@ Route::middleware(['auth', SetCurrentClient::class])
     ->group(function () {
         Route::get('/', HomeController::class)->name('home');
         Route::get('/my-tasks', MyTasksController::class)->name('my-tasks');
+        // The card drawer on its own, opened by app.js over the current page. {card} via the client's cards.
+        Route::get('/cards/{card}/panel', CardPanelController::class)->name('cards.panel');
 
         // Boards (plan Phase 3): every member; archiving is limited by BoardPolicy.
         Route::resource('boards', BoardController::class)->except(['create', 'destroy']);

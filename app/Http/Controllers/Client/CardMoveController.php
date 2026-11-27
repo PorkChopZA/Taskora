@@ -48,8 +48,7 @@ class CardMoveController extends Controller
             return response()->json(['id' => $card->getKey(), 'swimlane_id' => $card->swimlane_id, 'position' => $card->position]);
         }
 
-        return redirect()
-            ->route('client.boards.cards.show', ['board' => $board, 'card' => $card])
+        return $this->backToCard($request, $board, $card)
             ->with('status', "Moved {$card->title} to {$swimlane->name}.");
     }
 }

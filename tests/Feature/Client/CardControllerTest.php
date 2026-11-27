@@ -109,7 +109,7 @@ class CardControllerTest extends TestCase
 
         $card->refresh();
         $this->assertSame('Write the brief', $card->title);
-        $this->assertSame('Two pages.', $card->description);
+        $this->assertSame('<p>Two pages.</p>', $card->description);
         $this->assertSame('2026-12-15', $card->due_on->format('Y-m-d'));
     }
 

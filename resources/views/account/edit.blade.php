@@ -20,7 +20,7 @@
 
                 <div class="flex flex-col gap-1.5">
                     <label for="timezone" class="text-xs font-medium text-ink">Time zone</label>
-                    <select id="timezone" name="timezone" aria-describedby="timezone-hint" class="h-8 rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                    <select id="timezone" name="timezone" aria-describedby="timezone-hint" class="h-9 rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
                         @foreach ($timezones as $region => $zones)
                             <optgroup label="{{ $region }}">
                                 @foreach ($zones as $zone)

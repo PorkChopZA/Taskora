@@ -25,7 +25,7 @@
         @if ($hasError) aria-invalid="true" @endif
         @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
         {{ $attributes->except(['id', 'class'])->class([
-            'h-8 w-full rounded-lg border bg-white px-2.5 text-sm text-ink outline-none transition-colors placeholder:text-ink-subtle focus:ring-2',
+            'h-9 w-full rounded-lg border bg-white px-2.5 text-sm text-ink outline-none transition-colors placeholder:text-ink-subtle focus:ring-2',
             'border-line focus:border-primary focus:ring-primary/20' => ! $hasError,
             'border-danger focus:border-danger focus:ring-danger/20' => $hasError,
         ]) }}

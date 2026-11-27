@@ -9,7 +9,7 @@
     <form method="POST" action="{{ route('password.email') }}" class="mt-6 flex flex-col gap-4">
         @csrf
         <x-form.field name="email" label="Email" type="email" autocomplete="username" required autofocus />
-        <x-button type="submit" variant="primary" class="w-full">Email me a reset link</x-button>
+        <x-button size="lg" type="submit" variant="primary" class="w-full">Email me a reset link</x-button>
     </form>
 
     <p class="mt-6 text-center text-xs"><a href="{{ route('login') }}" class="font-medium text-primary hover:underline">Back to sign in</a></p>

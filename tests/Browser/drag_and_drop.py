@@ -1,4 +1,5 @@
-"""Real-browser check of board drag and drop (ADR-8, ADR-14).
+"""Real-browser check of board drag and drop (ADR-8, ADR-14) and of opening cards in a drawer without
+leaving the page.
 
 Runs against throwaway data from `php artisan taskora:browser-fixture create`, passed in through the
 BOARD_URL, EMAIL and PASSWORD environment variables. Use tests/Browser/run.sh rather than running this
@@ -100,10 +101,56 @@ with sync_playwright() as p:
         page.screenshot(path=f"{OUT_DIR}/refused-{label}.png")
         page.unroute("**/move")
 
-    # 4. A plain click still opens the card.
+    # 4. A plain click opens the card's drawer over the board without leaving the page; Escape closes it.
     page.reload()
+    board_path = urlsplit(page.url).path
     page.locator("[data-card] a").first.click()
-    check("/cards/" in page.url and page.locator("[data-card-panel]").is_visible(), "a click opens the card panel")
+    page.locator("[data-card-panel-root] [data-card-panel]").wait_for()
+    check(urlsplit(page.url).path == board_path and "card=" in urlsplit(page.url).query,
+          "a click opens the drawer on the board page, adding only ?card= to the address")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
+    check(page.locator("[data-card-panel]").count() == 0 and "card=" not in page.url, "Escape closes the drawer")
+    page.locator("[data-card] a").first.click()
+    page.locator("[data-card-panel-root] [data-card-panel]").wait_for()
+    page.go_back()
+    page.wait_for_timeout(300)
+    check(page.locator("[data-card-panel]").count() == 0 and urlsplit(page.url).path == board_path and "card=" not in page.url,
+          "Back closes a drawer opened by a click and stays on the board")
+
+    # 4b. Clicking a swimlane's node on the drawer's progress line moves the card there, and the drawer stays.
+    card_link = column(page, "To do").locator("[data-card] a").first
+    moved = card_link.locator("[data-card-title]").inner_text().strip()
+    card_link.click()
+    page.locator("[data-card-progress]").wait_for()
+    page.screenshot(path=f"{OUT_DIR}/progress-line.png", clip={"x": 0, "y": 0, "width": 1440, "height": 220})
+    page.locator("[data-card-progress] button[title='Move to Doing']").click()
+    page.wait_for_load_state("networkidle")
+    page.locator("[data-card-progress] [aria-current='step']").wait_for()
+    current = page.locator("[data-card-progress] [aria-current='step']").locator("xpath=ancestor::li[1]").inner_text().strip()
+    check(current == "Doing" and moved in titles(page, "Doing") and urlsplit(page.url).path == board_path,
+          "clicking a node on the progress line moves the card there and keeps the drawer open on the board")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
+
+    # 5. On another page (the Overview), a card opens over that page, and saving returns to it.
+    overview = BOARD_URL.split("/boards/")[0]
+    page.goto(overview)
+    page.locator("a[data-card-id]:visible").first.click()
+    page.locator("[data-card-panel-root] [data-card-panel]").wait_for()
+    check(urlsplit(page.url).path == urlsplit(overview).path, "a card on the Overview opens there")
+    page.fill("[data-card-panel] #title", "Renamed in the drawer")
+    page.click("[data-card-panel] button:has-text('Save card')")
+    page.wait_for_load_state("networkidle")
+    page.locator("[data-card-panel-root] [data-card-panel]").wait_for()
+    check(urlsplit(page.url).path == urlsplit(overview).path and "card=" in page.url
+          and page.locator("[data-card-panel] #title").input_value() == "Renamed in the drawer",
+          "saving in the drawer returns to the Overview with the drawer open again")
+    page.screenshot(path=f"{OUT_DIR}/drawer-on-overview.png")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
+    check(page.locator("[data-card-panel]").count() == 0 and urlsplit(page.url).path == urlsplit(overview).path,
+          "Escape closes the drawer and the Overview stays")
 
     check(errors == [], "no JavaScript errors" + (": " + "; ".join(errors) if errors else ""))
     browser.close()

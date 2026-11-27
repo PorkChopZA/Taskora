@@ -38,6 +38,11 @@
             <main class="p-4 md:p-6">
                 {{ $slot }}
             </main>
+
+            {{-- Card drawers opened without leaving the page go here (app.js). --}}
+            @if (request()->routeIs('client.*'))
+                <div data-card-panel-root data-card-panel-base="{{ route('client.home') }}/cards"></div>
+            @endif
         </div>
     </div>
 </x-layouts.app>

@@ -43,8 +43,7 @@ class CardLabelController extends Controller
             }
         });
 
-        return redirect()
-            ->route('client.boards.cards.show', ['board' => $board, 'card' => $card])
+        return $this->backToCard($request, $board, $card)
             ->with('status', 'Saved the labels.');
     }
 }

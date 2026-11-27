@@ -32,9 +32,9 @@
                             @method('PATCH')
                             <span class="size-3 shrink-0 rounded-full {{ $label->colour->swatchClasses() }}" aria-hidden="true"></span>
                             <label for="label-name-{{ $label->id }}" class="sr-only">Name of {{ $label->name }}</label>
-                            <input id="label-name-{{ $label->id }}" name="name" value="{{ $label->name }}" maxlength="40" required class="h-8 min-w-0 grow rounded-lg border border-line px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                            <input id="label-name-{{ $label->id }}" name="name" value="{{ $label->name }}" maxlength="40" required class="h-9 min-w-0 grow rounded-lg border border-line px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
                             <label for="label-colour-{{ $label->id }}" class="sr-only">Colour of {{ $label->name }}</label>
-                            <select id="label-colour-{{ $label->id }}" name="colour" class="h-8 rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                            <select id="label-colour-{{ $label->id }}" name="colour" class="h-9 rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
                                 @foreach ($colours as $colour)
                                     <option value="{{ $colour->value }}" @selected($label->colour === $colour)>{{ $colour->label() }}</option>
                                 @endforeach
@@ -55,11 +55,11 @@
             @csrf
             <div class="flex min-w-0 grow flex-col gap-1.5">
                 <label for="new-label-name" class="text-xs font-medium text-ink">New label</label>
-                <input id="new-label-name" name="name" maxlength="40" required value="{{ $errors->label->any() ? old('name') : '' }}" class="h-8 rounded-lg border border-line px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                <input id="new-label-name" name="name" maxlength="40" required value="{{ $errors->label->any() ? old('name') : '' }}" class="h-9 rounded-lg border border-line px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
             </div>
             <div class="flex flex-col gap-1.5">
                 <label for="new-label-colour" class="text-xs font-medium text-ink">Colour</label>
-                <select id="new-label-colour" name="colour" class="h-8 rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                <select id="new-label-colour" name="colour" class="h-9 rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
                     @foreach ($colours as $colour)
                         <option value="{{ $colour->value }}" @selected(old('colour') === $colour->value)>{{ $colour->label() }}</option>
                     @endforeach

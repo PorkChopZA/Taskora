@@ -40,6 +40,6 @@
             Keep me signed in on this computer
         </label>
 
-        <x-button type="submit" variant="primary" class="mt-1 w-full">Sign in</x-button>
+        <x-button size="lg" type="submit" variant="primary" class="mt-1 w-full">Sign in</x-button>
     </form>
 </x-layouts.guest>

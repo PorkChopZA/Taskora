@@ -71,7 +71,7 @@
                         <input id="invite-email" name="email" type="email" required autocomplete="off" value="{{ $errors->invitation->any() ? old('email') : '' }}"
                             @if ($errors->invitation->has('email')) aria-invalid="true" aria-describedby="invite-email-error" @endif
                             @class([
-                                'h-8 w-full rounded-lg border bg-white px-2.5 text-sm text-ink outline-none focus:ring-2',
+                                'h-9 w-full rounded-lg border bg-white px-2.5 text-sm text-ink outline-none focus:ring-2',
                                 'border-line focus:border-primary focus:ring-primary/20' => ! $errors->invitation->has('email'),
                                 'border-danger focus:border-danger focus:ring-danger/20' => $errors->invitation->has('email'),
                             ])>

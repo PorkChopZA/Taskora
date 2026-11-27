@@ -38,7 +38,7 @@
                                     @csrf
                                     @method('PATCH')
                                     <label for="role-{{ $membership->id }}" class="sr-only">Role for {{ $membership->user->name }}</label>
-                                    <select id="role-{{ $membership->id }}" name="role" class="h-8 rounded-lg border border-line bg-white px-2 text-xs text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                                    <select id="role-{{ $membership->id }}" name="role" class="h-9 rounded-lg border border-line bg-white px-2 text-xs text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
                                         @foreach ($roles as $role)
                                             <option value="{{ $role->value }}" @selected($membership->role === $role)>{{ $role->label() }}</option>
                                         @endforeach
@@ -95,7 +95,7 @@
                 <x-form.field name="email" label="Email" type="email" autocomplete="off" required />
                 <div class="flex flex-col gap-1.5">
                     <label for="invite-role" class="text-xs font-medium text-ink">Role</label>
-                    <select id="invite-role" name="role" class="h-8 rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                    <select id="invite-role" name="role" class="h-9 rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
                         @foreach ($roles as $role)
                             <option value="{{ $role->value }}" @selected(old('role', App\Enums\Role::Member->value) === $role->value)>{{ $role->label() }}</option>
                         @endforeach

@@ -50,8 +50,7 @@ class CardAssigneeController extends Controller
             Mail::to($assignee)->queue(new CardAssignedMail($card, $request->user()));
         }
 
-        return redirect()
-            ->route('client.boards.cards.show', ['board' => $board, 'card' => $card])
+        return $this->backToCard($request, $board, $card)
             ->with('status', "Assigned {$assignee->name}.");
     }
 
@@ -64,8 +63,7 @@ class CardAssigneeController extends Controller
             $card->recordActivity(ActivityType::Unassigned, $request->user(), ['name' => $assignee->name]);
         });
 
-        return redirect()
-            ->route('client.boards.cards.show', ['board' => $board, 'card' => $card])
+        return $this->backToCard($request, $board, $card)
             ->with('status', "Unassigned {$assignee->name}.");
     }
 }

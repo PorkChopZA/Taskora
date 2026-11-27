@@ -29,7 +29,7 @@ class CardArchiveController extends Controller
         }
 
         return redirect()
-            ->route('client.boards.show', ['board' => $board])
+            ->to($this->safeReturnTo($request, withoutCard: true) ?? route('client.boards.show', ['board' => $board]))
             ->with('status', "Archived {$card->title}. Restore it from Archived cards below the board.");
     }
 
@@ -46,8 +46,7 @@ class CardArchiveController extends Controller
             });
         }
 
-        return redirect()
-            ->route('client.boards.cards.show', ['board' => $board, 'card' => $card])
+        return $this->backToCard($request, $board, $card)
             ->with('status', "Restored {$card->title}.");
     }
 }

@@ -31,3 +31,74 @@
     --spacing-nav: 90px;
     --spacing-sidebar: 240px;
 }
+
+/* Rich text in card descriptions (ADR-15): the editor and the read-only view look the same. */
+@layer components {
+    .rich-text {
+        overflow-wrap: anywhere;
+
+        & > * + * {
+            margin-top: 0.5rem;
+        }
+
+        & h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--color-ink);
+        }
+
+        & h3 {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--color-ink);
+        }
+
+        & ul {
+            list-style: disc;
+            padding-left: 1.25rem;
+        }
+
+        & ol {
+            list-style: decimal;
+            padding-left: 1.25rem;
+        }
+
+        & blockquote {
+            border-left: 3px solid var(--color-line);
+            padding-left: 0.75rem;
+            color: var(--color-ink-muted);
+        }
+
+        & code {
+            border-radius: 0.25rem;
+            background: var(--color-surface-muted);
+            padding: 0.05rem 0.3rem;
+            font-size: 0.8125rem;
+        }
+
+        & pre {
+            border-radius: 0.5rem;
+            background: var(--color-surface-muted);
+            padding: 0.5rem 0.75rem;
+            overflow-x: auto;
+
+            & code {
+                background: none;
+                padding: 0;
+            }
+        }
+
+        & a {
+            color: var(--color-primary);
+            text-decoration: underline;
+        }
+
+        & p.is-editor-empty:first-child::before {
+            content: attr(data-placeholder);
+            float: left;
+            height: 0;
+            pointer-events: none;
+            color: var(--color-ink-subtle);
+        }
+    }
+}

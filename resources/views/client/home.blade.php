@@ -109,7 +109,7 @@
                     <ul class="divide-y divide-line">
                         @foreach ($recentlyMoved as $move)
                             <li class="py-2.5 first:pt-0 last:pb-0">
-                                <a href="{{ route('client.boards.cards.show', ['board' => $move->card->board, 'card' => $move->card]) }}" class="group block min-w-0">
+                                <a href="{{ route('client.boards.cards.show', ['board' => $move->card->board, 'card' => $move->card]) }}" data-card-id="{{ $move->card->id }}" class="group block min-w-0">
                                     <span class="block truncate text-sm text-ink group-hover:underline">{{ $move->card->title }}</span>
                                     <span class="block truncate text-xs">{{ $move->data['from'] ?? '?' }} → {{ $move->data['to'] ?? '?' }} · {{ $move->card->board->name }}</span>
                                 </a>

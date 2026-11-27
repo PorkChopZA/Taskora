@@ -1,0 +1,2 @@
+- Migrations: run docker compose exec app php artisan migrate if you haven't since Phase 7. It adds the new tables and the time zone column without touching your existing data.
+- Queue worker: keep it running (docker compose up -d queue). After PHP changes, run docker compose exec app php artisan queue:restart.

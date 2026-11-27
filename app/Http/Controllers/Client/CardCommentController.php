@@ -36,8 +36,7 @@ class CardCommentController extends Controller
             $card->recordActivity(ActivityType::Commented, $request->user(), ['comment_id' => $comment->getKey()]);
         });
 
-        return redirect()
-            ->to(route('client.boards.cards.show', ['board' => $board, 'card' => $card]).'#activity')
+        return $this->backToCard($request, $board, $card, '#activity')
             ->with('status', 'Comment added.');
     }
 
@@ -48,20 +47,18 @@ class CardCommentController extends Controller
 
         $comment->forceFill(['body' => $this->validatedBody($request), 'edited_at' => now()])->save();
 
-        return redirect()
-            ->to(route('client.boards.cards.show', ['board' => $board, 'card' => $card]).'#activity')
+        return $this->backToCard($request, $board, $card, '#activity')
             ->with('status', 'Comment updated.');
     }
 
-    public function destroy(Client $client, Board $board, Card $card, CardComment $comment): RedirectResponse
+    public function destroy(Request $request, Client $client, Board $board, Card $card, CardComment $comment): RedirectResponse
     {
         Gate::authorize('updateContents', $board);
         Gate::authorize('delete', $comment);
 
         $comment->delete();
 
-        return redirect()
-            ->to(route('client.boards.cards.show', ['board' => $board, 'card' => $card]).'#activity')
+        return $this->backToCard($request, $board, $card, '#activity')
             ->with('status', 'Comment deleted.');
     }
 

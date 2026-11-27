@@ -8,7 +8,7 @@
         <x-form.field name="email" label="Email" type="email" :value="$email" autocomplete="username" required />
         <x-form.field name="password" label="New password" type="password" autocomplete="new-password" required autofocus hint="At least 8 characters." />
         <x-form.field name="password_confirmation" label="Confirm new password" type="password" autocomplete="new-password" required />
-        <x-button type="submit" variant="primary" class="w-full">Change password and sign in</x-button>
+        <x-button size="lg" type="submit" variant="primary" class="w-full">Change password and sign in</x-button>
     </form>
 
     @error('email')

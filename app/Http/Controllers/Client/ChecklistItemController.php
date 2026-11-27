@@ -34,7 +34,7 @@ class ChecklistItemController extends Controller
             $card->recordActivity(ActivityType::ChecklistItemAdded, $request->user(), ['body' => $body]);
         });
 
-        return $this->back($board, $card, 'Added to the checklist.');
+        return $this->back($request, $board, $card, 'Added to the checklist.');
     }
 
     public function update(Request $request, Client $client, Board $board, Card $card, ChecklistItem $checklistItem): RedirectResponse
@@ -55,7 +55,7 @@ class ChecklistItemController extends Controller
             });
         }
 
-        return $this->back($board, $card, $completed ? 'Ticked.' : 'Unticked.');
+        return $this->back($request, $board, $card, $completed ? 'Ticked.' : 'Unticked.');
     }
 
     public function destroy(Request $request, Client $client, Board $board, Card $card, ChecklistItem $checklistItem): RedirectResponse
@@ -68,11 +68,11 @@ class ChecklistItemController extends Controller
             $card->recordActivity(ActivityType::ChecklistItemDeleted, $request->user(), ['body' => $checklistItem->body]);
         });
 
-        return $this->back($board, $card, 'Removed from the checklist.');
+        return $this->back($request, $board, $card, 'Removed from the checklist.');
     }
 
-    private function back(Board $board, Card $card, string $status): RedirectResponse
+    private function back(Request $request, Board $board, Card $card, string $status): RedirectResponse
     {
-        return redirect()->to(route('client.boards.cards.show', ['board' => $board, 'card' => $card]).'#checklist')->with('status', $status);
+        return $this->backToCard($request, $board, $card, '#checklist')->with('status', $status);
     }
 }

@@ -42,6 +42,6 @@ class ChecklistItemMoveController extends Controller
             $checklistItem->save();
         });
 
-        return redirect()->to(route('client.boards.cards.show', ['board' => $board, 'card' => $card]).'#checklist');
+        return $this->backToCard($request, $board, $card, '#checklist');
     }
 }

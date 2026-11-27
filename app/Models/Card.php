@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SanitizedHtml;
 use App\Enums\ActivityType;
 use App\Models\Concerns\BelongsToClient;
 use App\Models\Concerns\HasPosition;
@@ -36,6 +37,7 @@ class Card extends Model
         return [
             'position' => 'integer',
             'due_on' => 'date',
+            'description' => SanitizedHtml::class,
             'archived_at' => 'datetime',
         ];
     }

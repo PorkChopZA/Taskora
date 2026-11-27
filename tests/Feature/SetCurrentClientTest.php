@@ -59,6 +59,7 @@ class SetCurrentClientTest extends TestCase
             'assign' => ['post', 'client.boards.cards.assignees.store'],
             'unassign' => ['delete', 'client.boards.cards.assignees.destroy'],
             'my tasks' => ['get', 'client.my-tasks'],
+            'card drawer' => ['get', 'client.cards.panel'],
             'add comment' => ['post', 'client.boards.cards.comments.store'],
             'edit comment' => ['patch', 'client.boards.cards.comments.update'],
             'delete comment' => ['delete', 'client.boards.cards.comments.destroy'],
@@ -81,6 +82,7 @@ class SetCurrentClientTest extends TestCase
         $swimlane = str_contains($route, 'swimlanes.') && $route !== 'client.boards.swimlanes.store'
             ? Swimlane::factory()->for($board)->create()
             : null;
+        $board ??= $route === 'client.cards.panel' ? Board::factory()->for($client)->create() : null;
         $card = str_contains($route, '.cards.') && $route !== 'client.boards.swimlanes.cards.store'
             ? Card::factory()->for(Swimlane::factory()->for($board))->create()
             : null;
@@ -96,7 +98,7 @@ class SetCurrentClientTest extends TestCase
             'client' => $client,
             'membership' => str_contains($route, 'members.') && ! str_ends_with($route, 'index') ? Membership::factory()->for($client)->create() : null,
             'invitation' => str_contains($route, 'invitations.') && ! str_ends_with($route, 'store') ? Invitation::factory()->for($client)->create() : null,
-            'board' => $board,
+            'board' => $route === 'client.cards.panel' ? null : $board,
             'swimlane' => $swimlane,
             'card' => $card,
             'assignee' => $assignee,
