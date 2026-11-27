@@ -24,6 +24,7 @@ Committed on branch `feature/phase-7-accounts` (from `main`). Not pushed, merged
 `tests/Browser/run.sh` (ADR-14): all 13 checks passed in Chromium against throwaway data, which was deleted afterwards.
 Against the running app with a throwaway fixture user (deleted afterwards): the reset email arrived in Mailpit ("Reset your password"), its link changed the password and signed the user in; the account page saved Asia/Tokyo and showed the local time; changing the password needed the current one and showed the confirmation. Charl's own accounts were not touched.
 Not reviewed in a PR.
+Update 2026-11-27 21:01 Africa/Johannesburg: merged into `main` by fast-forward to 9912bc7 and pushed to GitHub, at Charl's request. No pull request or review. The full suite passed (367 tests) on that commit before the merge.
 
 ## Customer release note (draft)
 **Reset your password, and see your own time**

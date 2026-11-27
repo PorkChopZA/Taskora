@@ -24,6 +24,7 @@ Committed on branch `feature/phase-9-comments-activity` (from `feature/phase-8-a
 Against the running app on PostgreSQL with throwaway fixture data (deleted afterwards, which also removed its history and comments): a comment containing `<script>` showed as text, never as HTML; a drag-and-drop move, a rename and a due date each wrote one entry with the expected data; the card panel and the Overview showed them. `tests/Browser/run.sh` passed all 13 checks.
 Behaviour chosen during the build (recorded in the plan): reorders within a swimlane are not logged, only moves between swimlanes; removing someone from a client unassigns them without card entries.
 Not reviewed in a PR.
+Update 2026-11-27 21:01 Africa/Johannesburg: merged into `main` by fast-forward to 9912bc7 and pushed to GitHub, at Charl's request. No pull request or review. The full suite passed (367 tests) on that commit before the merge.
 
 ## Customer release note (draft)
 **Comments and card history**

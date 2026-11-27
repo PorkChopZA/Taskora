@@ -24,6 +24,7 @@ Committed on branch `feature/phase-10-labels-checklists` (from `feature/phase-9-
 `php artisan test`: 367 passed (1,077 assertions), 39 of them new: labels per board with unique names regardless of capitals and only the eight colours, deleting a label removes it from cards, card labels only from the card's own board with each change recorded, checklist add, tick, untick, remove and move up or down (with no change past either end and reorders not recorded), progress on the board and panel, the new routes in the tenant isolation test, and a regression test for the form fix. Pint passed.
 Against the running app on PostgreSQL with throwaway fixture data (deleted afterwards; no labels or checklist items left over): three labels in three colours, a duplicate refused, two labels on a card, three checklist items, one ticked, one moved up; the board showed the chips and 1/3, and the activity showed each change once. A screenshot of the Settings page found the form leak above; it was fixed and covered by a test before committing. `tests/Browser/run.sh` passed all 13 checks.
 Not reviewed in a PR.
+Update 2026-11-27 21:01 Africa/Johannesburg: merged into `main` by fast-forward to 9912bc7 and pushed to GitHub, at Charl's request. No pull request or review. The full suite passed (367 tests) on that commit before the merge.
 
 ## Customer release note (draft)
 **Labels and checklists**

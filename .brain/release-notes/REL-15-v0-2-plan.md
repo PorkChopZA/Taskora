@@ -20,6 +20,7 @@ Adds `docs/plan-v0.2-working-together.md` (Phases 7 to 10: accounts and time zon
 
 ## Validation
 Committed on branch `feature/phase-7-accounts`. Not pushed, merged or deployed. Documents only; no tests apply. Not reviewed in a PR.
+Update 2026-11-27 21:01 Africa/Johannesburg: merged into `main` by fast-forward to 9912bc7 and pushed to GitHub, at Charl's request. No pull request or review. The full suite passed (367 tests) on that commit before the merge.
 
 ## Customer release note (draft)
 None needed. This is an internal planning change.
