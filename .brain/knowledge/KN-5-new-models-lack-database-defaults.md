@@ -1,6 +1,6 @@
 # Knowledge: A freshly created model doesn't hold its database column defaults
 
-- Date/time: 2026-11-27 19:39 Africa/Johannesburg
+- Date/time: 2026-11-27 19:37 Africa/Johannesburg
 - Author: Charl (recorded with Claude Code)
 - Validation status: Tested
 
