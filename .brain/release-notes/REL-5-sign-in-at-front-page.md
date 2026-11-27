@@ -25,6 +25,7 @@ Committed on branch `feature/project-brain`. Not pushed, merged or deployed.
 `php artisan test`: 15 passed (42 assertions). Pint passed.
 Checked by hand against the running app on http://localhost:8083: the form renders with its CSS; a wrong password shows "These credentials do not match our records."; the seeded test user signs in and reaches the dashboard; `/` redirects signed-in users to the dashboard; sign-out returns to `/`; `/dashboard` redirects guests to `/`.
 ADR-2 approved by Charl on 2026-11-27. Not reviewed in a PR.
+Update 2026-11-27 19:20 Africa/Johannesburg: merged into `main` by fast-forward to 130268e and pushed to GitHub, at Charl's request. No pull request or review.
 
 ## Customer release note (draft)
 **Sign in to Taskora**

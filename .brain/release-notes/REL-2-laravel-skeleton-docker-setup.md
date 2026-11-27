@@ -26,6 +26,7 @@ For developers:
 Committed on branch `feature/project-brain`. Not pushed, merged or deployed.
 `docker compose config -q` passed. `php artisan test` passed (2 tests, 2 assertions), run in the Taskora `app` container while it was still named `posbiz-app-1`.
 Not yet reviewed or approved.
+Update 2026-11-27 19:20 Africa/Johannesburg: merged into `main` by fast-forward to 130268e and pushed to GitHub, at Charl's request. No pull request or review.
 
 ## Customer release note (draft)
 None needed. This is internal groundwork with no customer-facing features.

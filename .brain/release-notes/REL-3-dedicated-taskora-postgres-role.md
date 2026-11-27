@@ -22,6 +22,7 @@ For developers: Taskora connects to the shared Postgres server as its own `tasko
 Committed on branch `feature/project-brain`. Not pushed, merged or deployed.
 Role and ownership changes applied to the local posbizcore Postgres server. `php artisan migrate:status` connects as `taskora@taskora_dev`, and all 3 migrations show as run. As `taskora`, posbiz_dev and posbizcore_dev show 0 tables. `php artisan test` passed (2 tests, 2 assertions).
 ADR-1 approved by Charl on 2026-11-27. Not yet reviewed in a PR.
+Update 2026-11-27 19:20 Africa/Johannesburg: merged into `main` by fast-forward to 130268e and pushed to GitHub, at Charl's request. No pull request or review.
 
 ## Customer release note (draft)
 None needed. This is an internal change with no effect on customers.

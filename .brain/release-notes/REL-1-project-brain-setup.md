@@ -20,6 +20,7 @@ Developers now have a `.brain/` folder for decisions (ADRs), release notes and k
 
 ## Validation
 Committed on branch `feature/project-brain`. Not merged or deployed. No tests were run because no application code changed. Not yet reviewed or approved.
+Update 2026-11-27 19:20 Africa/Johannesburg: merged into `main` by fast-forward to 130268e and pushed to GitHub, at Charl's request. No pull request or review.
 
 ## Customer release note (draft)
 None needed. This is an internal change with no effect on customers.

@@ -28,6 +28,7 @@ Committed on branch `feature/dashboard-ui-theme` (branched from `feature/project
 Screenshots with headless Chrome against http://localhost:8083 (desktop 1440×960, sign-in 1280×800, phone 390×844) matched the design's layout, type and colours (KN-3). The phone drawer and the tab switching were not clicked through in a browser; the script is the same one posbiz uses.
 Components added beyond ADR-4's list: `brand-mark` (the logo circle, shared by the sidebar and sign-in page).
 ADR-4 approved by Charl on 2026-11-27. Not reviewed in a PR.
+Update 2026-11-27 19:20 Africa/Johannesburg: merged into `main` by fast-forward to 130268e and pushed to GitHub, at Charl's request. No pull request or review.
 
 ## Customer release note (draft)
 **A fresh new look**
