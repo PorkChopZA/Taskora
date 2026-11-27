@@ -1,6 +1,6 @@
 # Knowledge: Page screenshots must load from the app's origin, or Inter falls back to a system font
 
-- Date/time: 2026-11-27 19:20 Africa/Johannesburg
+- Date/time: 2026-11-27 19:17 Africa/Johannesburg
 - Author: Charl (recorded with Claude Code)
 - Validation status: Tested
 

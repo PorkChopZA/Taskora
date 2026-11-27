@@ -72,3 +72,4 @@ Taskora gets the full theme and a component kit with no new dependencies, consis
 
 ## Approval and evidence
 Approved by Charl on 2026-11-27 (Claude Code session, answers "Approve" and "Marked sample data").
+Implemented in: commit 3aed1da (branch feature/dashboard-ui-theme, see REL-6). Tests: tests/Feature/DashboardTest.php, tests/Feature/AuthenticatedSessionControllerTest.php.
