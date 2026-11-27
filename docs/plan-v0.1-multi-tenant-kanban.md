@@ -81,10 +81,12 @@ Status: done on 2026-11-27 (branch `feature/phase-0-foundations`, see REL-8).
 - Keep the sample dashboard until Phase 2, when it becomes the "your clients" page.
 
 ### Phase 1: Clients (platform administrator)
+Status: done on 2026-11-27 (branch `feature/phase-1-clients`, see REL-9). Suspension is recorded now; blocking a suspended client's members is enforced by the tenant middleware in Phase 2, because members don't exist until then.
+
 - `clients` table, `Client` model, factory and policy.
 - Admin screens: list, create (name and slug), edit, suspend and restore.
 - A suspended client's members can't open any of its pages.
-- Tests: only platform admins reach `/admin/*`; slug is unique; suspension blocks access.
+- Tests: only platform admins reach `/admin/*`; slug is unique (including deleted clients) and not a reserved path; suspend and restore.
 
 ### Phase 2: Invitations and memberships
 - `memberships` and `invitations` tables, `Role` enum (`Admin`, `Member`).
@@ -116,7 +118,7 @@ Status: done on 2026-11-27 (branch `feature/phase-0-foundations`, see REL-8).
 - Replace the dashboard cards with real data: my cards due soon, recently moved cards, board counts.
 
 ### Later (not planned in detail)
-Card assignees, labels, checklists, comments and attachments; board-level permissions (private boards); live updates for other people viewing the same board (Laravel Reverb); activity log; search; password reset; two-factor sign-in; client self-sign-up and billing.
+Time zones per user or client (times show in UTC until then); card assignees, labels, checklists, comments and attachments; board-level permissions (private boards); live updates for other people viewing the same board (Laravel Reverb); activity log; search; password reset; two-factor sign-in; client self-sign-up and billing.
 
 ## 8. Security rules that apply throughout
 

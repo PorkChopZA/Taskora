@@ -19,6 +19,15 @@ class User extends Authenticatable
     use HasFactory, HasUuids, Notifiable;
 
     /**
+     * Defaults that match the database, so new instances answer correctly before they are reloaded.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_platform_admin' => false,
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

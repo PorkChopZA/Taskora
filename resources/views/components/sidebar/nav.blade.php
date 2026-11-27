@@ -1,6 +1,7 @@
 {{--
     App navigation (ADR-4). Items without a route are planned screens: they render as dimmed text
-    until their page exists. The bottom block shows the signed-in user and the sign-out button.
+    until their page exists. The Platform section is shown only to platform administrators (ADR-6).
+    The bottom block shows the signed-in user and the sign-out button.
 --}}
 @php
     $mainItems = [
@@ -15,6 +16,10 @@
     $footerItems = [
         ['label' => 'Settings', 'icon' => 'cog-6-tooth', 'route' => null],
         ['label' => 'Support', 'icon' => 'lifebuoy', 'route' => null],
+    ];
+
+    $platformItems = [
+        ['label' => 'Clients', 'icon' => 'building-storefront', 'route' => 'admin.clients.index', 'active' => 'admin.clients.*'],
     ];
 
     $user = auth()->user();
@@ -43,11 +48,22 @@
     <hr class="mx-2 border-line">
 
     <nav class="flex grow flex-col justify-between text-xs font-medium" aria-label="Main">
-        <ul class="space-y-2 pt-6 md:px-2">
-            @foreach ($mainItems as $item)
-                <li><x-sidebar.nav-item :item="$item" /></li>
-            @endforeach
-        </ul>
+        <div class="pt-6">
+            <ul class="space-y-2 md:px-2">
+                @foreach ($mainItems as $item)
+                    <li><x-sidebar.nav-item :item="$item" /></li>
+                @endforeach
+            </ul>
+
+            @can('manage-clients')
+                <p class="mt-6 px-6 text-xxs font-semibold tracking-wide text-ink-subtle uppercase md:px-8">Platform</p>
+                <ul class="mt-2 space-y-2 md:px-2">
+                    @foreach ($platformItems as $item)
+                        <li><x-sidebar.nav-item :item="$item" /></li>
+                    @endforeach
+                </ul>
+            @endcan
+        </div>
 
         <div>
             <ul class="md:px-2">
