@@ -11,7 +11,8 @@
         @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body {{ $attributes->merge(['class' => 'min-h-full bg-zinc-50 font-sans text-zinc-900 antialiased']) }}>
+    {{-- No background here: each layout sets its own, so classes never conflict. --}}
+    <body {{ $attributes->class('min-h-full font-sans text-ink-muted antialiased') }}>
         {{ $slot }}
     </body>
 </html>

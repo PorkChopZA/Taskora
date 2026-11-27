@@ -1,0 +1,43 @@
+{{--
+    Signed-in shell (dashboard-ui theme, ADR-4): white sidebar on the left, a top bar and the page
+    content on the right. Below the md breakpoint the sidebar is a drawer over a backdrop.
+    Slots: $leading (left of the top bar) and $actions (right of the top bar).
+--}}
+@props(['title' => null])
+
+<x-layouts.app :title="$title" class="bg-white">
+    <x-sidebar.nav />
+
+    <div data-sidebar-backdrop class="fixed inset-0 z-30 hidden bg-black/60 data-open:block md:hidden" data-sidebar-close></div>
+
+    <div class="md:pl-sidebar">
+        <div class="mx-auto w-full max-w-[1440px]">
+            <header class="flex h-nav items-center justify-between gap-4 p-4 md:p-6">
+                <div class="flex min-w-0 items-center gap-2">
+                    {{ $leading ?? '' }}
+                </div>
+
+                <div class="hidden items-center gap-2 md:flex">
+                    {{ $actions ?? '' }}
+                </div>
+
+                <x-button
+                    variant="icon"
+                    class="md:hidden"
+                    data-sidebar-open
+                    aria-controls="app-sidebar"
+                    aria-expanded="false"
+                >
+                    <x-icon name="bars-3" class="size-4" />
+                    <span class="sr-only">Open menu</span>
+                </x-button>
+            </header>
+
+            <hr class="mx-2 border-line">
+
+            <main class="p-4 md:p-6">
+                {{ $slot }}
+            </main>
+        </div>
+    </div>
+</x-layouts.app>

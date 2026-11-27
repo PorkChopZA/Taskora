@@ -1,10 +1,13 @@
 @props(['title' => null])
 
-<x-layouts.app :title="$title" class="flex items-center justify-center px-4 py-16">
+<x-layouts.app :title="$title" class="flex items-center justify-center bg-surface-muted px-4 py-16">
     <main class="w-full max-w-sm">
-        <p class="mb-8 text-center text-2xl font-semibold tracking-tight">{{ config('app.name') }}</p>
+        <div class="mb-8 flex items-center justify-center gap-2">
+            <x-brand-mark />
+            <p class="text-sm font-bold text-ink">{{ config('app.name') }}</p>
+        </div>
 
-        <div class="rounded-2xl border border-zinc-200 bg-white px-6 py-8 shadow-sm">
+        <div class="rounded-card border border-line bg-white px-6 py-8">
             {{ $slot }}
         </div>
     </main>
