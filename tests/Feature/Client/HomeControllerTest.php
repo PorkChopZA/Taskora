@@ -2,11 +2,16 @@
 
 namespace Tests\Feature\Client;
 
+use App\Models\Board;
+use App\Models\Card;
 use App\Models\Client;
+use App\Models\Invitation;
 use App\Models\Membership;
+use App\Models\Swimlane;
 use App\Models\User;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Date;
 use Tests\TestCase;
 
 class HomeControllerTest extends TestCase
@@ -20,14 +25,125 @@ class HomeControllerTest extends TestCase
         return HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
     }
 
-    public function test_the_home_page_renders_every_sample_card_with_the_sample_data_notice(): void
+    /**
+     * A card on an active board and swimlane in the client, with the given attributes.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function cardIn(Client $client, array $attributes = [], ?Swimlane $swimlane = null): Card
+    {
+        $swimlane ??= Swimlane::factory()->for(Board::factory()->for($client))->create();
+
+        return Card::factory()->for($swimlane)->create($attributes);
+    }
+
+    public function test_needs_attention_lists_overdue_due_this_week_and_added_by_me(): void
+    {
+        Date::setTestNow('2026-11-27 10:00:00');
+        $membership = Membership::factory()->create();
+        $client = $membership->client;
+        $this->cardIn($client, ['title' => 'Late report', 'due_on' => '2026-11-20']);
+        $this->cardIn($client, ['title' => 'Due Monday', 'due_on' => '2026-11-30']);
+        $this->cardIn($client, ['title' => 'Due next month', 'due_on' => '2026-12-20']);
+        $this->cardIn($client, ['title' => 'My own card', 'created_by' => $membership->user_id]);
+
+        $page = $this->homeFor($membership->user, $client);
+
+        $this->assertStringContainsString('Late report', $page->getElementById('attention-panel-0')->textContent);
+        $this->assertStringNotContainsString('Due Monday', $page->getElementById('attention-panel-0')->textContent);
+        $this->assertStringContainsString('Due Monday', $page->getElementById('attention-panel-1')->textContent);
+        $this->assertStringNotContainsString('Due next month', $page->getElementById('attention-panel-1')->textContent);
+        $this->assertStringContainsString('My own card', $page->getElementById('attention-panel-2')->textContent);
+        $this->assertStringNotContainsString('Late report', $page->getElementById('attention-panel-2')->textContent);
+        $this->assertTrue($page->getElementById('attention-panel-1')->hasAttribute('hidden'));
+    }
+
+    public function test_archived_cards_swimlanes_and_boards_and_other_clients_are_left_out(): void
+    {
+        Date::setTestNow('2026-11-27 10:00:00');
+        $membership = Membership::factory()->create();
+        $client = $membership->client;
+        $this->cardIn($client, ['title' => 'Visible overdue', 'due_on' => '2026-11-01']);
+        $this->cardIn($client, ['title' => 'Archived card', 'due_on' => '2026-11-01', 'archived_at' => now()]);
+        $this->cardIn($client, ['title' => 'On archived swimlane', 'due_on' => '2026-11-01'], Swimlane::factory()->archived()->for(Board::factory()->for($client))->create());
+        $this->cardIn($client, ['title' => 'On archived board', 'due_on' => '2026-11-01'], Swimlane::factory()->for(Board::factory()->archived()->for($client))->create());
+        $this->cardIn(Client::factory()->create(), ['title' => 'Other client card', 'due_on' => '2026-11-01']);
+
+        $this->actingAs($membership->user)->get(route('client.home', $client))
+            ->assertOk()
+            ->assertSee('Visible overdue')
+            ->assertSee('1 overdue')
+            ->assertDontSee('Archived card')
+            ->assertDontSee('On archived swimlane')
+            ->assertDontSee('On archived board')
+            ->assertDontSee('Other client card');
+    }
+
+    public function test_recently_updated_shows_the_latest_changes_first_with_links_to_the_cards(): void
+    {
+        $membership = Membership::factory()->create();
+        $older = $this->cardIn($membership->client, ['title' => 'Older change']);
+        $older->forceFill(['updated_at' => now()->subDay()])->saveQuietly();
+        $newer = $this->cardIn($membership->client, ['title' => 'Newer change']);
+
+        $this->actingAs($membership->user)->get(route('client.home', $membership->client))
+            ->assertSeeInOrder(['Recently updated', 'Newer change', 'Older change'])
+            ->assertSee('href="'.route('client.boards.cards.show', [$membership->client, $newer->board_id, $newer]).'"', false);
+    }
+
+    public function test_boards_are_listed_with_their_active_card_counts(): void
+    {
+        $membership = Membership::factory()->create();
+        $board = Board::factory()->for($membership->client)->create(['name' => 'Website']);
+        $swimlane = Swimlane::factory()->for($board)->create();
+        Card::factory()->count(2)->for($swimlane)->create();
+        Card::factory()->for($swimlane)->archived()->create();
+        Card::factory()->for(Swimlane::factory()->archived()->for($board))->create();
+
+        $this->actingAs($membership->user)->get(route('client.home', $membership->client))
+            ->assertSeeInOrder(['Boards', 'Website', '2 cards'])
+            ->assertSee('2 cards')
+            ->assertSee('On 1 board');
+    }
+
+    public function test_a_client_without_boards_is_offered_to_create_one(): void
     {
         $membership = Membership::factory()->create();
 
         $this->actingAs($membership->user)->get(route('client.home', $membership->client))
-            ->assertOk()
-            ->assertSee('Sample data.')
-            ->assertSeeInOrder(['Tasks completed', 'Sprint progress', 'Team activity', 'Time tracker', 'My tasks', 'Team status', 'Current project']);
+            ->assertSee('Start with a board')
+            ->assertSee('Nothing is overdue.')
+            ->assertSee('No cards yet.')
+            ->assertDontSee('Sample data');
+    }
+
+    public function test_the_team_card_lists_people_with_administrators_first_and_counts_invitations(): void
+    {
+        $client = Client::factory()->create();
+        $member = Membership::factory()->for($client)->for(User::factory()->state(['name' => 'Aisha Patel']))->create();
+        Membership::factory()->admin()->for($client)->for(User::factory()->state(['name' => 'Zanele Admin']))->create();
+        Invitation::factory()->for($client)->create();
+
+        $this->actingAs($member->user)->get(route('client.home', $client))
+            ->assertSeeInOrder(['Team', '2 people · 1 invited', 'Zanele Admin', 'Administrator', 'Aisha Patel'])
+            ->assertDontSee('href="'.route('client.members.index', $client).'"', false);
+    }
+
+    public function test_a_client_with_no_members_says_so_on_the_team_card(): void
+    {
+        $client = Client::factory()->create();
+
+        $this->actingAs(User::factory()->platformAdmin()->create())->get(route('client.home', $client))
+            ->assertSee('0 people')
+            ->assertSee('No one has joined yet.');
+    }
+
+    public function test_administrators_get_a_manage_link_on_the_team_card(): void
+    {
+        $admin = Membership::factory()->admin()->create();
+
+        $this->actingAs($admin->user)->get(route('client.home', $admin->client))
+            ->assertSee('Manage');
     }
 
     public function test_the_top_bar_greets_the_user_in_the_client(): void
@@ -74,17 +190,6 @@ class HomeControllerTest extends TestCase
         $nav = $this->homeFor($membership->user, $membership->client)->querySelector('#app-sidebar nav');
 
         $this->assertNotNull($nav->querySelector('a[href="'.route('client.members.index', $membership->client).'"]'));
-    }
-
-    public function test_activity_tabs_start_on_the_first_tab_with_the_other_panels_hidden(): void
-    {
-        $membership = Membership::factory()->create();
-        $document = $this->homeFor($membership->user, $membership->client);
-
-        $this->assertCount(3, $document->querySelectorAll('#activity-tab-0[aria-selected="true"], #activity-tab-1[aria-selected="false"], #activity-tab-2[aria-selected="false"]'));
-        $this->assertFalse($document->getElementById('activity-panel-0')->hasAttribute('hidden'));
-        $this->assertTrue($document->getElementById('activity-panel-1')->hasAttribute('hidden'));
-        $this->assertTrue($document->getElementById('activity-panel-2')->hasAttribute('hidden'));
     }
 
     public function test_the_sidebar_shows_the_signed_in_user_with_a_sign_out_button(): void

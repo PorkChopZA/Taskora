@@ -8,21 +8,13 @@
     </x-slot:leading>
 
     <x-slot:actions>
-        <x-button variant="icon" title="Coming soon">
-            <x-icon name="magnifying-glass" class="size-4" />
-            <span class="sr-only">Search</span>
+        <x-button :href="route('client.boards.index')">
+            <x-icon name="folder" class="size-4" />
+            All boards
         </x-button>
-        <x-button variant="icon" title="Coming soon">
-            <x-icon name="bell" class="size-4" />
-            <span class="sr-only">Notifications</span>
-        </x-button>
-        <x-button title="Coming soon">
-            <x-icon name="calendar" class="size-4" />
-            Schedule
-        </x-button>
-        <x-button variant="primary" title="Coming soon">
+        <x-button variant="primary" :href="route('client.boards.index')">
             <x-icon name="plus" class="size-4" />
-            New task
+            New board
         </x-button>
     </x-slot:actions>
 
@@ -30,276 +22,164 @@
         <x-alert class="mb-4">{{ session('status') }}</x-alert>
     @endif
 
-    <p class="mb-4 flex items-center gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-ink">
-        <x-icon name="exclamation-triangle" class="size-4 text-warning" />
-        Sample data. This page previews the dashboard design, and none of the tasks or figures are real.
-    </p>
+    @if ($boards->isEmpty())
+        <x-card class="mb-4 max-w-xl">
+            <div class="flex flex-col items-center gap-3 py-8 text-center">
+                <p class="text-sm font-medium text-ink">Start with a board</p>
+                <p class="text-xs">Boards hold swimlanes such as To do, Doing and Done, with cards you move between them.</p>
+                <x-button variant="primary" :href="route('client.boards.index')">
+                    <x-icon name="plus" class="size-4" />
+                    Create a board
+                </x-button>
+            </div>
+        </x-card>
+    @endif
 
     <div class="columns-1 gap-4 sm:columns-2 lg:columns-3">
-        {{-- Tasks completed --}}
+        {{-- Needs attention --}}
         <div class="mb-4 break-inside-avoid">
-            <x-card title="Tasks completed" icon="chart-bar">
-                <x-slot:action>
-                    <x-button size="sm" title="Coming soon">Details</x-button>
-                </x-slot:action>
+            <x-card title="Needs attention" icon="clock">
+                @php($attention = ['Overdue' => $overdue, 'Due this week' => $dueSoon, 'Added by me' => $addedByMe])
 
-                <div class="flex justify-between gap-4">
-                    <div class="space-y-4">
-                        <div>
-                            <p class="text-sm font-medium text-ink">{{ $completed['count'] }} tasks</p>
-                            <p class="text-xs">Completed this week</p>
-                        </div>
-                        <div class="flex items-center gap-1">
-                            <div class="flex ps-0.5">
-                                @foreach ($completed['contributors'] as $person)
-                                    <x-avatar :name="$person" size="xs" stacked class="-ms-0.5" />
+                <x-tabs id="attention" :tabs="array_keys($attention)" label="Cards that need attention" />
+
+                @foreach (array_values($attention) as $index => $cards)
+                    <x-tab-panel id="attention" :index="$index" class="pt-3">
+                        @if ($cards->isEmpty())
+                            <p class="py-2 text-xs">
+                                {{ match ($index) { 0 => 'Nothing is overdue.', 1 => 'Nothing is due in the next 7 days.', default => "You haven't added any cards yet." } }}
+                            </p>
+                        @else
+                            <ul class="divide-y divide-line">
+                                @foreach ($cards as $card)
+                                    <x-card-list-item :card="$card">
+                                        @if ($card->due_on)
+                                            <x-chip :tone="$card->isOverdue() ? 'danger' : 'warning'">
+                                                <x-icon name="calendar" class="size-3.5" />
+                                                {{ $card->due_on->format('j M') }}
+                                            </x-chip>
+                                        @endif
+                                    </x-card-list-item>
                                 @endforeach
-                            </div>
-                            <p class="text-xxs">{{ $completed['contributorCount'] }} contributors</p>
-                        </div>
-                    </div>
-
-                    @php($busiestDay = max($completed['days']))
-                    <div class="flex h-20 items-end gap-1.5" role="img" aria-label="Tasks completed per day over the last 7 days: {{ implode(', ', $completed['days']) }}">
-                        @foreach ($completed['days'] as $day)
-                            <div
-                                @class(['w-3 rounded-sm', 'bg-primary' => $loop->odd === false, 'bg-primary/60' => $loop->odd])
-                                style="height: {{ round($day / $busiestDay * 100) }}%"
-                            ></div>
-                        @endforeach
-                    </div>
-                </div>
-            </x-card>
-        </div>
-
-        {{-- Sprint progress --}}
-        <div class="mb-4 break-inside-avoid">
-            <x-card title="Sprint progress" icon="document-text">
-                <x-slot:action>
-                    <x-button size="sm" title="Coming soon">See all</x-button>
-                </x-slot:action>
-
-                <div class="flex items-center gap-4">
-                    <x-radial-progress :value="$sprint['progress']" label="{{ $sprint['progress'] }}% of the sprint done" />
-                    <div class="space-y-1">
-                        <p class="text-sm font-medium text-ink">{{ $sprint['name'] }}</p>
-                        <p class="text-xs">{{ $sprint['detail'] }}</p>
-                        <span class="text-xs font-medium text-primary underline" title="Coming soon">Open sprint board</span>
-                    </div>
-                </div>
-            </x-card>
-        </div>
-
-        {{-- Team activity --}}
-        <div class="mb-4 break-inside-avoid">
-            <x-card title="Team activity" icon="chat-bubble-left-right">
-                <x-slot:action>
-                    <x-button size="sm" title="Coming soon">See all</x-button>
-                </x-slot:action>
-
-                <x-tabs id="activity" :tabs="array_keys($activity)" label="Team activity" />
-
-                @foreach (array_values($activity) as $index => $entries)
-                    <x-tab-panel id="activity" :index="$index" class="divide-y divide-line">
-                        @foreach ($entries as $entry)
-                            <div class="flex items-center gap-2 py-3">
-                                <x-avatar :name="$entry['person']" />
-                                <div class="min-w-0">
-                                    <p class="truncate text-xs">{{ $entry['person'] }}</p>
-                                    <p class="text-sm text-ink">{{ $entry['text'] }}</p>
-                                </div>
-                            </div>
-                        @endforeach
+                            </ul>
+                        @endif
                     </x-tab-panel>
                 @endforeach
             </x-card>
         </div>
 
-        {{-- Time tracker --}}
+        {{-- At a glance --}}
         <div class="mb-4 break-inside-avoid">
-            <x-card title="Time tracker" icon="clock">
-                <x-slot:action>
-                    <x-button size="sm" title="Coming soon">
-                        <x-icon name="clock" class="size-3.5" />
-                        History
-                    </x-button>
-                </x-slot:action>
+            <x-card title="At a glance" icon="chart-bar">
+                <div class="flex justify-between gap-4">
+                    <div class="space-y-3">
+                        <div>
+                            <p class="text-sm font-medium text-ink">{{ $totals['cards'] }} {{ Str::plural('card', $totals['cards']) }}</p>
+                            <p class="text-xs">On {{ $boards->count() }} {{ Str::plural('board', $boards->count()) }}</p>
+                        </div>
+                        <div>
+                            <p @class(['text-sm font-medium', 'text-danger' => $totals['overdue'] > 0, 'text-ink' => $totals['overdue'] === 0])>{{ $totals['overdue'] }} overdue</p>
+                            <p class="text-xs">Due before today</p>
+                        </div>
+                    </div>
 
-                <div class="overflow-hidden rounded-lg border border-line">
-                    <div class="flex items-center justify-between bg-surface-muted px-2 py-1.5 text-sm text-ink">
-                        <span class="flex items-center gap-2">
-                            <x-icon name="folder" class="size-4 text-primary" />
-                            {{ $timer['project'] }}
-                        </span>
-                        <x-icon name="chevron-down" class="size-4 text-ink-muted" />
-                    </div>
-                    <div class="space-y-2 py-4 text-center">
-                        <p class="text-xs">Awaiting</p>
-                        <p class="text-2xl font-semibold text-ink">
-                            {{ $timer['elapsed'][0] }} : {{ $timer['elapsed'][1] }} : <span class="text-ink-subtle">{{ $timer['elapsed'][2] }}</span>
-                        </p>
-                        <p class="flex items-center justify-center gap-1 text-xs font-medium text-primary" title="Coming soon">
-                            <x-icon name="play" class="size-4" />
-                            Start time tracker
-                        </p>
-                    </div>
+                    @php($chartBoards = $boards->sortByDesc('cards_count')->take(7)->values())
+                    @php($mostCards = max(1, (int) $chartBoards->max('cards_count')))
+                    @if ($chartBoards->isNotEmpty())
+                        <div class="flex h-20 items-end gap-1.5" role="img" aria-label="Cards per board: {{ $chartBoards->map(fn ($board) => $board->name.' '.$board->cards_count)->implode(', ') }}">
+                            @foreach ($chartBoards as $board)
+                                <div
+                                    @class(['w-3 rounded-sm', 'bg-primary' => $loop->even, 'bg-primary/60' => $loop->odd])
+                                    style="height: {{ max(4, round($board->cards_count / $mostCards * 100)) }}%"
+                                    title="{{ $board->name }}: {{ $board->cards_count }}"
+                                ></div>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
-
-                <p class="mt-4 mb-3 text-xs text-ink-subtle">Previous tasks</p>
-                <ul class="space-y-3">
-                    @foreach ($timer['recent'] as $entry)
-                        <li class="flex items-center justify-between gap-2">
-                            <div class="flex min-w-0 items-center gap-2">
-                                <span class="flex size-9 shrink-0 items-center justify-center rounded-full border border-line text-primary">
-                                    <x-icon name="clock" class="size-4" />
-                                </span>
-                                <div class="min-w-0">
-                                    <p class="truncate text-sm text-ink">{{ $entry['task'] }}</p>
-                                    <p class="text-xs">{{ $entry['duration'] }}</p>
-                                </div>
-                            </div>
-                            <x-button variant="icon" title="Coming soon">
-                                <x-icon name="ellipsis-vertical" class="size-4" />
-                                <span class="sr-only">More for {{ $entry['task'] }}</span>
-                            </x-button>
-                        </li>
-                    @endforeach
-                </ul>
             </x-card>
         </div>
 
-        {{-- My tasks --}}
+        {{-- Recently updated --}}
         <div class="mb-4 break-inside-avoid">
-            <x-card title="My tasks" icon="clipboard-document-check">
-                <x-slot:action>
-                    <x-button size="sm" title="Coming soon">
-                        <x-icon name="plus" class="size-3.5" />
-                        Add new
-                    </x-button>
-                </x-slot:action>
+            <x-card title="Recently updated" icon="arrow-path">
+                @if ($recentlyUpdated->isEmpty())
+                    <p class="text-xs">No cards yet. Changes to cards, including moves, show here.</p>
+                @else
+                    <ul class="divide-y divide-line">
+                        @foreach ($recentlyUpdated as $card)
+                            <x-card-list-item :card="$card">
+                                <span class="shrink-0 text-xxs" title="{{ $card->updated_at->format('j M Y, H:i') }} UTC">{{ $card->updated_at->diffForHumans(short: true) }}</span>
+                            </x-card-list-item>
+                        @endforeach
+                    </ul>
+                @endif
+            </x-card>
+        </div>
 
-                <ul class="divide-y divide-line">
-                    @foreach ($myTasks as $task)
-                        <li class="flex gap-2 py-3 first:pt-0 last:pb-0">
-                            <span class="mt-0.5 size-4 shrink-0 rounded-full border-2 border-line" aria-hidden="true"></span>
-                            <div class="min-w-0 grow space-y-2">
-                                <div>
-                                    <p class="text-sm font-medium text-ink">{{ $task['title'] }}</p>
-                                    <p class="text-xs">{{ $task['detail'] }}</p>
-                                </div>
-                                <div class="flex items-center justify-between gap-2">
-                                    <div class="flex flex-wrap gap-1">
-                                        @foreach ($task['chips'] as [$chip, $tone])
-                                            <x-chip :tone="$tone">{{ $chip }}</x-chip>
-                                        @endforeach
-                                    </div>
-                                    <span class="flex items-center gap-1 text-xxs">
-                                        <x-icon name="calendar" class="size-3.5" />
-                                        {{ $task['due'] }}
+        {{-- Boards --}}
+        @if ($boards->isNotEmpty())
+            <div class="mb-4 break-inside-avoid">
+                <x-card title="Boards" icon="folder">
+                    <x-slot:action>
+                        <x-button size="sm" :href="route('client.boards.index')">See all</x-button>
+                    </x-slot:action>
+
+                    <ul class="divide-y divide-line">
+                        @foreach ($boards as $board)
+                            <li class="py-2.5 first:pt-0 last:pb-0">
+                                <a href="{{ route('client.boards.show', ['board' => $board]) }}" class="group flex items-center justify-between gap-2">
+                                    <span class="flex min-w-0 items-center gap-2">
+                                        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                            <x-icon name="folder" class="size-4" />
+                                        </span>
+                                        <span class="truncate text-sm text-ink group-hover:underline">{{ $board->name }}</span>
                                     </span>
-                                </div>
-                            </div>
-                        </li>
-                    @endforeach
-                </ul>
-            </x-card>
-        </div>
+                                    <x-chip>{{ $board->cards_count }} {{ Str::plural('card', $board->cards_count) }}</x-chip>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-card>
+            </div>
+        @endif
 
-        {{-- Team status --}}
+        {{-- Team --}}
         <div class="mb-4 break-inside-avoid">
-            <x-card title="Team status" icon="computer-desktop">
-                <x-slot:action>
-                    <x-button size="sm" title="Coming soon">See all</x-button>
-                </x-slot:action>
+            <x-card title="Team" icon="user-group">
+                @can('manage-members', $client)
+                    <x-slot:action>
+                        <x-button size="sm" :href="route('client.members.index')">Manage</x-button>
+                    </x-slot:action>
+                @endcan
 
                 <div class="space-y-3">
-                    <p class="text-xs text-ink-subtle">Off today</p>
-                    @foreach ($teamStatus['off'] as $member)
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex min-w-0 items-center gap-2">
-                                <x-avatar :name="$member['person']" />
-                                <div class="min-w-0 font-medium">
-                                    <p class="truncate text-sm text-ink">{{ $member['person'] }}</p>
-                                    <p class="truncate text-xs">{{ $member['role'] }}</p>
-                                </div>
-                            </div>
-                            <x-chip>
-                                <x-icon name="minus-circle" class="size-3.5" />
-                                Off
-                            </x-chip>
+                    <div class="flex items-center gap-1">
+                        <div class="flex ps-0.5">
+                            @foreach ($memberships->take(5) as $membership)
+                                <x-avatar :name="$membership->user->name" size="xs" stacked class="-ms-0.5" />
+                            @endforeach
                         </div>
-                    @endforeach
-
-                    <hr class="border-line">
-
-                    <p class="text-xs text-ink-subtle">Away</p>
-                    @foreach ($teamStatus['away'] as $member)
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex min-w-0 items-center gap-2">
-                                <x-avatar :name="$member['person']" />
-                                <div class="min-w-0 font-medium">
-                                    <p class="truncate text-sm text-ink">{{ $member['person'] }}</p>
-                                    <p class="truncate text-xs">{{ $member['role'] }}</p>
-                                </div>
-                            </div>
-                            <x-chip tone="warning" title="Away for {{ $member['minutes'] }} minutes">
-                                <x-icon name="clock" class="size-3.5" />
-                                {{ $member['minutes'] }}m
-                            </x-chip>
-                        </div>
-                    @endforeach
-                </div>
-            </x-card>
-        </div>
-
-        {{-- Current project --}}
-        <div class="mb-4 break-inside-avoid">
-            <x-card title="Current project" icon="bolt">
-                <x-slot:action>
-                    <x-button size="sm" title="Coming soon">Details</x-button>
-                </x-slot:action>
-
-                <div class="space-y-4">
-                    <div class="space-y-2">
-                        <p class="text-xs text-ink-subtle">Project name</p>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <x-icon name="folder" class="size-4 text-primary" />
-                            <p class="text-sm font-medium text-ink">{{ $project['name'] }}</p>
-                            <x-chip tone="warning">
-                                <x-icon name="clock" class="size-3.5" />
-                                {{ $project['status'] }}
-                            </x-chip>
-                        </div>
+                        <p class="text-xxs">{{ $memberships->count() }} {{ Str::plural('person', $memberships->count()) }}@if ($openInvitations > 0) · {{ $openInvitations }} invited @endif</p>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-4">
-                        <div class="space-y-2">
-                            <p class="text-xs text-ink-subtle">Project manager</p>
-                            <div class="flex min-w-0 items-center gap-2">
-                                <x-avatar :name="$project['manager']" size="xs" />
-                                <p class="truncate text-sm font-medium text-ink">{{ $project['manager'] }}</p>
-                            </div>
-                        </div>
-                        <div class="space-y-2">
-                            <p class="text-xs text-ink-subtle">Tech lead</p>
-                            <div class="flex min-w-0 items-center gap-2">
-                                <x-avatar :name="$project['lead']" size="xs" />
-                                <p class="truncate text-sm font-medium text-ink">{{ $project['lead'] }}</p>
-                            </div>
-                        </div>
-                    </div>
+                    @if ($memberships->isEmpty())
+                        <p class="text-xs">No one has joined yet. Invited people appear here once they accept.</p>
+                    @endif
 
-                    <div class="space-y-2">
-                        <p class="text-xs text-ink-subtle">Team</p>
-                        <div class="flex items-center gap-1">
-                            <div class="flex ps-0.5">
-                                @foreach ($project['team'] as $member)
-                                    <x-avatar :name="$member" size="xs" stacked class="-ms-0.5" />
-                                @endforeach
-                            </div>
-                            <p class="text-xxs">+{{ $project['moreMembers'] }} people</p>
-                        </div>
-                    </div>
+                    <ul class="divide-y divide-line">
+                        @foreach ($memberships as $membership)
+                            <li class="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
+                                <span class="flex min-w-0 items-center gap-2">
+                                    <x-avatar :name="$membership->user->name" />
+                                    <span class="truncate text-sm text-ink">{{ $membership->user->name }}</span>
+                                </span>
+                                @if ($membership->role === App\Enums\Role::Admin)
+                                    <x-chip tone="primary">Administrator</x-chip>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
                 </div>
             </x-card>
         </div>

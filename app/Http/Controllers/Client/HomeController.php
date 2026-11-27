@@ -2,74 +2,75 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
+use App\Models\Card;
 use App\Models\Client;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * A client's home page. Until real features land (plan Phase 6) it shows the dashboard-ui preview with
- * sample data (ADR-4), clearly marked as such.
+ * A client's home page (plan Phase 6): cards that need attention, recent changes, boards and the team,
+ * all from real data. Only active cards count: not archived, on an active swimlane of an active board.
  */
 class HomeController extends Controller
 {
-    public function __invoke(Client $client): View
+    public const LIST_LIMIT = 8;
+
+    public const DUE_SOON_DAYS = 7;
+
+    public function __invoke(Request $request, Client $client): View
     {
+        $today = today();
+
         return view('client.home', [
             'client' => $client,
-            'completed' => [
-                'count' => 18,
-                'contributors' => ['Lerato Dlamini', 'Pieter van Wyk', 'Aisha Patel'],
-                'contributorCount' => 7,
-                // Tasks completed on each of the last seven days, oldest first.
-                'days' => [2, 4, 3, 5, 3, 6, 4],
+            'overdue' => $this->activeCards($client)
+                ->where('due_on', '<', $today)
+                ->orderBy('due_on')
+                ->limit(self::LIST_LIMIT)
+                ->get(),
+            'dueSoon' => $this->activeCards($client)
+                ->whereBetween('due_on', [$today, $today->copy()->addDays(self::DUE_SOON_DAYS)])
+                ->orderBy('due_on')
+                ->limit(self::LIST_LIMIT)
+                ->get(),
+            'addedByMe' => $this->activeCards($client)
+                ->where('created_by', $request->user()->getKey())
+                ->latest()
+                ->limit(self::LIST_LIMIT)
+                ->get(),
+            'recentlyUpdated' => $this->activeCards($client)
+                ->latest('updated_at')
+                ->limit(self::LIST_LIMIT)
+                ->get(),
+            'totals' => [
+                'cards' => $this->activeCards($client)->count(),
+                'overdue' => $this->activeCards($client)->where('due_on', '<', $today)->count(),
             ],
-            'sprint' => [
-                'name' => 'Website relaunch, sprint 3',
-                'progress' => 65,
-                'detail' => '13 of 20 tasks done. The sprint ends on Friday.',
-            ],
-            'activity' => [
-                'Overview' => [
-                    ['person' => 'Pieter van Wyk', 'text' => 'Moved "Hero banner copy" to Review'],
-                    ['person' => 'Aisha Patel', 'text' => 'Completed "Set up staging server"'],
-                ],
-                'Comments' => [
-                    ['person' => 'Lerato Dlamini', 'text' => 'The new checkout flow looks great.'],
-                    ['person' => 'Sipho Ndlovu', 'text' => 'Can we move the launch call to 10:00?'],
-                ],
-                'Mentions' => [
-                    ['person' => 'Aisha Patel', 'text' => 'Could you review the pricing table copy?'],
-                ],
-            ],
-            'timer' => [
-                'project' => 'Website relaunch',
-                'elapsed' => ['00', '00', '00'],
-                'recent' => [
-                    ['task' => 'Client kickoff call', 'duration' => '00:45:00'],
-                    ['task' => 'Wireframe landing page', 'duration' => '02:45:40'],
-                ],
-            ],
-            'myTasks' => [
-                ['title' => 'Landing page', 'detail' => 'Collect inspiration for the new landing page.', 'chips' => [['Today', 'danger'], ['To do', 'warning']], 'due' => '28 Nov'],
-                ['title' => 'Quarterly report', 'detail' => 'Draft the Q4 delivery summary for the board.', 'chips' => [['In progress', 'primary']], 'due' => '2 Dec'],
-            ],
-            'teamStatus' => [
-                'away' => [
-                    ['person' => 'Sipho Ndlovu', 'role' => 'Backend developer', 'minutes' => 25],
-                    ['person' => 'Lerato Dlamini', 'role' => 'Project manager', 'minutes' => 12],
-                ],
-                'off' => [
-                    ['person' => 'Thandi Mokoena', 'role' => 'UI designer'],
-                ],
-            ],
-            'project' => [
-                'name' => 'Website relaunch',
-                'status' => 'In progress',
-                'manager' => 'Lerato Dlamini',
-                'lead' => 'Pieter van Wyk',
-                'team' => ['Aisha Patel', 'Sipho Ndlovu', 'Thandi Mokoena'],
-                'moreMembers' => 4,
-            ],
+            'boards' => $client->boards()
+                ->active()
+                ->withCount(['cards' => fn (Builder $query) => $query->whereNull('cards.archived_at')->whereHas('swimlane', fn (Builder $swimlane) => $swimlane->active())])
+                ->orderBy('name')
+                ->get(),
+            'memberships' => $client->memberships()->with('user')->get()
+                ->sortBy(fn ($membership): string => ($membership->role === Role::Admin ? '0' : '1').mb_strtolower($membership->user->name))
+                ->values(),
+            'openInvitations' => $client->invitations()->open()->count(),
         ]);
+    }
+
+    /**
+     * @return Builder<Card>
+     */
+    private function activeCards(Client $client): Builder
+    {
+        return $client->cards()
+            ->getQuery()
+            ->active()
+            ->whereHas('board', fn (Builder $board) => $board->active())
+            ->whereHas('swimlane', fn (Builder $swimlane) => $swimlane->active())
+            ->with(['board', 'swimlane']);
     }
 }

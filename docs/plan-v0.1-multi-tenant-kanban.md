@@ -126,10 +126,12 @@ Note: the move endpoints and the "Move to" menu already exist (Phase 4). Card mo
 - Tests: move endpoint validation, renumbering, and isolation. Click through in a real browser before release.
 
 ### Phase 6: Real dashboard
+Status: done on 2026-11-27 (branch `feature/phase-6-real-dashboard`, see REL-14). Cards have no assignees and moves aren't logged yet, so "my cards due soon" became cards due soon across the client plus an "Added by me" tab, and "recently moved" became "recently updated" (a move or edit updates the card). Assignees and an activity log in the Later list would make the original wording possible.
+
 - Replace the dashboard cards with real data: my cards due soon, recently moved cards, board counts.
 
 ### Later (not planned in detail)
-Time zones per user or client (times show in UTC until then); card assignees, labels, checklists, comments and attachments; board-level permissions (private boards); live updates for other people viewing the same board (Laravel Reverb); activity log; search; password reset; two-factor sign-in; client self-sign-up and billing.
+Time zones per user or client (times show in UTC until then, and "overdue" uses the UTC date); card assignees (then a true "my cards" view), labels, checklists, comments and attachments; board-level permissions (private boards); live updates for other people viewing the same board (Laravel Reverb); activity log (then "recently moved" on the dashboard); search; password reset; two-factor sign-in; client self-sign-up and billing.
 
 ## 8. Security rules that apply throughout
 
