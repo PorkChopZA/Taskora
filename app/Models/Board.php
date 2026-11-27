@@ -51,6 +51,14 @@ class Board extends Model
     }
 
     /**
+     * @return HasMany<Label, $this>
+     */
+    public function labels(): HasMany
+    {
+        return $this->hasMany(Label::class)->orderBy('name');
+    }
+
+    /**
      * @return HasMany<Card, $this>
      */
     public function cards(): HasMany

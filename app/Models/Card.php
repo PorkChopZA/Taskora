@@ -79,6 +79,30 @@ class Card extends Model
     }
 
     /**
+     * Labels from the card's board (ADR-13).
+     *
+     * @return BelongsToMany<Label, $this, CardLabel>
+     */
+    public function labels(): BelongsToMany
+    {
+        return $this->belongsToMany(Label::class, 'card_label')
+            ->using(CardLabel::class)
+            ->withPivot('client_id')
+            ->withTimestamps()
+            ->orderBy('labels.name');
+    }
+
+    /**
+     * The card's checklist, top to bottom (ADR-13).
+     *
+     * @return HasMany<ChecklistItem, $this>
+     */
+    public function checklistItems(): HasMany
+    {
+        return $this->hasMany(ChecklistItem::class)->orderBy('position');
+    }
+
+    /**
      * @return HasMany<CardComment, $this>
      */
     public function comments(): HasMany

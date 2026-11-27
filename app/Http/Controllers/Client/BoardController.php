@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Enums\LabelColour;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Client\BoardRequest;
 use App\Models\Board;
@@ -69,7 +70,9 @@ class BoardController extends Controller
     {
         $swimlanes = $board->swimlanes()
             ->orderBy('position')
-            ->with(['cards' => fn ($query) => $query->active()->orderBy('position')->with('assignees')])
+            ->with(['cards' => fn ($query) => $query->active()->orderBy('position')
+                ->with(['assignees', 'labels'])
+                ->withCount(['checklistItems', 'checklistItems as completed_checklist_items_count' => fn ($items) => $items->whereNotNull('completed_at')])])
             ->get();
 
         return [
@@ -78,6 +81,7 @@ class BoardController extends Controller
             'swimlanes' => $swimlanes->reject->isArchived()->values(),
             'archivedSwimlanes' => $swimlanes->filter->isArchived()->values(),
             'archivedCards' => $board->cards()->whereNotNull('archived_at')->with('swimlane')->latest('archived_at')->get(),
+            'labels' => $board->labels()->get(),
             'members' => $client->memberships()->with('user')->get()->pluck('user')->sortBy(fn ($user): string => mb_strtolower($user->name))->values(),
         ];
     }
@@ -86,7 +90,7 @@ class BoardController extends Controller
     {
         Gate::authorize('update', $board);
 
-        return view('client.boards.edit', ['client' => $client, 'board' => $board]);
+        return view('client.boards.edit', ['client' => $client, 'board' => $board, 'labels' => $board->labels()->get(), 'colours' => LabelColour::cases()]);
     }
 
     public function update(BoardRequest $request, Client $client, Board $board): RedirectResponse

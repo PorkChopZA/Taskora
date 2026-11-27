@@ -1,12 +1,16 @@
 {{--
     Labelled multi-line input with its validation message and an optional hint (ADR-4 tokens).
-    A class attribute styles the wrapper; other attributes go on the textarea.
+    Pass bag to name the error bag of the form this field belongs to. A class attribute styles the wrapper; other attributes go on the textarea.
 --}}
-@props(['name', 'label', 'value' => null, 'hint' => null, 'rows' => 3])
+@props(['name', 'label', 'value' => null, 'hint' => null, 'rows' => 3, 'bag' => 'default'])
 
 @php
     $id = $attributes->get('id', $name);
-    $hasError = $errors->has($name);
+    // Old input is reused only when this field's own form failed: a page with two forms that both have a
+    // "name" field must not copy one form's rejected input into the other (REL-19).
+    $bagErrors = $errors->getBag($bag);
+    $hasError = $bagErrors->has($name);
+    $shownValue = $bagErrors->any() ? old($name, $value) : $value;
     $describedBy = collect([$hint ? $id.'-hint' : null, $hasError ? $id.'-error' : null])->filter()->implode(' ');
 @endphp
 
@@ -23,11 +27,11 @@
             'border-line focus:border-primary focus:ring-primary/20' => ! $hasError,
             'border-danger focus:border-danger focus:ring-danger/20' => $hasError,
         ]) }}
-    >{{ old($name, $value) }}</textarea>
+    >{{ $shownValue }}</textarea>
     @if ($hint)
         <p id="{{ $id }}-hint" class="text-xs">{{ $hint }}</p>
     @endif
     @if ($hasError)
-        <p id="{{ $id }}-error" class="text-xs text-danger">{{ $errors->first($name) }}</p>
+        <p id="{{ $id }}-error" class="text-xs text-danger">{{ $bagErrors->first($name) }}</p>
     @endif
 </div>

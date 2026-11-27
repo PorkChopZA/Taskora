@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\CardComment;
+use App\Models\ChecklistItem;
 use App\Models\Client;
 use App\Models\Invitation;
+use App\Models\Label;
 use App\Models\Membership;
 use App\Models\Swimlane;
 use App\Models\User;
@@ -60,6 +62,14 @@ class SetCurrentClientTest extends TestCase
             'add comment' => ['post', 'client.boards.cards.comments.store'],
             'edit comment' => ['patch', 'client.boards.cards.comments.update'],
             'delete comment' => ['delete', 'client.boards.cards.comments.destroy'],
+            'add label' => ['post', 'client.boards.labels.store'],
+            'edit label' => ['patch', 'client.boards.labels.update'],
+            'delete label' => ['delete', 'client.boards.labels.destroy'],
+            'set card labels' => ['put', 'client.boards.cards.labels.update'],
+            'add checklist item' => ['post', 'client.boards.cards.checklist.store'],
+            'tick checklist item' => ['patch', 'client.boards.cards.checklist.update'],
+            'delete checklist item' => ['delete', 'client.boards.cards.checklist.destroy'],
+            'move checklist item' => ['patch', 'client.boards.cards.checklist.move'],
         ];
     }
 
@@ -91,6 +101,8 @@ class SetCurrentClientTest extends TestCase
             'card' => $card,
             'assignee' => $assignee,
             'comment' => $comment,
+            'label' => in_array($route, ['client.boards.labels.update', 'client.boards.labels.destroy'], true) ? Label::factory()->for($board)->create() : null,
+            'checklistItem' => str_contains($route, '.checklist.') && $route !== 'client.boards.cards.checklist.store' ? ChecklistItem::factory()->for($card)->create() : null,
         ]));
     }
 

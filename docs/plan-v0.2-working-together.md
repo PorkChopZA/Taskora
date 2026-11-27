@@ -1,7 +1,7 @@
 # Taskora plan v0.2: working together
 
 Date: 2026-11-27
-Status: Approved by Charl on 2026-11-27. The decisions it relies on are ADR-9 to ADR-14 in `.brain/decisions/`, all Accepted.
+Status: Approved by Charl on 2026-11-27; all four phases done on 2026-11-27. The decisions it relies on are ADR-9 to ADR-14 in `.brain/decisions/`, all Accepted and implemented.
 
 ## 1. Why this phase
 
@@ -62,6 +62,8 @@ Status: done on 2026-11-27 (branch `feature/phase-9-comments-activity`, see REL-
 - Tests: each change writes exactly one activity row with the right data; comments are escaped (no HTML); only the author edits; isolation of comments and activity between boards and clients.
 
 ### Phase 10: Labels and checklists (ADR-13)
+Status: done on 2026-11-27 (branch `feature/phase-10-labels-checklists`, see REL-19). Labels are managed on the board's Settings page (formerly Rename). Checklist items move up and down with buttons; reorders aren't logged.
+
 - `labels` (`client_id`, `board_id`, `name`, `colour`), `card_label` pivot; `checklist_items` (`client_id`, `card_id`, `body`, `position`, `completed_at`).
 - Board settings: add, rename, recolour and delete labels. Card panel: toggle labels; add, tick, reorder (gapped positions, ADR-7) and delete checklist items.
 - Card faces show label colours and checklist progress. Activity rows for label and checklist changes.

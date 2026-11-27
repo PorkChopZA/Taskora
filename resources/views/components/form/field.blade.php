@@ -3,11 +3,15 @@
     Pass any input attributes (type, autocomplete, required…). A class attribute styles the wrapper;
     other attributes go on the input.
 --}}
-@props(['name', 'label', 'type' => 'text', 'value' => null, 'hint' => null])
+@props(['name', 'label', 'type' => 'text', 'value' => null, 'hint' => null, 'bag' => 'default'])
 
 @php
     $id = $attributes->get('id', $name);
-    $hasError = $errors->has($name);
+    // Old input is reused only when this field's own form failed: a page with two forms that both have a
+    // "name" field must not copy one form's rejected input into the other (REL-19).
+    $bagErrors = $errors->getBag($bag);
+    $hasError = $bagErrors->has($name);
+    $shownValue = $bagErrors->any() ? old($name, $value) : $value;
     $describedBy = collect([$hint ? $id.'-hint' : null, $hasError ? $id.'-error' : null])->filter()->implode(' ');
 @endphp
 
@@ -17,7 +21,7 @@
         id="{{ $id }}"
         name="{{ $name }}"
         type="{{ $type }}"
-        @if ($type !== 'password') value="{{ old($name, $value) }}" @endif
+        @if ($type !== 'password') value="{{ $shownValue }}" @endif
         @if ($hasError) aria-invalid="true" @endif
         @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
         {{ $attributes->except(['id', 'class'])->class([
@@ -30,6 +34,6 @@
         <p id="{{ $id }}-hint" class="text-xs">{{ $hint }}</p>
     @endif
     @if ($hasError)
-        <p id="{{ $id }}-error" class="text-xs text-danger">{{ $errors->first($name) }}</p>
+        <p id="{{ $id }}-error" class="text-xs text-danger">{{ $bagErrors->first($name) }}</p>
     @endif
 </div>

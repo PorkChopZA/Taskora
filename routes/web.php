@@ -12,9 +12,13 @@ use App\Http\Controllers\Client\CardArchiveController;
 use App\Http\Controllers\Client\CardAssigneeController;
 use App\Http\Controllers\Client\CardCommentController;
 use App\Http\Controllers\Client\CardController;
+use App\Http\Controllers\Client\CardLabelController;
 use App\Http\Controllers\Client\CardMoveController;
+use App\Http\Controllers\Client\ChecklistItemController;
+use App\Http\Controllers\Client\ChecklistItemMoveController;
 use App\Http\Controllers\Client\HomeController;
 use App\Http\Controllers\Client\InvitationController;
+use App\Http\Controllers\Client\LabelController;
 use App\Http\Controllers\Client\MemberController;
 use App\Http\Controllers\Client\MyTasksController;
 use App\Http\Controllers\Client\SwimlaneArchiveController;
@@ -67,7 +71,7 @@ Route::middleware(['auth', 'can:manage-clients'])->prefix('admin')->name('admin.
 Route::middleware(['auth', SetCurrentClient::class])
     ->prefix('{client:slug}')
     ->where(['client' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
-    ->whereUuid(['membership', 'invitation', 'board', 'swimlane', 'card', 'assignee', 'comment'])
+    ->whereUuid(['membership', 'invitation', 'board', 'swimlane', 'card', 'assignee', 'comment', 'label', 'checklistItem'])
     ->scopeBindings()
     ->name('client.')
     ->group(function () {
@@ -100,6 +104,16 @@ Route::middleware(['auth', SetCurrentClient::class])
         Route::post('/boards/{board}/cards/{card}/comments', [CardCommentController::class, 'store'])->name('boards.cards.comments.store');
         Route::patch('/boards/{board}/cards/{card}/comments/{comment}', [CardCommentController::class, 'update'])->name('boards.cards.comments.update');
         Route::delete('/boards/{board}/cards/{card}/comments/{comment}', [CardCommentController::class, 'destroy'])->name('boards.cards.comments.destroy');
+
+        // Labels and checklists (plan Phase 10, ADR-13). {label} via the board, {checklistItem} via the card.
+        Route::post('/boards/{board}/labels', [LabelController::class, 'store'])->name('boards.labels.store');
+        Route::patch('/boards/{board}/labels/{label}', [LabelController::class, 'update'])->name('boards.labels.update');
+        Route::delete('/boards/{board}/labels/{label}', [LabelController::class, 'destroy'])->name('boards.labels.destroy');
+        Route::put('/boards/{board}/cards/{card}/labels', [CardLabelController::class, 'update'])->name('boards.cards.labels.update');
+        Route::post('/boards/{board}/cards/{card}/checklist', [ChecklistItemController::class, 'store'])->name('boards.cards.checklist.store');
+        Route::patch('/boards/{board}/cards/{card}/checklist/{checklistItem}', [ChecklistItemController::class, 'update'])->name('boards.cards.checklist.update');
+        Route::delete('/boards/{board}/cards/{card}/checklist/{checklistItem}', [ChecklistItemController::class, 'destroy'])->name('boards.cards.checklist.destroy');
+        Route::patch('/boards/{board}/cards/{card}/checklist/{checklistItem}/move', ChecklistItemMoveController::class)->name('boards.cards.checklist.move');
 
         Route::middleware('can:manage-members,client')->group(function () {
             Route::get('/members', [MemberController::class, 'index'])->name('members.index');

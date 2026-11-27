@@ -6,7 +6,7 @@
     <x-slot:actions>
         <x-button :href="route('client.boards.index')">All boards</x-button>
         @can('update', $board)
-            <x-button :href="route('client.boards.edit', ['board' => $board])">Rename</x-button>
+            <x-button :href="route('client.boards.edit', ['board' => $board])">Settings</x-button>
         @endcan
         @if (! $board->isArchived())
             @can('archive', $board)
@@ -138,8 +138,15 @@
                                         'border-line' => ! $openCard?->is($card),
                                     ])
                                 >
+                                    @if ($card->labels->isNotEmpty())
+                                        <span class="mb-1.5 flex flex-wrap gap-1">
+                                            @foreach ($card->labels as $label)
+                                                <span class="rounded-full px-1.5 py-0.5 text-xxs font-medium {{ $label->colour->chipClasses() }}">{{ $label->name }}</span>
+                                            @endforeach
+                                        </span>
+                                    @endif
                                     <span class="block break-words" data-card-title>{{ $card->title }}</span>
-                                    @if ($card->due_on || $card->description || $card->assignees->isNotEmpty())
+                                    @if ($card->due_on || $card->description || $card->assignees->isNotEmpty() || $card->checklist_items_count > 0)
                                         <span class="mt-2 flex items-center gap-2">
                                             @if ($card->due_on)
                                                 <x-chip :tone="$card->isOverdue($today) ? 'danger' : 'neutral'" class="px-0">
@@ -150,6 +157,12 @@
                                             @endif
                                             @if ($card->description)
                                                 <x-icon name="document-text" class="size-3.5 text-ink-subtle" title="Has a description" />
+                                            @endif
+                                            @if ($card->checklist_items_count > 0)
+                                                <x-chip :tone="$card->completed_checklist_items_count === $card->checklist_items_count ? 'success' : 'neutral'" class="px-0" title="Checklist: {{ $card->completed_checklist_items_count }} of {{ $card->checklist_items_count }} done">
+                                                    <x-icon name="check-circle" class="size-3.5" />
+                                                    {{ $card->completed_checklist_items_count }}/{{ $card->checklist_items_count }}
+                                                </x-chip>
                                             @endif
                                             @if ($card->assignees->isNotEmpty())
                                                 <span class="ms-auto flex ps-0.5" title="Assigned to {{ $card->assignees->pluck('name')->join(', ', ' and ') }}">
@@ -282,6 +295,106 @@
                     </form>
 
                     <div class="flex flex-col gap-3 border-t border-line pt-6">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-xs font-medium text-ink">Labels</p>
+                            <a href="{{ route('client.boards.edit', ['board' => $board]) }}#labels" class="text-xs font-medium text-primary hover:underline">Manage labels</a>
+                        </div>
+                        @if ($labels->isEmpty())
+                            <p class="text-xs">This board has no labels yet.</p>
+                        @else
+                            <form method="POST" action="{{ route('client.boards.cards.labels.update', ['board' => $board, 'card' => $openCard]) }}" class="flex flex-col gap-3">
+                                @csrf
+                                @method('PUT')
+                                <fieldset class="flex flex-wrap gap-2">
+                                    <legend class="sr-only">Labels on this card</legend>
+                                    @foreach ($labels as $label)
+                                        <label class="flex cursor-pointer items-center gap-1.5 rounded-full border border-line py-0.5 ps-1.5 pe-2 text-xs has-checked:border-primary">
+                                            <input type="checkbox" name="label_ids[]" value="{{ $label->id }}" class="size-3.5 accent-primary" @checked($openCard->labels->contains($label))>
+                                            <span class="size-2.5 rounded-full {{ $label->colour->swatchClasses() }}" aria-hidden="true"></span>
+                                            {{ $label->name }}
+                                        </label>
+                                    @endforeach
+                                </fieldset>
+                                <div>
+                                    <x-button type="submit" size="sm">Save labels</x-button>
+                                </div>
+                            </form>
+                        @endif
+                        @error('label_ids')
+                            <p class="text-xs text-danger">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    @php($items = $openCard->checklistItems)
+                    @php($done = $items->filter->isCompleted()->count())
+                    <div id="checklist" class="flex flex-col gap-3 border-t border-line pt-6">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-xs font-medium text-ink">Checklist</p>
+                            @if ($items->isNotEmpty())
+                                <span class="text-xs">{{ $done }}/{{ $items->count() }} done</span>
+                            @endif
+                        </div>
+                        @if ($items->isNotEmpty())
+                            <div class="h-1.5 overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="{{ $items->count() }}" aria-valuenow="{{ $done }}">
+                                <div @class(['h-full rounded-full', 'bg-success' => $done === $items->count(), 'bg-primary' => $done < $items->count()]) style="width: {{ round($done / $items->count() * 100) }}%"></div>
+                            </div>
+                            <ul class="flex flex-col gap-1">
+                                @foreach ($items as $item)
+                                    <li class="group flex items-center gap-2 rounded-lg px-1 py-0.5 hover:bg-surface-muted">
+                                        <form method="POST" action="{{ route('client.boards.cards.checklist.update', ['board' => $board, 'card' => $openCard, 'checklistItem' => $item]) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="completed" value="{{ $item->isCompleted() ? 0 : 1 }}">
+                                            <button type="submit" role="checkbox" aria-checked="{{ $item->isCompleted() ? 'true' : 'false' }}" aria-label="{{ $item->isCompleted() ? 'Untick' : 'Tick' }} {{ $item->body }}"
+                                                @class(['flex size-4 items-center justify-center rounded border', 'border-success bg-success text-white' => $item->isCompleted(), 'border-line bg-white' => ! $item->isCompleted()])>
+                                                @if ($item->isCompleted())
+                                                    <svg viewBox="0 0 16 16" class="size-3" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                                @endif
+                                            </button>
+                                        </form>
+                                        <span @class(['min-w-0 grow text-sm break-words', 'text-ink-subtle line-through' => $item->isCompleted(), 'text-ink' => ! $item->isCompleted()])>{{ $item->body }}</span>
+                                        <span class="flex shrink-0 items-center opacity-60 group-hover:opacity-100 focus-within:opacity-100">
+                                            @unless ($loop->first)
+                                                <form method="POST" action="{{ route('client.boards.cards.checklist.move', ['board' => $board, 'card' => $openCard, 'checklistItem' => $item]) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <input type="hidden" name="direction" value="up">
+                                                    <button type="submit" class="rounded px-1 text-xs hover:bg-white" title="Move up">↑<span class="sr-only"> Move {{ $item->body }} up</span></button>
+                                                </form>
+                                            @endunless
+                                            @unless ($loop->last)
+                                                <form method="POST" action="{{ route('client.boards.cards.checklist.move', ['board' => $board, 'card' => $openCard, 'checklistItem' => $item]) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <input type="hidden" name="direction" value="down">
+                                                    <button type="submit" class="rounded px-1 text-xs hover:bg-white" title="Move down">↓<span class="sr-only"> Move {{ $item->body }} down</span></button>
+                                                </form>
+                                            @endunless
+                                            <form method="POST" action="{{ route('client.boards.cards.checklist.destroy', ['board' => $board, 'card' => $openCard, 'checklistItem' => $item]) }}">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="rounded px-1 text-danger hover:bg-white" title="Remove">
+                                                    <x-icon name="x-mark" class="size-3.5" />
+                                                    <span class="sr-only">Remove {{ $item->body }}</span>
+                                                </button>
+                                            </form>
+                                        </span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                        <form method="POST" action="{{ route('client.boards.cards.checklist.store', ['board' => $board, 'card' => $openCard]) }}" class="flex gap-2">
+                            @csrf
+                            <label for="new-checklist-item" class="sr-only">New checklist item</label>
+                            <input id="new-checklist-item" name="body" maxlength="{{ App\Models\ChecklistItem::MAX_LENGTH }}" required placeholder="Add an item" class="h-8 min-w-0 grow rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-primary/20">
+                            <x-button type="submit" size="sm">Add</x-button>
+                        </form>
+                        @if ($errors->checklist->has('body'))
+                            <p class="text-xs text-danger">{{ $errors->checklist->first('body') }}</p>
+                        @endif
+                    </div>
+
+                    <div class="flex flex-col gap-3 border-t border-line pt-6">
                         <p class="text-xs font-medium text-ink">Assigned to</p>
                         @if ($openCard->assignees->isEmpty())
                             <p class="text-xs">Nobody yet.</p>
@@ -358,6 +471,20 @@
                         <div>
                             <dt class="text-xs font-medium text-ink">Description</dt>
                             <dd class="mt-1 whitespace-pre-line">{{ $openCard->description ?? 'No description.' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-medium text-ink">Labels</dt>
+                            <dd class="mt-1">{{ $openCard->labels->pluck('name')->join(', ') ?: 'None' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-medium text-ink">Checklist</dt>
+                            <dd class="mt-1">
+                                @forelse ($openCard->checklistItems as $item)
+                                    <span class="block">{{ $item->isCompleted() ? '☑' : '☐' }} {{ $item->body }}</span>
+                                @empty
+                                    None
+                                @endforelse
+                            </dd>
                         </div>
                         <div>
                             <dt class="text-xs font-medium text-ink">Assigned to</dt>

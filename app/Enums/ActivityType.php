@@ -18,6 +18,12 @@ enum ActivityType: string
     case Archived = 'archived';
     case Restored = 'restored';
     case Commented = 'commented';
+    case LabelAdded = 'label_added';
+    case LabelRemoved = 'label_removed';
+    case ChecklistItemAdded = 'checklist_item_added';
+    case ChecklistItemChecked = 'checklist_item_checked';
+    case ChecklistItemUnchecked = 'checklist_item_unchecked';
+    case ChecklistItemDeleted = 'checklist_item_deleted';
 
     /**
      * What happened, after the person's name: "moved this card from To do to Doing".
@@ -38,6 +44,12 @@ enum ActivityType: string
             self::Archived => 'archived this card',
             self::Restored => 'restored this card',
             self::Commented => 'commented',
+            self::LabelAdded => 'added the label '.($data['name'] ?? '?'),
+            self::LabelRemoved => 'removed the label '.($data['name'] ?? '?'),
+            self::ChecklistItemAdded => 'added "'.($data['body'] ?? '').'" to the checklist',
+            self::ChecklistItemChecked => 'ticked "'.($data['body'] ?? '').'"',
+            self::ChecklistItemUnchecked => 'unticked "'.($data['body'] ?? '').'"',
+            self::ChecklistItemDeleted => 'removed "'.($data['body'] ?? '').'" from the checklist',
         };
     }
 }

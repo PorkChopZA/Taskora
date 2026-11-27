@@ -51,7 +51,7 @@ class CardController extends Controller
     {
         Gate::authorize('view', $board);
 
-        return view('client.boards.show', BoardController::boardViewData($client, $board) + ['openCard' => $card->load('swimlane', 'creator', 'assignees'), 'timeline' => self::timeline($card)]);
+        return view('client.boards.show', BoardController::boardViewData($client, $board) + ['openCard' => $card->load('swimlane', 'creator', 'assignees', 'labels', 'checklistItems'), 'timeline' => self::timeline($card)]);
     }
 
     /**
