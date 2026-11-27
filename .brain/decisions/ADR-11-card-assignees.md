@@ -30,4 +30,4 @@ Proposed: option 1.
 
 ## Approval and evidence
 Approved by Charl on 2026-11-27 (Claude Code session, answer "Approve all six").
-Implemented in: not yet (see `docs/plan-v0.2-working-together.md`).
+Implemented in: commit 905a23c (branch feature/phase-8-assignees, see REL-17).
