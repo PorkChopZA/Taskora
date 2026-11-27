@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Models\Client;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Tenant resolution (ADR-5). Runs on every `/{client}` route after the client is bound from its slug.
+ * Non-members get 404, so other clients' slugs aren't confirmed. Members of a suspended client get the
+ * suspended page. Platform administrators may enter any client.
+ */
+class SetCurrentClient
+{
+    /**
+     * @param  Closure(Request): (Response)  $next
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $client = $request->route('client');
+        $user = $request->user();
+
+        abort_unless($client instanceof Client && $user !== null, 404);
+
+        if (! $user->is_platform_admin) {
+            abort_if($user->roleIn($client) === null, 404);
+
+            if ($client->isSuspended()) {
+                return response()->view('client.suspended', ['client' => $client], 403);
+            }
+        }
+
+        // The key includes the binding field: for `{client:slug}` Laravel looks up `client:slug` (KN-6).
+        URL::defaults(['client:slug' => $client->slug]);
+
+        return $next($request);
+    }
+}

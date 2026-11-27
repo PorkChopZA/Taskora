@@ -89,6 +89,8 @@ Status: done on 2026-11-27 (branch `feature/phase-1-clients`, see REL-9). Suspen
 - Tests: only platform admins reach `/admin/*`; slug is unique (including deleted clients) and not a reserved path; suspend and restore.
 
 ### Phase 2: Invitations and memberships
+Status: done on 2026-11-27 (branch `feature/phase-2-invitations`, see REL-10). Two changes from the outline: the `BelongsToClient` trait moves to Phase 3, where the first client-owned models (boards) appear; and the sample dashboard moved to each client's home page (`/{client}`) rather than being removed, until Phase 6 replaces it.
+
 - `memberships` and `invitations` tables, `Role` enum (`Admin`, `Member`).
 - The platform admin invites the client administrator by email. Client administrators invite members.
 - Accepting creates the user, or attaches an existing user, as a member with the invited role. The link works once, expires after 7 days, and can be revoked or resent.
@@ -97,6 +99,7 @@ Status: done on 2026-11-27 (branch `feature/phase-1-clients`, see REL-9). Suspen
 - Tests: an invitation can't be reused, used after expiry, or used for a different email; a member of client A gets 404 on every client B URL; the last administrator can't be removed or demoted.
 
 ### Phase 3: Boards
+- Add the `BelongsToClient` trait (global scope to the current client, `client_id` set on create) and use it on `Board`, then on `Swimlane` and `Card` in Phase 4.
 - `boards` table, model, factory and policy. Create, rename, archive and restore.
 - Board list at `/{client}/boards`.
 - Tests: tenant isolation on every board route; members can create boards; only admins (or the board's creator) can archive.

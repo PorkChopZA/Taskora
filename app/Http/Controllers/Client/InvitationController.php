@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Http\Controllers\Client;
+
+use App\Enums\Role;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Client\InvitationRequest;
+use App\Models\Client;
+use App\Models\Invitation;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * Client administrators invite people, resend invitations and revoke them (ADR-6).
+ */
+class InvitationController extends Controller
+{
+    public function store(InvitationRequest $request, Client $client): RedirectResponse
+    {
+        $email = $request->validated('email');
+
+        Invitation::send($client, $email, Role::from($request->validated('role')), $request->user());
+
+        return redirect()
+            ->route('client.members.index', $client)
+            ->with('status', "Invitation sent to {$email}.");
+    }
+
+    public function resend(Request $request, Client $client, Invitation $invitation): RedirectResponse
+    {
+        abort_unless($invitation->isOpen(), 404);
+
+        Invitation::send($client, $invitation->email, $invitation->role, $request->user());
+
+        return redirect()
+            ->route('client.members.index', $client)
+            ->with('status', "Sent a new invitation to {$invitation->email}. The earlier link no longer works.");
+    }
+
+    public function destroy(Client $client, Invitation $invitation): RedirectResponse
+    {
+        if ($invitation->isOpen()) {
+            $invitation->forceFill(['revoked_at' => now()])->save();
+        }
+
+        return redirect()
+            ->route('client.members.index', $client)
+            ->with('status', "Revoked the invitation for {$invitation->email}.");
+    }
+}

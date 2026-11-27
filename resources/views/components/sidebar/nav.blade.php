@@ -1,28 +1,41 @@
 {{--
-    App navigation (ADR-4). Items without a route are planned screens: they render as dimmed text
-    until their page exists. The Platform section is shown only to platform administrators (ADR-6).
+    App navigation (ADR-4). Inside a client (`/{client}/...`) it shows that client's pages and a switcher
+    back to the client list; elsewhere it shows the client list. Items without a route are planned screens:
+    they render as dimmed text until their page exists. The Platform section is shown only to platform
+    administrators (ADR-6).
     The bottom block shows the signed-in user and the sign-out button.
 --}}
 @php
-    $mainItems = [
-        ['label' => 'Dashboard', 'icon' => 'squares-2x2', 'route' => 'dashboard'],
-        ['label' => 'My tasks', 'icon' => 'clipboard-document-check', 'route' => null],
-        ['label' => 'Projects', 'icon' => 'folder', 'route' => null],
-        ['label' => 'Calendar', 'icon' => 'calendar', 'route' => null],
-        ['label' => 'Teams', 'icon' => 'user-group', 'route' => null],
-        ['label' => 'Reports', 'icon' => 'chart-bar', 'route' => null],
+    $user = auth()->user();
+    // Only client pages (`client.*` routes) count; admin pages also bind a {client} but aren't inside it.
+    $client = request()->routeIs('client.*') ? request()->route('client') : null;
+
+    if ($client) {
+        $mainItems = [
+            ['label' => 'Overview', 'icon' => 'squares-2x2', 'route' => 'client.home'],
+            ['label' => 'Boards', 'icon' => 'folder', 'route' => null],
+            ['label' => 'My tasks', 'icon' => 'clipboard-document-check', 'route' => null],
+            ['label' => 'Calendar', 'icon' => 'calendar', 'route' => null],
+            ['label' => 'Reports', 'icon' => 'chart-bar', 'route' => null],
+        ];
+
+        if (Gate::allows('manage-members', $client)) {
+            $mainItems[] = ['label' => 'Members', 'icon' => 'user-group', 'route' => 'client.members.index', 'active' => 'client.members.*'];
+        }
+    } else {
+        $mainItems = [
+            ['label' => 'Your clients', 'icon' => 'squares-2x2', 'route' => 'dashboard'],
+        ];
+    }
+
+    $platformItems = [
+        ['label' => 'Clients', 'icon' => 'building-storefront', 'route' => 'admin.clients.index', 'active' => 'admin.clients.*'],
     ];
 
     $footerItems = [
         ['label' => 'Settings', 'icon' => 'cog-6-tooth', 'route' => null],
         ['label' => 'Support', 'icon' => 'lifebuoy', 'route' => null],
     ];
-
-    $platformItems = [
-        ['label' => 'Clients', 'icon' => 'building-storefront', 'route' => 'admin.clients.index', 'active' => 'admin.clients.*'],
-    ];
-
-    $user = auth()->user();
 @endphp
 
 <aside
@@ -35,7 +48,7 @@
             <x-brand-mark />
             <span class="min-w-0">
                 <span class="block text-sm font-bold text-ink">{{ config('app.name') }}</span>
-                <span class="block text-xs font-medium text-ink-muted">Task management</span>
+                <span class="block truncate text-xs font-medium text-ink-muted">{{ $client?->name ?? 'Task management' }}</span>
             </span>
         </a>
 
@@ -47,8 +60,16 @@
 
     <hr class="mx-2 border-line">
 
+    @if ($client)
+        <a href="{{ route('dashboard') }}" class="mx-4 mt-4 flex items-center gap-2 rounded-lg border border-line px-2 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted md:mx-6">
+            <x-avatar :name="$client->name" size="xs" />
+            <span class="min-w-0 grow truncate text-ink">{{ $client->name }}</span>
+            <span class="shrink-0">Switch</span>
+        </a>
+    @endif
+
     <nav class="flex grow flex-col justify-between text-xs font-medium" aria-label="Main">
-        <div class="pt-6">
+        <div @class(['pt-6' => ! $client, 'pt-4' => $client])>
             <ul class="space-y-2 md:px-2">
                 @foreach ($mainItems as $item)
                     <li><x-sidebar.nav-item :item="$item" /></li>

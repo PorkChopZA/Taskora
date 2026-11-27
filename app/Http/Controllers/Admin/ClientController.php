@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ClientRequest;
 use App\Models\Client;
@@ -39,7 +40,11 @@ class ClientController extends Controller
 
     public function edit(Client $client): View
     {
-        return view('admin.clients.edit', ['client' => $client]);
+        return view('admin.clients.edit', [
+            'client' => $client,
+            'administrators' => $client->memberships()->where('role', Role::Admin)->with('user')->get()->sortBy('user.name')->values(),
+            'invitations' => $client->invitations()->open()->latest()->get(),
+        ]);
     }
 
     public function update(ClientRequest $request, Client $client): RedirectResponse

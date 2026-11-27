@@ -1,0 +1,121 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Client;
+use App\Models\Invitation;
+use App\Models\Membership;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+/**
+ * Tenant isolation (ADR-5): every client route answers 404 to people outside the client.
+ */
+class SetCurrentClientTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * Every route under /{client}, with a way to build its parameters for a given client.
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function clientRoutes(): array
+    {
+        return [
+            'home' => ['get', 'client.home'],
+            'members' => ['get', 'client.members.index'],
+            'update member' => ['patch', 'client.members.update'],
+            'remove member' => ['delete', 'client.members.destroy'],
+            'invite' => ['post', 'client.invitations.store'],
+            'resend invitation' => ['post', 'client.invitations.resend'],
+            'revoke invitation' => ['delete', 'client.invitations.destroy'],
+        ];
+    }
+
+    private function urlFor(string $route, Client $client): string
+    {
+        return route($route, array_filter([
+            'client' => $client,
+            'membership' => str_contains($route, 'members.') && ! str_ends_with($route, 'index') ? Membership::factory()->for($client)->create() : null,
+            'invitation' => str_contains($route, 'invitations.') && ! str_ends_with($route, 'store') ? Invitation::factory()->for($client)->create() : null,
+        ]));
+    }
+
+    public function test_every_client_route_is_covered_by_this_test(): void
+    {
+        $clientRoutes = collect(app('router')->getRoutes()->getRoutesByName())
+            ->keys()
+            ->filter(fn (string $name): bool => str_starts_with($name, 'client.'))
+            ->sort()
+            ->values()
+            ->all();
+
+        $covered = collect(self::clientRoutes())->pluck(1)->sort()->values()->all();
+
+        $this->assertSame($clientRoutes, $covered, 'Add new client routes to clientRoutes() so their isolation is tested.');
+    }
+
+    #[DataProvider('clientRoutes')]
+    public function test_a_member_of_another_client_gets_404(string $method, string $route): void
+    {
+        $outsider = Membership::factory()->admin()->create()->user;
+        $url = $this->urlFor($route, Client::factory()->create());
+
+        $this->actingAs($outsider)->{$method}($url)->assertNotFound();
+    }
+
+    #[DataProvider('clientRoutes')]
+    public function test_guests_are_redirected_to_sign_in(string $method, string $route): void
+    {
+        $this->{$method}($this->urlFor($route, Client::factory()->create()))->assertRedirect(route('login'));
+    }
+
+    public function test_an_unknown_or_deleted_client_slug_gets_404(): void
+    {
+        $user = User::factory()->create();
+        $deleted = Membership::factory()->for($user)->create()->client;
+        $deleted->delete();
+
+        $this->actingAs($user)->get('/no-such-client')->assertNotFound();
+        $this->actingAs($user)->get(route('client.home', $deleted))->assertNotFound();
+    }
+
+    public function test_members_of_a_suspended_client_see_the_suspended_page(): void
+    {
+        $membership = Membership::factory()->admin()->for(Client::factory()->suspended()->state(['name' => 'Bayside Books']))->create();
+
+        $this->actingAs($membership->user)->get(route('client.home', $membership->client))
+            ->assertForbidden()
+            ->assertSee('Bayside Books is suspended');
+        $this->actingAs($membership->user)->get(route('client.members.index', $membership->client))->assertForbidden();
+    }
+
+    public function test_platform_admins_can_open_any_client_even_a_suspended_one(): void
+    {
+        $admin = User::factory()->platformAdmin()->create();
+        $suspended = Client::factory()->suspended()->create();
+
+        $this->actingAs($admin)->get(route('client.home', $suspended))->assertOk();
+        $this->actingAs($admin)->get(route('client.members.index', $suspended))->assertOk();
+    }
+
+    public function test_someone_removed_from_a_client_loses_access_straight_away(): void
+    {
+        $membership = Membership::factory()->create();
+        $this->actingAs($membership->user)->get(route('client.home', $membership->client))->assertOk();
+
+        $membership->delete();
+
+        $this->actingAs($membership->user->fresh())->get(route('client.home', $membership->client))->assertNotFound();
+    }
+
+    public function test_members_who_are_not_administrators_get_403_on_admin_pages(): void
+    {
+        $membership = Membership::factory()->create();
+
+        $this->actingAs($membership->user)->get(route('client.members.index', $membership->client))->assertForbidden();
+    }
+}

@@ -2,8 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Client;
+use App\Models\Membership;
 use App\Models\User;
-use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -11,83 +12,80 @@ class DashboardTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function dashboardFor(User $user): HTMLDocument
-    {
-        $response = $this->actingAs($user)->get(route('dashboard'))->assertOk();
-
-        return HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
-    }
-
     public function test_guests_are_redirected_to_the_sign_in_page(): void
     {
-        $response = $this->get(route('dashboard'));
-
-        $response->assertRedirect(route('login'));
+        $this->get(route('dashboard'))->assertRedirect(route('login'));
     }
 
-    public function test_the_dashboard_renders_every_card_with_the_sample_data_notice(): void
+    public function test_someone_in_no_client_sees_how_to_get_invited(): void
+    {
+        $this->actingAs(User::factory()->create())->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee("You're not in any client yet", false)
+            ->assertSee('Ask a client administrator to invite you.');
+    }
+
+    public function test_someone_in_exactly_one_client_goes_straight_to_it(): void
+    {
+        $membership = Membership::factory()->create();
+
+        $this->actingAs($membership->user)->get(route('dashboard'))
+            ->assertRedirect(route('client.home', $membership->client));
+    }
+
+    public function test_someone_in_several_clients_sees_them_by_name_with_their_role(): void
     {
         $user = User::factory()->create();
+        Membership::factory()->for($user)->for(Client::factory()->create(['name' => 'Zebra Logistics']))->create();
+        Membership::factory()->admin()->for($user)->for(Client::factory()->create(['name' => 'Acme Design', 'slug' => 'acme']))->create();
 
-        $response = $this->actingAs($user)->get(route('dashboard'));
-
-        $response->assertOk();
-        $response->assertSee('Sample data.');
-        $response->assertSeeInOrder(['Tasks completed', 'Sprint progress', 'Team activity', 'Time tracker', 'My tasks', 'Team status', 'Current project']);
+        $this->actingAs($user)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSeeInOrder(['Acme Design', 'Administrator', 'Zebra Logistics', 'Member'])
+            ->assertSee('href="'.route('client.home', 'acme').'"', false);
     }
 
-    public function test_the_top_bar_greets_the_signed_in_user(): void
+    public function test_a_suspended_client_is_listed_but_not_linked(): void
     {
-        $user = User::factory()->create(['name' => 'Nomvula Khumalo']);
+        $user = User::factory()->create();
+        $suspended = Client::factory()->suspended()->create(['name' => 'Bayside Books', 'slug' => 'bayside']);
+        Membership::factory()->for($user)->for($suspended)->create();
+        Membership::factory()->for($user)->create();
 
-        $header = $this->dashboardFor($user)->querySelector('header');
-
-        $this->assertStringContainsString('Nomvula Khumalo', $header->textContent);
-        $this->assertStringContainsString('Welcome back', $header->textContent);
+        $this->actingAs($user)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Bayside Books')
+            ->assertSee('Suspended')
+            ->assertDontSee('href="'.route('client.home', 'bayside').'"', false);
     }
 
-    public function test_the_sidebar_shows_the_signed_in_user_with_a_sign_out_button(): void
+    public function test_someone_whose_only_client_is_suspended_stays_on_the_list(): void
     {
-        $user = User::factory()->create(['name' => 'Nomvula Khumalo', 'email' => 'nomvula@example.com']);
+        $membership = Membership::factory()->for(Client::factory()->suspended())->create();
 
-        $sidebar = $this->dashboardFor($user)->getElementById('app-sidebar');
-        $signOut = $sidebar->querySelector('form[method="POST"]');
-
-        $this->assertStringContainsString('Nomvula Khumalo', $sidebar->textContent);
-        $this->assertStringContainsString('nomvula@example.com', $sidebar->textContent);
-        $this->assertSame(route('logout'), $signOut->getAttribute('action'));
-        $this->assertNotNull($signOut->querySelector('input[name="_token"]'));
+        $this->actingAs($membership->user)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Suspended');
     }
 
-    public function test_the_sidebar_marks_the_dashboard_as_the_current_page(): void
+    public function test_deleted_clients_are_not_listed(): void
     {
-        $current = $this->dashboardFor(User::factory()->create())->querySelectorAll('#app-sidebar [aria-current="page"]');
+        $user = User::factory()->create();
+        $deleted = Client::factory()->create(['name' => 'Gone Ltd']);
+        Membership::factory()->for($user)->for($deleted)->create();
+        Membership::factory()->for($user)->create();
+        $deleted->delete();
 
-        $this->assertCount(1, $current);
-        $this->assertSame(route('dashboard'), $current->item(0)->getAttribute('href'));
-        $this->assertStringContainsString('Dashboard', $current->item(0)->textContent);
+        $this->actingAs($user)->get(route('dashboard'))->assertDontSee('Gone Ltd');
     }
 
-    public function test_planned_sidebar_items_are_not_links(): void
+    public function test_platform_admins_are_not_redirected_and_can_manage_clients(): void
     {
-        $nav = $this->dashboardFor(User::factory()->create())->querySelector('#app-sidebar nav');
+        $admin = User::factory()->platformAdmin()->create();
+        Membership::factory()->for($admin)->create();
 
-        $links = array_map(fn ($link): string => trim($link->textContent), iterator_to_array($nav->querySelectorAll('a')));
-        $planned = array_map(fn ($item): string => trim($item->textContent), iterator_to_array($nav->querySelectorAll('[aria-disabled="true"]')));
-
-        $this->assertSame(['Dashboard'], $links);
-        $this->assertSame(['My tasks', 'Projects', 'Calendar', 'Teams', 'Reports', 'Settings', 'Support'], $planned);
-    }
-
-    public function test_activity_tabs_start_on_the_first_tab_with_the_other_panels_hidden(): void
-    {
-        $document = $this->dashboardFor(User::factory()->create());
-
-        $selected = $document->querySelectorAll('#activity-tab-0[aria-selected="true"], #activity-tab-1[aria-selected="false"], #activity-tab-2[aria-selected="false"]');
-        $this->assertCount(3, $selected);
-
-        $this->assertFalse($document->getElementById('activity-panel-0')->hasAttribute('hidden'));
-        $this->assertTrue($document->getElementById('activity-panel-1')->hasAttribute('hidden'));
-        $this->assertTrue($document->getElementById('activity-panel-2')->hasAttribute('hidden'));
+        $this->actingAs($admin)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('href="'.route('admin.clients.index').'"', false);
     }
 }

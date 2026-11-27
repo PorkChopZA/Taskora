@@ -1,9 +1,15 @@
 <?php
 
 use App\Http\Controllers\Admin\ClientController;
+use App\Http\Controllers\Admin\ClientInvitationController;
 use App\Http\Controllers\Admin\ClientSuspensionController;
 use App\Http\Controllers\AuthenticatedSessionController;
+use App\Http\Controllers\Client\HomeController;
+use App\Http\Controllers\Client\InvitationController;
+use App\Http\Controllers\Client\MemberController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InvitationAcceptanceController;
+use App\Http\Middleware\SetCurrentClient;
 use Illuminate\Support\Facades\Route;
 
 // Sign-in is the front page (ADR-2).
@@ -17,9 +23,36 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 });
 
+// Emailed invitation links (ADR-6): open to guests and signed-in users. Accepting is rate-limited.
+Route::get('/invitations/{token}', [InvitationAcceptanceController::class, 'show'])->name('invitations.show');
+Route::post('/invitations/{token}', [InvitationAcceptanceController::class, 'store'])->middleware('throttle:10,1')->name('invitations.accept');
+
 // Platform administration (plan Phase 1): platform administrators only (ADR-6).
 Route::middleware(['auth', 'can:manage-clients'])->prefix('admin')->name('admin.')->group(function () {
     Route::resource('clients', ClientController::class)->except(['show', 'destroy'])->whereUuid('client');
     Route::post('/clients/{client}/suspension', [ClientSuspensionController::class, 'store'])->whereUuid('client')->name('clients.suspension.store');
     Route::delete('/clients/{client}/suspension', [ClientSuspensionController::class, 'destroy'])->whereUuid('client')->name('clients.suspension.destroy');
+    Route::post('/clients/{client}/invitations', [ClientInvitationController::class, 'store'])->whereUuid('client')->name('clients.invitations.store');
+    Route::delete('/clients/{client}/invitations/{invitation}', [ClientInvitationController::class, 'destroy'])->whereUuid(['client', 'invitation'])->scopeBindings()->name('clients.invitations.destroy');
 });
+
+// Client pages (ADR-5): /{client-slug}/... Registered last, so fixed paths above always win.
+// SetCurrentClient answers 404 to non-members and shows the suspended page to a suspended client's members.
+Route::middleware(['auth', SetCurrentClient::class])
+    ->prefix('{client:slug}')
+    ->where(['client' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
+    ->whereUuid(['membership', 'invitation'])
+    ->scopeBindings()
+    ->name('client.')
+    ->group(function () {
+        Route::get('/', HomeController::class)->name('home');
+
+        Route::middleware('can:manage-members,client')->group(function () {
+            Route::get('/members', [MemberController::class, 'index'])->name('members.index');
+            Route::patch('/members/{membership}', [MemberController::class, 'update'])->name('members.update');
+            Route::delete('/members/{membership}', [MemberController::class, 'destroy'])->name('members.destroy');
+            Route::post('/invitations', [InvitationController::class, 'store'])->name('invitations.store');
+            Route::post('/invitations/{invitation}/resend', [InvitationController::class, 'resend'])->name('invitations.resend');
+            Route::delete('/invitations/{invitation}', [InvitationController::class, 'destroy'])->name('invitations.destroy');
+        });
+    });
