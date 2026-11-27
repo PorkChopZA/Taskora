@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Board;
+use App\Models\Card;
 use App\Models\Client;
 use App\Models\Invitation;
 use App\Models\Membership;
+use App\Models\Swimlane;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -40,16 +42,39 @@ class SetCurrentClientTest extends TestCase
             'update board' => ['put', 'client.boards.update'],
             'archive board' => ['post', 'client.boards.archive'],
             'restore board' => ['delete', 'client.boards.restore'],
+            'add swimlane' => ['post', 'client.boards.swimlanes.store'],
+            'rename swimlane' => ['patch', 'client.boards.swimlanes.update'],
+            'move swimlane' => ['patch', 'client.boards.swimlanes.move'],
+            'archive swimlane' => ['post', 'client.boards.swimlanes.archive'],
+            'restore swimlane' => ['delete', 'client.boards.swimlanes.restore'],
+            'add card' => ['post', 'client.boards.swimlanes.cards.store'],
+            'show card' => ['get', 'client.boards.cards.show'],
+            'update card' => ['patch', 'client.boards.cards.update'],
+            'move card' => ['patch', 'client.boards.cards.move'],
+            'archive card' => ['post', 'client.boards.cards.archive'],
+            'restore card' => ['delete', 'client.boards.cards.restore'],
         ];
     }
 
     private function urlFor(string $route, Client $client): string
     {
+        $board = str_contains($route, 'boards.') && ! in_array($route, ['client.boards.index', 'client.boards.store'], true)
+            ? Board::factory()->for($client)->create()
+            : null;
+        $swimlane = str_contains($route, 'swimlanes.') && $route !== 'client.boards.swimlanes.store'
+            ? Swimlane::factory()->for($board)->create()
+            : null;
+        $card = str_contains($route, '.cards.') && $route !== 'client.boards.swimlanes.cards.store'
+            ? Card::factory()->for(Swimlane::factory()->for($board))->create()
+            : null;
+
         return route($route, array_filter([
             'client' => $client,
             'membership' => str_contains($route, 'members.') && ! str_ends_with($route, 'index') ? Membership::factory()->for($client)->create() : null,
             'invitation' => str_contains($route, 'invitations.') && ! str_ends_with($route, 'store') ? Invitation::factory()->for($client)->create() : null,
-            'board' => str_contains($route, 'boards.') && ! in_array($route, ['client.boards.index', 'client.boards.store'], true) ? Board::factory()->for($client)->create() : null,
+            'board' => $board,
+            'swimlane' => $swimlane,
+            'card' => $card,
         ]));
     }
 

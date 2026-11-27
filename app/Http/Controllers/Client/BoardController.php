@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Client\BoardRequest;
 use App\Models\Board;
 use App\Models\Client;
+use App\Models\Swimlane;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /**
- * A client's boards (plan Phase 3). Swimlanes and cards arrive in Phase 4.
+ * A client's boards (plan Phases 3 and 4). New boards start with the To do, Doing and Done swimlanes.
  */
 class BoardController extends Controller
 {
@@ -32,8 +34,18 @@ class BoardController extends Controller
     {
         Gate::authorize('create', [Board::class, $client]);
 
-        $board = new Board($request->validated());
-        $board->forceFill(['client_id' => $client->getKey(), 'created_by' => $request->user()->getKey()])->save();
+        $board = DB::transaction(function () use ($request, $client): Board {
+            $board = new Board($request->validated());
+            $board->forceFill(['client_id' => $client->getKey(), 'created_by' => $request->user()->getKey()])->save();
+
+            foreach (Swimlane::DEFAULT_NAMES as $index => $name) {
+                $board->swimlanes()->make(['name' => $name])
+                    ->forceFill(['client_id' => $client->getKey(), 'position' => ($index + 1) * Swimlane::POSITION_GAP])
+                    ->save();
+            }
+
+            return $board;
+        });
 
         return redirect()
             ->route('client.boards.show', ['board' => $board])
@@ -44,7 +56,29 @@ class BoardController extends Controller
     {
         Gate::authorize('view', $board);
 
-        return view('client.boards.show', ['client' => $client, 'board' => $board]);
+        return view('client.boards.show', self::boardViewData($client, $board) + ['openCard' => null]);
+    }
+
+    /**
+     * Everything the board page needs: active swimlanes left to right with their active cards top to
+     * bottom, plus the archived swimlanes and cards that can be restored.
+     *
+     * @return array<string, mixed>
+     */
+    public static function boardViewData(Client $client, Board $board): array
+    {
+        $swimlanes = $board->swimlanes()
+            ->orderBy('position')
+            ->with(['cards' => fn ($query) => $query->active()->orderBy('position')])
+            ->get();
+
+        return [
+            'client' => $client,
+            'board' => $board,
+            'swimlanes' => $swimlanes->reject->isArchived()->values(),
+            'archivedSwimlanes' => $swimlanes->filter->isArchived()->values(),
+            'archivedCards' => $board->cards()->whereNotNull('archived_at')->with('swimlane')->latest('archived_at')->get(),
+        ];
     }
 
     public function edit(Client $client, Board $board): View

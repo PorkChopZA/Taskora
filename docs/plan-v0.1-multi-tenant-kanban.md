@@ -107,6 +107,8 @@ Status: done on 2026-11-27 (branch `feature/phase-3-boards`, see REL-11). Any me
 - Tests: tenant isolation on every board route; members can create boards; only admins (or the board's creator) can archive.
 
 ### Phase 4: Swimlanes and cards
+Status: done on 2026-11-27 (branch `feature/phase-4-swimlanes-cards`, see REL-12). Two changes from the outline: the card move endpoint (JSON for drag and drop, redirect for forms) and the "Move to" menu were built here, so Phase 5 only adds SortableJS on top; and the due date column is `due_on` (a date), not `due_at` as written in ADR-7, because cards have a due day, not a time.
+
 - `swimlanes` and `cards` tables, models, factories and policies.
 - A new board starts with three swimlanes: "To do", "Doing" and "Done".
 - Add, rename, reorder and archive swimlanes. Add cards, edit title, description and due date, and archive cards.
@@ -114,6 +116,8 @@ Status: done on 2026-11-27 (branch `feature/phase-3-boards`, see REL-11). Any me
 - Tests: positions stay ordered; a card can't move to a swimlane on another board or in another client.
 
 ### Phase 5: Drag and drop
+Note: the move endpoints and the "Move to" menu already exist (Phase 4). Card moves are `PATCH /{client}/boards/{board}/cards/{card}/move` and swimlane moves are `PATCH /{client}/boards/{board}/swimlanes/{swimlane}/move`; both answer JSON when asked. Phase 5 adds SortableJS and a CSRF meta tag for its requests.
+
 - Add SortableJS (ADR-8). Drag cards within and between swimlanes, and drag swimlanes to reorder them.
 - Each drop sends `PATCH /{client}/cards/{card}/move` with the target swimlane and the neighbouring card IDs. The server computes the new position in a transaction and renumbers when needed.
 - The "Move to" menu does the same without a mouse.

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A Kanban board inside one client (ADR-7). Archived boards are hidden from the main list and can be
@@ -39,6 +40,22 @@ class Board extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * @return HasMany<Swimlane, $this>
+     */
+    public function swimlanes(): HasMany
+    {
+        return $this->hasMany(Swimlane::class);
+    }
+
+    /**
+     * @return HasMany<Card, $this>
+     */
+    public function cards(): HasMany
+    {
+        return $this->hasMany(Card::class);
     }
 
     public function isArchived(): bool

@@ -58,3 +58,12 @@ document.addEventListener('keydown', (event) => {
     selectTab(next);
     next.focus();
 });
+
+// Card panel on the board page: Escape closes it, like the close button (plan Phase 4).
+document.addEventListener('keydown', (event) => {
+    const close = document.querySelector('[data-card-panel] [data-card-panel-close]');
+
+    if (event.key === 'Escape' && close && !event.target.closest?.('details[open]')) {
+        close.click();
+    }
+});

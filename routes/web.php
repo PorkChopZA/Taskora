@@ -6,9 +6,15 @@ use App\Http\Controllers\Admin\ClientSuspensionController;
 use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\Client\BoardArchiveController;
 use App\Http\Controllers\Client\BoardController;
+use App\Http\Controllers\Client\CardArchiveController;
+use App\Http\Controllers\Client\CardController;
+use App\Http\Controllers\Client\CardMoveController;
 use App\Http\Controllers\Client\HomeController;
 use App\Http\Controllers\Client\InvitationController;
 use App\Http\Controllers\Client\MemberController;
+use App\Http\Controllers\Client\SwimlaneArchiveController;
+use App\Http\Controllers\Client\SwimlaneController;
+use App\Http\Controllers\Client\SwimlaneMoveController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvitationAcceptanceController;
 use App\Http\Middleware\SetCurrentClient;
@@ -43,7 +49,7 @@ Route::middleware(['auth', 'can:manage-clients'])->prefix('admin')->name('admin.
 Route::middleware(['auth', SetCurrentClient::class])
     ->prefix('{client:slug}')
     ->where(['client' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
-    ->whereUuid(['membership', 'invitation', 'board'])
+    ->whereUuid(['membership', 'invitation', 'board', 'swimlane', 'card'])
     ->scopeBindings()
     ->name('client.')
     ->group(function () {
@@ -53,6 +59,19 @@ Route::middleware(['auth', SetCurrentClient::class])
         Route::resource('boards', BoardController::class)->except(['create', 'destroy']);
         Route::post('/boards/{board}/archive', [BoardArchiveController::class, 'store'])->name('boards.archive');
         Route::delete('/boards/{board}/archive', [BoardArchiveController::class, 'destroy'])->name('boards.restore');
+
+        // Swimlanes and cards (plan Phase 4). Changes need BoardPolicy::updateContents (not on archived boards).
+        Route::post('/boards/{board}/swimlanes', [SwimlaneController::class, 'store'])->name('boards.swimlanes.store');
+        Route::patch('/boards/{board}/swimlanes/{swimlane}', [SwimlaneController::class, 'update'])->name('boards.swimlanes.update');
+        Route::patch('/boards/{board}/swimlanes/{swimlane}/move', SwimlaneMoveController::class)->name('boards.swimlanes.move');
+        Route::post('/boards/{board}/swimlanes/{swimlane}/archive', [SwimlaneArchiveController::class, 'store'])->name('boards.swimlanes.archive');
+        Route::delete('/boards/{board}/swimlanes/{swimlane}/archive', [SwimlaneArchiveController::class, 'destroy'])->name('boards.swimlanes.restore');
+        Route::post('/boards/{board}/swimlanes/{swimlane}/cards', [CardController::class, 'store'])->name('boards.swimlanes.cards.store');
+        Route::get('/boards/{board}/cards/{card}', [CardController::class, 'show'])->name('boards.cards.show');
+        Route::patch('/boards/{board}/cards/{card}', [CardController::class, 'update'])->name('boards.cards.update');
+        Route::patch('/boards/{board}/cards/{card}/move', CardMoveController::class)->name('boards.cards.move');
+        Route::post('/boards/{board}/cards/{card}/archive', [CardArchiveController::class, 'store'])->name('boards.cards.archive');
+        Route::delete('/boards/{board}/cards/{card}/archive', [CardArchiveController::class, 'destroy'])->name('boards.cards.restore');
 
         Route::middleware('can:manage-members,client')->group(function () {
             Route::get('/members', [MemberController::class, 'index'])->name('members.index');
