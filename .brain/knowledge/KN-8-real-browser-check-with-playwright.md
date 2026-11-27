@@ -26,6 +26,8 @@ The 2026-11-27 script signed in as a client member, dragged a card into another 
 ## Applicability and limitations
 Development only. The script lived in a scratch folder and is not in the repo; adding a browser test folder to the repo is a separate decision (Boost guidelines ask for approval before new base folders, and Laravel Dusk is not installed).
 
+Update 2026-11-27: the check is now in the repo (ADR-14): `tests/Browser/run.sh` runs `tests/Browser/drag_and_drop.py` against throwaway data from `php artisan taskora:browser-fixture`, and deletes the data afterwards. The guidance above about the image and `pip install --target` still applies.
+
 ## References
 - `resources/js/board.js`, `resources/views/client/boards/show.blade.php`
 - ADR-8, REL-13

@@ -32,7 +32,7 @@
                                     <span class="line-clamp-2 text-xs">{{ $board->description }}</span>
                                 @endif
                                 <span class="mt-auto text-xxs text-ink-subtle">
-                                    Created {{ $board->created_at->format('j M Y') }}@if ($board->creator) by {{ $board->creator->name }}@endif
+                                    Created <x-time :at="$board->created_at" format="j M Y" />@if ($board->creator) by {{ $board->creator->name }}@endif
                                 </span>
                             </a>
                         </li>
@@ -46,7 +46,7 @@
                         @foreach ($archivedBoards as $board)
                             <li class="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
                                 <a href="{{ route('client.boards.show', ['board' => $board]) }}" class="min-w-0 truncate text-sm text-ink hover:underline">{{ $board->name }}</a>
-                                <span class="shrink-0 text-xxs">Archived {{ $board->archived_at->format('j M Y') }}</span>
+                                <span class="shrink-0 text-xxs">Archived <x-time :at="$board->archived_at" format="j M Y" /></span>
                             </li>
                         @endforeach
                     </ul>

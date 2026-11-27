@@ -54,7 +54,7 @@
                                 @foreach ($cards as $card)
                                     <x-card-list-item :card="$card">
                                         @if ($card->due_on)
-                                            <x-chip :tone="$card->isOverdue() ? 'danger' : 'warning'">
+                                            <x-chip :tone="$card->isOverdue($today) ? 'danger' : 'warning'">
                                                 <x-icon name="calendar" class="size-3.5" />
                                                 {{ $card->due_on->format('j M') }}
                                             </x-chip>
@@ -109,7 +109,7 @@
                     <ul class="divide-y divide-line">
                         @foreach ($recentlyUpdated as $card)
                             <x-card-list-item :card="$card">
-                                <span class="shrink-0 text-xxs" title="{{ $card->updated_at->format('j M Y, H:i') }} UTC">{{ $card->updated_at->diffForHumans(short: true) }}</span>
+                                <x-time :at="$card->updated_at" relative class="shrink-0 text-xxs" />
                             </x-card-list-item>
                         @endforeach
                     </ul>

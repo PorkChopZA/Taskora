@@ -19,6 +19,7 @@
     </x-slot:actions>
 
     @php($canEdit = Gate::allows('updateContents', $board))
+    @php($today = auth()->user()->localToday())
 
     @if (session('status'))
         <x-alert class="mb-4">{{ session('status') }}</x-alert>
@@ -35,7 +36,7 @@
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-warning-soft px-3 py-2 text-xs text-ink">
             <span class="flex items-center gap-2">
                 <x-icon name="exclamation-triangle" class="size-4 text-warning" />
-                This board was archived on {{ $board->archived_at->format('j M Y') }}. It's read-only until it's restored.
+                This board was archived on <x-time :at="$board->archived_at" format="j M Y" />. It's read-only until it's restored.
             </span>
             @can('restore', $board)
                 <form method="POST" action="{{ route('client.boards.restore', ['board' => $board]) }}">
@@ -141,10 +142,10 @@
                                     @if ($card->due_on || $card->description)
                                         <span class="mt-2 flex items-center gap-2">
                                             @if ($card->due_on)
-                                                <x-chip :tone="$card->isOverdue() ? 'danger' : 'neutral'" class="px-0">
+                                                <x-chip :tone="$card->isOverdue($today) ? 'danger' : 'neutral'" class="px-0">
                                                     <x-icon name="calendar" class="size-3.5" />
                                                     {{ $card->due_on->format('j M') }}
-                                                    @if ($card->isOverdue())<span class="sr-only">(overdue)</span>@endif
+                                                    @if ($card->isOverdue($today))<span class="sr-only">(overdue)</span>@endif
                                                 </x-chip>
                                             @endif
                                             @if ($card->description)

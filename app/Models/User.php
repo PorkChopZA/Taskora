@@ -4,6 +4,8 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Role;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -13,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'timezone'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -27,7 +29,13 @@ class User extends Authenticatable
      */
     protected $attributes = [
         'is_platform_admin' => false,
+        'timezone' => self::DEFAULT_TIMEZONE,
     ];
+
+    /**
+     * Time zone for new users until they choose their own (ADR-10, plan Q9).
+     */
+    public const DEFAULT_TIMEZONE = 'Africa/Johannesburg';
 
     /**
      * Get the attributes that should be cast.
@@ -40,6 +48,22 @@ class User extends Authenticatable
     public function memberships(): HasMany
     {
         return $this->hasMany(Membership::class);
+    }
+
+    /**
+     * A moment in time, shown in this user's time zone (ADR-10). Stored times stay UTC.
+     */
+    public function localTime(CarbonInterface $time): CarbonImmutable
+    {
+        return CarbonImmutable::instance($time)->setTimezone($this->timezone);
+    }
+
+    /**
+     * Today's date where this user is. "Overdue" and "due this week" use it (ADR-10).
+     */
+    public function localToday(): CarbonImmutable
+    {
+        return CarbonImmutable::now($this->timezone)->startOfDay();
     }
 
     /**

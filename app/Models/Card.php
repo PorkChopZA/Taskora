@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToClient;
 use App\Models\Concerns\HasPosition;
+use Carbon\CarbonInterface;
 use Database\Factories\CardFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -76,9 +77,12 @@ class Card extends Model
         return $this->archived_at !== null;
     }
 
-    public function isOverdue(): bool
+    /**
+     * Due before the given day: pass the viewer's local date (User::localToday, ADR-10).
+     */
+    public function isOverdue(CarbonInterface $today): bool
     {
-        return $this->due_on !== null && $this->due_on->isBefore(today());
+        return $this->due_on !== null && $this->due_on->format('Y-m-d') < $today->format('Y-m-d');
     }
 
     /**

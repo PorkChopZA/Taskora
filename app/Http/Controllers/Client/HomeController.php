@@ -22,17 +22,19 @@ class HomeController extends Controller
 
     public function __invoke(Request $request, Client $client): View
     {
-        $today = today();
+        // "Today" is the viewer's local date (ADR-10); due dates are plain dates.
+        $today = $request->user()->localToday()->toDateString();
 
         return view('client.home', [
             'client' => $client,
+            'today' => $request->user()->localToday(),
             'overdue' => $this->activeCards($client)
                 ->where('due_on', '<', $today)
                 ->orderBy('due_on')
                 ->limit(self::LIST_LIMIT)
                 ->get(),
             'dueSoon' => $this->activeCards($client)
-                ->whereBetween('due_on', [$today, $today->copy()->addDays(self::DUE_SOON_DAYS)])
+                ->whereBetween('due_on', [$today, $request->user()->localToday()->addDays(self::DUE_SOON_DAYS)->toDateString()])
                 ->orderBy('due_on')
                 ->limit(self::LIST_LIMIT)
                 ->get(),

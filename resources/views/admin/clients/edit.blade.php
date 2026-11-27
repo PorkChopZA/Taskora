@@ -51,7 +51,7 @@
                         <li class="flex items-center justify-between gap-2 py-2">
                             <div class="min-w-0">
                                 <p class="truncate text-sm text-ink">{{ $invitation->email }}</p>
-                                <p class="text-xs">{{ $invitation->role->label() }} · expires {{ $invitation->expires_at->format('j M Y') }}</p>
+                                <p class="text-xs">{{ $invitation->role->label() }} · expires <x-time :at="$invitation->expires_at" format="j M Y" /></p>
                             </div>
                             <form method="POST" action="{{ route('admin.clients.invitations.destroy', [$client, $invitation]) }}">
                                 @csrf
@@ -96,7 +96,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="space-y-1">
                         <x-chip tone="danger">Suspended</x-chip>
-                        <p class="text-xs">Suspended on {{ $client->suspended_at->format('j M Y, H:i') }} UTC. Its members can't open any of its pages.</p>
+                        <p class="text-xs">Suspended on <x-time :at="$client->suspended_at" />. Its members can't open any of its pages.</p>
                     </div>
                     <form method="POST" action="{{ route('admin.clients.suspension.destroy', $client) }}">
                         @csrf

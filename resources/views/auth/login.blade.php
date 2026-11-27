@@ -33,6 +33,8 @@
             @enderror
         </div>
 
+        <p class="-mt-3 text-right text-xs"><a href="{{ route('password.request') }}" class="font-medium text-primary hover:underline">Forgot your password?</a></p>
+
         <label class="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" name="remember" value="1" class="size-4 rounded accent-primary" @checked(old('remember'))>
             Keep me signed in on this computer

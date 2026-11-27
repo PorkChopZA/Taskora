@@ -54,7 +54,7 @@
                                         <x-chip tone="success">Active</x-chip>
                                     @endif
                                 </td>
-                                <td class="px-3 py-3 text-xs">{{ $client->created_at->format('j M Y') }}</td>
+                                <td class="px-3 py-3 text-xs"><x-time :at="$client->created_at" format="j M Y" /></td>
                                 <td class="px-3 py-3 text-right">
                                     <a href="{{ route('admin.clients.edit', $client) }}" class="text-xs font-medium text-primary hover:underline">
                                         Edit<span class="sr-only"> {{ $client->name }}</span>

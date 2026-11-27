@@ -176,7 +176,7 @@ class HomeControllerTest extends TestCase
         $membership = Membership::factory()->create();
 
         $nav = $this->homeFor($membership->user, $membership->client)->querySelector('#app-sidebar nav');
-        $links = array_map(fn ($link): string => trim($link->textContent), iterator_to_array($nav->querySelectorAll('a')));
+        $links = array_map(fn ($link): string => trim($link->textContent), iterator_to_array($nav->querySelectorAll('ul a')));
         $planned = array_map(fn ($item): string => trim($item->textContent), iterator_to_array($nav->querySelectorAll('[aria-disabled="true"]')));
 
         $this->assertSame(['Overview', 'Boards'], $links);

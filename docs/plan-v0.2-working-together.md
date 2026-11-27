@@ -33,6 +33,8 @@ Everything in v0.1 stays: ADR-1 to ADR-8, the tenancy rules (ADR-5: `client_id` 
 Each phase ends with feature tests passing, Pint clean, a release note, and a working screen checked in the running app. Every new client route is added to the tenant isolation test. A phase starts only after its ADRs are accepted.
 
 ### Phase 7: Accounts and time zones (ADR-9, ADR-10, ADR-14)
+Status: done on 2026-11-27 (branch `feature/phase-7-accounts`, see REL-16). The browser check creates and deletes its own data with `php artisan taskora:browser-fixture` (local and testing only).
+
 - "Forgot your password?" on the sign-in page; email with a reset link (60 minutes, single use); a reset form. Same message whether or not the email has an account. Rate-limited.
 - **Account** page (`/account`, linked from the user block in the sidebar): change name; change password (current password required); choose a time zone from a list.
 - `users.timezone` (IANA name, default `Africa/Johannesburg`). Dates and times shown in the user's zone; "today", "overdue" and "due this week" computed in it. Remove the "UTC" labels.

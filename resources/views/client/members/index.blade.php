@@ -69,7 +69,7 @@
                             <li class="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                                 <div class="min-w-0">
                                     <p class="truncate text-sm font-medium text-ink">{{ $invitation->email }}</p>
-                                    <p class="text-xs">{{ $invitation->role->label() }} · expires {{ $invitation->expires_at->format('j M Y') }}</p>
+                                    <p class="text-xs">{{ $invitation->role->label() }} · expires <x-time :at="$invitation->expires_at" format="j M Y" /></p>
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <form method="POST" action="{{ route('client.invitations.resend', $invitation) }}">

@@ -96,11 +96,13 @@
             <hr class="mx-2 my-4 border-line">
 
             <div class="flex items-center gap-2 px-4 pb-6 md:px-6">
-                <x-avatar :name="$user->name" />
-                <div class="min-w-0">
-                    <p class="truncate text-sm font-semibold text-ink">{{ $user->name }}</p>
-                    <p class="truncate text-xs font-medium text-ink-muted">{{ $user->email }}</p>
-                </div>
+                <a href="{{ route('account.edit') }}" class="group flex min-w-0 items-center gap-2" title="Your account">
+                    <x-avatar :name="$user->name" />
+                    <span class="min-w-0">
+                        <span class="block truncate text-sm font-semibold text-ink group-hover:underline">{{ $user->name }}</span>
+                        <span class="block truncate text-xs font-medium text-ink-muted">{{ $user->email }}</span>
+                    </span>
+                </a>
                 <form method="POST" action="{{ route('logout') }}" class="ms-auto">
                     @csrf
                     <x-button type="submit" variant="icon" title="Sign out">

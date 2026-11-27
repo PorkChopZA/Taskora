@@ -27,8 +27,8 @@ class Client extends Model
      * @var list<string>
      */
     public const RESERVED_SLUGS = [
-        'admin', 'api', 'assets', 'build', 'dashboard', 'invitations', 'login', 'logout', 'password',
-        'register', 'settings', 'storage', 'support', 'up', 'vendor',
+        'account', 'admin', 'api', 'assets', 'build', 'dashboard', 'forgot-password', 'invitations', 'login',
+        'logout', 'password', 'register', 'reset-password', 'settings', 'storage', 'support', 'up', 'vendor',
     ];
 
     /**
