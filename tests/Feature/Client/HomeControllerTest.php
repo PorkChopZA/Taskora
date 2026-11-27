@@ -49,13 +49,28 @@ class HomeControllerTest extends TestCase
 
         $page = $this->homeFor($membership->user, $client);
 
-        $this->assertStringContainsString('Late report', $page->getElementById('attention-panel-0')->textContent);
-        $this->assertStringNotContainsString('Due Monday', $page->getElementById('attention-panel-0')->textContent);
-        $this->assertStringContainsString('Due Monday', $page->getElementById('attention-panel-1')->textContent);
-        $this->assertStringNotContainsString('Due next month', $page->getElementById('attention-panel-1')->textContent);
-        $this->assertStringContainsString('My own card', $page->getElementById('attention-panel-2')->textContent);
-        $this->assertStringNotContainsString('Late report', $page->getElementById('attention-panel-2')->textContent);
-        $this->assertTrue($page->getElementById('attention-panel-1')->hasAttribute('hidden'));
+        $this->assertStringContainsString('Late report', $page->getElementById('attention-panel-1')->textContent);
+        $this->assertStringNotContainsString('Due Monday', $page->getElementById('attention-panel-1')->textContent);
+        $this->assertStringContainsString('Due Monday', $page->getElementById('attention-panel-2')->textContent);
+        $this->assertStringNotContainsString('Due next month', $page->getElementById('attention-panel-2')->textContent);
+        $this->assertStringContainsString('My own card', $page->getElementById('attention-panel-3')->textContent);
+        $this->assertStringNotContainsString('Late report', $page->getElementById('attention-panel-3')->textContent);
+        $this->assertTrue($page->getElementById('attention-panel-2')->hasAttribute('hidden'));
+    }
+
+    public function test_assigned_to_me_is_the_first_tab_and_lists_only_my_assigned_cards(): void
+    {
+        $membership = Membership::factory()->create();
+        $mine = $this->cardIn($membership->client, ['title' => 'Mine to do']);
+        $mine->assignees()->attach($membership->user_id, ['client_id' => $membership->client_id]);
+        $theirs = $this->cardIn($membership->client, ['title' => 'Someone else']);
+        $theirs->assignees()->attach(Membership::factory()->for($membership->client)->create()->user_id, ['client_id' => $membership->client_id]);
+
+        $page = $this->homeFor($membership->user, $membership->client);
+
+        $this->assertSame('Assigned to me', trim($page->getElementById('attention-tab-0')->textContent));
+        $this->assertStringContainsString('Mine to do', $page->getElementById('attention-panel-0')->textContent);
+        $this->assertStringNotContainsString('Someone else', $page->getElementById('attention-panel-0')->textContent);
     }
 
     public function test_archived_cards_swimlanes_and_boards_and_other_clients_are_left_out(): void
@@ -112,6 +127,7 @@ class HomeControllerTest extends TestCase
 
         $this->actingAs($membership->user)->get(route('client.home', $membership->client))
             ->assertSee('Start with a board')
+            ->assertSee('Nothing is assigned to you.')
             ->assertSee('Nothing is overdue.')
             ->assertSee('No cards yet.')
             ->assertDontSee('Sample data');
@@ -179,8 +195,8 @@ class HomeControllerTest extends TestCase
         $links = array_map(fn ($link): string => trim($link->textContent), iterator_to_array($nav->querySelectorAll('ul a')));
         $planned = array_map(fn ($item): string => trim($item->textContent), iterator_to_array($nav->querySelectorAll('[aria-disabled="true"]')));
 
-        $this->assertSame(['Overview', 'Boards'], $links);
-        $this->assertSame(['My tasks', 'Calendar', 'Reports', 'Settings', 'Support'], $planned);
+        $this->assertSame(['Overview', 'Boards', 'My tasks'], $links);
+        $this->assertSame(['Calendar', 'Reports', 'Settings', 'Support'], $planned);
     }
 
     public function test_client_administrators_get_a_members_link(): void

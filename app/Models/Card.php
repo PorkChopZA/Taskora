@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * One piece of work on a board (ADR-7). It sits in one swimlane at a time, ordered top to bottom by
@@ -59,6 +60,20 @@ class Card extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * People assigned to the card (ADR-11).
+     *
+     * @return BelongsToMany<User, $this, CardAssignee>
+     */
+    public function assignees(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'card_assignees')
+            ->using(CardAssignee::class)
+            ->withPivot('client_id')
+            ->withTimestamps()
+            ->orderBy('users.name');
     }
 
     /**

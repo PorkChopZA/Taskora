@@ -69,7 +69,7 @@ class BoardController extends Controller
     {
         $swimlanes = $board->swimlanes()
             ->orderBy('position')
-            ->with(['cards' => fn ($query) => $query->active()->orderBy('position')])
+            ->with(['cards' => fn ($query) => $query->active()->orderBy('position')->with('assignees')])
             ->get();
 
         return [
@@ -78,6 +78,7 @@ class BoardController extends Controller
             'swimlanes' => $swimlanes->reject->isArchived()->values(),
             'archivedSwimlanes' => $swimlanes->filter->isArchived()->values(),
             'archivedCards' => $board->cards()->whereNotNull('archived_at')->with('swimlane')->latest('archived_at')->get(),
+            'members' => $client->memberships()->with('user')->get()->pluck('user')->sortBy(fn ($user): string => mb_strtolower($user->name))->values(),
         ];
     }
 

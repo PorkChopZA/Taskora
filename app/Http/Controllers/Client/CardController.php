@@ -46,7 +46,7 @@ class CardController extends Controller
     {
         Gate::authorize('view', $board);
 
-        return view('client.boards.show', BoardController::boardViewData($client, $board) + ['openCard' => $card->load('swimlane', 'creator')]);
+        return view('client.boards.show', BoardController::boardViewData($client, $board) + ['openCard' => $card->load('swimlane', 'creator', 'assignees')]);
     }
 
     public function update(CardRequest $request, Client $client, Board $board, Card $card): RedirectResponse

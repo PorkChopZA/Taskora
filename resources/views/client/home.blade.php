@@ -39,7 +39,7 @@
         {{-- Needs attention --}}
         <div class="mb-4 break-inside-avoid">
             <x-card title="Needs attention" icon="clock">
-                @php($attention = ['Overdue' => $overdue, 'Due this week' => $dueSoon, 'Added by me' => $addedByMe])
+                @php($attention = ['Assigned to me' => $assignedToMe, 'Overdue' => $overdue, 'Due this week' => $dueSoon, 'Added by me' => $addedByMe])
 
                 <x-tabs id="attention" :tabs="array_keys($attention)" label="Cards that need attention" />
 
@@ -47,7 +47,7 @@
                     <x-tab-panel id="attention" :index="$index" class="pt-3">
                         @if ($cards->isEmpty())
                             <p class="py-2 text-xs">
-                                {{ match ($index) { 0 => 'Nothing is overdue.', 1 => 'Nothing is due in the next 7 days.', default => "You haven't added any cards yet." } }}
+                                {{ match ($index) { 0 => 'Nothing is assigned to you.', 1 => 'Nothing is overdue.', 2 => 'Nothing is due in the next 7 days.', default => "You haven't added any cards yet." } }}
                             </p>
                         @else
                             <ul class="divide-y divide-line">

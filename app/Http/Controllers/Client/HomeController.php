@@ -28,6 +28,12 @@ class HomeController extends Controller
         return view('client.home', [
             'client' => $client,
             'today' => $request->user()->localToday(),
+            'assignedToMe' => $this->activeCards($client)
+                ->whereHas('assignees', fn (Builder $assignee) => $assignee->whereKey($request->user()->getKey()))
+                ->orderByRaw('due_on is null')
+                ->orderBy('due_on')
+                ->limit(self::LIST_LIMIT)
+                ->get(),
             'overdue' => $this->activeCards($client)
                 ->where('due_on', '<', $today)
                 ->orderBy('due_on')

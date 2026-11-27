@@ -14,7 +14,7 @@
         $mainItems = [
             ['label' => 'Overview', 'icon' => 'squares-2x2', 'route' => 'client.home'],
             ['label' => 'Boards', 'icon' => 'folder', 'route' => 'client.boards.index', 'active' => 'client.boards.*'],
-            ['label' => 'My tasks', 'icon' => 'clipboard-document-check', 'route' => null],
+            ['label' => 'My tasks', 'icon' => 'clipboard-document-check', 'route' => 'client.my-tasks'],
             ['label' => 'Calendar', 'icon' => 'calendar', 'route' => null],
             ['label' => 'Reports', 'icon' => 'chart-bar', 'route' => null],
         ];

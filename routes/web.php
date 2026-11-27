@@ -9,11 +9,13 @@ use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\Client\BoardArchiveController;
 use App\Http\Controllers\Client\BoardController;
 use App\Http\Controllers\Client\CardArchiveController;
+use App\Http\Controllers\Client\CardAssigneeController;
 use App\Http\Controllers\Client\CardController;
 use App\Http\Controllers\Client\CardMoveController;
 use App\Http\Controllers\Client\HomeController;
 use App\Http\Controllers\Client\InvitationController;
 use App\Http\Controllers\Client\MemberController;
+use App\Http\Controllers\Client\MyTasksController;
 use App\Http\Controllers\Client\SwimlaneArchiveController;
 use App\Http\Controllers\Client\SwimlaneController;
 use App\Http\Controllers\Client\SwimlaneMoveController;
@@ -64,11 +66,12 @@ Route::middleware(['auth', 'can:manage-clients'])->prefix('admin')->name('admin.
 Route::middleware(['auth', SetCurrentClient::class])
     ->prefix('{client:slug}')
     ->where(['client' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
-    ->whereUuid(['membership', 'invitation', 'board', 'swimlane', 'card'])
+    ->whereUuid(['membership', 'invitation', 'board', 'swimlane', 'card', 'assignee'])
     ->scopeBindings()
     ->name('client.')
     ->group(function () {
         Route::get('/', HomeController::class)->name('home');
+        Route::get('/my-tasks', MyTasksController::class)->name('my-tasks');
 
         // Boards (plan Phase 3): every member; archiving is limited by BoardPolicy.
         Route::resource('boards', BoardController::class)->except(['create', 'destroy']);
@@ -87,6 +90,10 @@ Route::middleware(['auth', SetCurrentClient::class])
         Route::patch('/boards/{board}/cards/{card}/move', CardMoveController::class)->name('boards.cards.move');
         Route::post('/boards/{board}/cards/{card}/archive', [CardArchiveController::class, 'store'])->name('boards.cards.archive');
         Route::delete('/boards/{board}/cards/{card}/archive', [CardArchiveController::class, 'destroy'])->name('boards.cards.restore');
+
+        // Assignees (plan Phase 8, ADR-11). {assignee} is looked up through the card's assignees.
+        Route::post('/boards/{board}/cards/{card}/assignees', [CardAssigneeController::class, 'store'])->name('boards.cards.assignees.store');
+        Route::delete('/boards/{board}/cards/{card}/assignees/{assignee}', [CardAssigneeController::class, 'destroy'])->name('boards.cards.assignees.destroy');
 
         Route::middleware('can:manage-members,client')->group(function () {
             Route::get('/members', [MemberController::class, 'index'])->name('members.index');

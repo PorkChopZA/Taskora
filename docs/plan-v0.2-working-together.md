@@ -42,6 +42,8 @@ Status: done on 2026-11-27 (branch `feature/phase-7-accounts`, see REL-16). The 
 - Tests: reset happy path, expired and reused tokens, unknown email gives the same answer, throttling; account updates and validation; overdue on either side of midnight in two time zones.
 
 ### Phase 8: Assignees and My tasks (ADR-11)
+Status: done on 2026-11-27 (branch `feature/phase-8-assignees`, see REL-17).
+
 - `card_assignees` table (`client_id`, `card_id`, `user_id`).
 - Card panel: assign and unassign members; card faces show assignees' initials.
 - **My tasks** (`/{client}/my-tasks`): your assigned active cards across the client's boards, grouped by due date (overdue, this week, later, no date), each linking to its card. The sidebar item goes live.

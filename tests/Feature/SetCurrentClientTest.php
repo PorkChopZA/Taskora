@@ -53,6 +53,9 @@ class SetCurrentClientTest extends TestCase
             'move card' => ['patch', 'client.boards.cards.move'],
             'archive card' => ['post', 'client.boards.cards.archive'],
             'restore card' => ['delete', 'client.boards.cards.restore'],
+            'assign' => ['post', 'client.boards.cards.assignees.store'],
+            'unassign' => ['delete', 'client.boards.cards.assignees.destroy'],
+            'my tasks' => ['get', 'client.my-tasks'],
         ];
     }
 
@@ -67,6 +70,10 @@ class SetCurrentClientTest extends TestCase
         $card = str_contains($route, '.cards.') && $route !== 'client.boards.swimlanes.cards.store'
             ? Card::factory()->for(Swimlane::factory()->for($board))->create()
             : null;
+        $assignee = $route === 'client.boards.cards.assignees.destroy'
+            ? Membership::factory()->for($client)->create()->user
+            : null;
+        $assignee && $card->assignees()->attach($assignee->id, ['client_id' => $client->id]);
 
         return route($route, array_filter([
             'client' => $client,
@@ -75,6 +82,7 @@ class SetCurrentClientTest extends TestCase
             'board' => $board,
             'swimlane' => $swimlane,
             'card' => $card,
+            'assignee' => $assignee,
         ]));
     }
 

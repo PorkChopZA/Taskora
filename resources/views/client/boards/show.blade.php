@@ -139,7 +139,7 @@
                                     ])
                                 >
                                     <span class="block break-words" data-card-title>{{ $card->title }}</span>
-                                    @if ($card->due_on || $card->description)
+                                    @if ($card->due_on || $card->description || $card->assignees->isNotEmpty())
                                         <span class="mt-2 flex items-center gap-2">
                                             @if ($card->due_on)
                                                 <x-chip :tone="$card->isOverdue($today) ? 'danger' : 'neutral'" class="px-0">
@@ -150,6 +150,13 @@
                                             @endif
                                             @if ($card->description)
                                                 <x-icon name="document-text" class="size-3.5 text-ink-subtle" title="Has a description" />
+                                            @endif
+                                            @if ($card->assignees->isNotEmpty())
+                                                <span class="ms-auto flex ps-0.5" title="Assigned to {{ $card->assignees->pluck('name')->join(', ', ' and ') }}">
+                                                    @foreach ($card->assignees->take(3) as $assignee)
+                                                        <x-avatar :name="$assignee->name" size="xs" stacked class="-ms-0.5" />
+                                                    @endforeach
+                                                </span>
                                             @endif
                                         </span>
                                     @endif
@@ -274,6 +281,49 @@
                         </div>
                     </form>
 
+                    <div class="flex flex-col gap-3 border-t border-line pt-6">
+                        <p class="text-xs font-medium text-ink">Assigned to</p>
+                        @if ($openCard->assignees->isEmpty())
+                            <p class="text-xs">Nobody yet.</p>
+                        @else
+                            <ul class="flex flex-col gap-2">
+                                @foreach ($openCard->assignees as $assignee)
+                                    <li class="flex items-center justify-between gap-2">
+                                        <span class="flex min-w-0 items-center gap-2">
+                                            <x-avatar :name="$assignee->name" />
+                                            <span class="truncate text-sm text-ink">{{ $assignee->name }}@if ($assignee->is(auth()->user())) <span class="text-xs text-ink-muted">(you)</span>@endif</span>
+                                        </span>
+                                        <form method="POST" action="{{ route('client.boards.cards.assignees.destroy', ['board' => $board, 'card' => $openCard, 'assignee' => $assignee]) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <x-button type="submit" variant="icon" title="Unassign {{ $assignee->name }}">
+                                                <x-icon name="x-mark" class="size-4" />
+                                                <span class="sr-only">Unassign {{ $assignee->name }}</span>
+                                            </x-button>
+                                        </form>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+
+                        @php($unassigned = $members->reject(fn ($member) => $openCard->assignees->contains($member)))
+                        @if ($unassigned->isNotEmpty())
+                            <form method="POST" action="{{ route('client.boards.cards.assignees.store', ['board' => $board, 'card' => $openCard]) }}" class="flex gap-2">
+                                @csrf
+                                <label for="assign-user" class="sr-only">Person to assign</label>
+                                <select id="assign-user" name="user_id" class="h-8 min-w-0 grow rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                                    @foreach ($unassigned as $member)
+                                        <option value="{{ $member->id }}">{{ $member->name }}@if ($member->is(auth()->user())) (you)@endif</option>
+                                    @endforeach
+                                </select>
+                                <x-button type="submit">Assign</x-button>
+                            </form>
+                        @endif
+                        @error('user_id')
+                            <p class="text-xs text-danger">{{ $message }}</p>
+                        @enderror
+                    </div>
+
                     <form method="POST" action="{{ route('client.boards.cards.move', ['board' => $board, 'card' => $openCard]) }}" class="flex flex-col gap-3 border-t border-line pt-6">
                         @csrf
                         @method('PATCH')
@@ -308,6 +358,10 @@
                         <div>
                             <dt class="text-xs font-medium text-ink">Description</dt>
                             <dd class="mt-1 whitespace-pre-line">{{ $openCard->description ?? 'No description.' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-medium text-ink">Assigned to</dt>
+                            <dd class="mt-1">{{ $openCard->assignees->pluck('name')->join(', ', ' and ') ?: 'Nobody' }}</dd>
                         </div>
                         <div>
                             <dt class="text-xs font-medium text-ink">Due date</dt>

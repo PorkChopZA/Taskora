@@ -22,6 +22,20 @@ services:
     depends_on:
       - app
 
+  # Queue worker (ADR-11): sends queued mail such as "you've been assigned". Same image as app.
+  # After changing PHP code, run `docker compose exec app php artisan queue:restart` so it picks the change up.
+  queue:
+    build: ./docker/php
+    restart: unless-stopped
+    working_dir: /var/www/html
+    user: www-data
+    command: php artisan queue:work --tries=3 --backoff=10 --sleep=3
+    volumes:
+      - ./:/var/www/html
+    networks:
+      - default
+      - posbizcore
+
   # Development mail (plan Q4): catches every email the app sends. Web UI on http://localhost:8026.
   mailpit:
     image: axllent/mailpit:v1.33.0

@@ -20,6 +20,20 @@ class Membership extends Model
     use HasFactory, HasUuids;
 
     /**
+     * Leaving a client, or being removed from it, unassigns you from its cards (ADR-11).
+     */
+    protected static function booted(): void
+    {
+        static::deleted(function (Membership $membership): void {
+            CardAssignee::query()
+                ->withoutGlobalScopes()
+                ->where('client_id', $membership->client_id)
+                ->where('user_id', $membership->user_id)
+                ->delete();
+        });
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

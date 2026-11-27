@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -48,6 +49,19 @@ class User extends Authenticatable
     public function memberships(): HasMany
     {
         return $this->hasMany(Membership::class);
+    }
+
+    /**
+     * Cards the user is assigned to, in every client (ADR-11). Scope by client before showing them.
+     *
+     * @return BelongsToMany<Card, $this, CardAssignee>
+     */
+    public function assignedCards(): BelongsToMany
+    {
+        return $this->belongsToMany(Card::class, 'card_assignees')
+            ->using(CardAssignee::class)
+            ->withPivot('client_id')
+            ->withTimestamps();
     }
 
     /**

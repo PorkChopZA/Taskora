@@ -109,7 +109,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Expected services: `app` (PHP-FPM), `web` (Nginx) and `mailpit` (development mail).
+Expected services: `app` (PHP-FPM), `web` (Nginx), `queue` (the queue worker, which sends queued email such as assignment notices) and `mailpit` (development mail). After changing PHP code, run `docker compose exec app php artisan queue:restart` so the worker loads it.
 
 Host ports already in use by the other projects on this machine:
 
