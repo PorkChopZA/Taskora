@@ -100,17 +100,21 @@
             </x-card>
         </div>
 
-        {{-- Recently updated --}}
+        {{-- Recently moved --}}
         <div class="mb-4 break-inside-avoid">
-            <x-card title="Recently updated" icon="arrow-path">
-                @if ($recentlyUpdated->isEmpty())
-                    <p class="text-xs">No cards yet. Changes to cards, including moves, show here.</p>
+            <x-card title="Recently moved" icon="arrow-path">
+                @if ($recentlyMoved->isEmpty())
+                    <p class="text-xs">No moves yet. When cards move between swimlanes, they show here.</p>
                 @else
                     <ul class="divide-y divide-line">
-                        @foreach ($recentlyUpdated as $card)
-                            <x-card-list-item :card="$card">
-                                <x-time :at="$card->updated_at" relative class="shrink-0 text-xxs" />
-                            </x-card-list-item>
+                        @foreach ($recentlyMoved as $move)
+                            <li class="py-2.5 first:pt-0 last:pb-0">
+                                <a href="{{ route('client.boards.cards.show', ['board' => $move->card->board, 'card' => $move->card]) }}" class="group block min-w-0">
+                                    <span class="block truncate text-sm text-ink group-hover:underline">{{ $move->card->title }}</span>
+                                    <span class="block truncate text-xs">{{ $move->data['from'] ?? '?' }} → {{ $move->data['to'] ?? '?' }} · {{ $move->card->board->name }}</span>
+                                </a>
+                                <span class="text-xxs">{{ $move->user?->name ?? 'Someone' }} · <x-time :at="$move->created_at" relative /></span>
+                            </li>
                         @endforeach
                     </ul>
                 @endif

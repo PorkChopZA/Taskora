@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Enums\ActivityType;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Card;
+use App\Models\CardActivity;
 use App\Models\Client;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -49,8 +51,14 @@ class HomeController extends Controller
                 ->latest()
                 ->limit(self::LIST_LIMIT)
                 ->get(),
-            'recentlyUpdated' => $this->activeCards($client)
-                ->latest('updated_at')
+            'recentlyMoved' => CardActivity::query()
+                ->whereBelongsTo($client)
+                ->where('type', ActivityType::Moved)
+                ->whereHas('card', fn (Builder $card) => $card->active()
+                    ->whereHas('board', fn (Builder $board) => $board->active())
+                    ->whereHas('swimlane', fn (Builder $swimlane) => $swimlane->active()))
+                ->with(['card.board', 'card.swimlane', 'user'])
+                ->latest('created_at')
                 ->limit(self::LIST_LIMIT)
                 ->get(),
             'totals' => [

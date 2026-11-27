@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Enums\ActivityType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Client\MoveCardRequest;
 use App\Models\Board;
@@ -26,6 +27,7 @@ class CardMoveController extends Controller
         $swimlane = $request->targetSwimlane();
 
         DB::transaction(function () use ($request, $card, $swimlane): void {
+            $from = $card->swimlane;
             $card->swimlane_id = $swimlane->getKey();
 
             match (true) {
@@ -35,6 +37,11 @@ class CardMoveController extends Controller
             };
 
             $card->save();
+
+            // Reordering within a swimlane isn't logged; moving to another swimlane is (ADR-12).
+            if (! $from->is($swimlane)) {
+                $card->recordActivity(ActivityType::Moved, $request->user(), ['from' => $from->name, 'to' => $swimlane->name]);
+            }
         });
 
         if ($request->expectsJson()) {

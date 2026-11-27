@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Enums\ActivityType;
 use App\Http\Controllers\Controller;
 use App\Mail\CardAssignedMail;
 use App\Models\Board;
@@ -10,6 +11,7 @@ use App\Models\Client;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -39,7 +41,10 @@ class CardAssigneeController extends Controller
             throw ValidationException::withMessages(['user_id' => "{$assignee->name} is already assigned."]);
         }
 
-        $card->assignees()->attach($assignee->getKey(), ['client_id' => $client->getKey()]);
+        DB::transaction(function () use ($request, $client, $card, $assignee): void {
+            $card->assignees()->attach($assignee->getKey(), ['client_id' => $client->getKey()]);
+            $card->recordActivity(ActivityType::Assigned, $request->user(), ['name' => $assignee->name]);
+        });
 
         if (! $assignee->is($request->user())) {
             Mail::to($assignee)->queue(new CardAssignedMail($card, $request->user()));
@@ -50,11 +55,14 @@ class CardAssigneeController extends Controller
             ->with('status', "Assigned {$assignee->name}.");
     }
 
-    public function destroy(Client $client, Board $board, Card $card, User $assignee): RedirectResponse
+    public function destroy(Request $request, Client $client, Board $board, Card $card, User $assignee): RedirectResponse
     {
         Gate::authorize('updateContents', $board);
 
-        $card->assignees()->detach($assignee->getKey());
+        DB::transaction(function () use ($request, $card, $assignee): void {
+            $card->assignees()->detach($assignee->getKey());
+            $card->recordActivity(ActivityType::Unassigned, $request->user(), ['name' => $assignee->name]);
+        });
 
         return redirect()
             ->route('client.boards.cards.show', ['board' => $board, 'card' => $card])

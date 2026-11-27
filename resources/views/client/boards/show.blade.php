@@ -369,6 +369,80 @@
                         </div>
                     </dl>
                 @endif
+
+                {{-- Comments and history (ADR-12), newest first. --}}
+                <section id="activity" class="flex flex-col gap-4 border-t border-line pt-6" aria-labelledby="activity-heading">
+                    <h3 id="activity-heading" class="text-xs font-medium text-ink">Activity</h3>
+
+                    @if ($canEdit && ! $openCard->isArchived())
+                        <form method="POST" action="{{ route('client.boards.cards.comments.store', ['board' => $board, 'card' => $openCard]) }}" class="flex flex-col gap-2">
+                            @csrf
+                            <x-form.textarea name="body" label="Add a comment" rows="3" maxlength="{{ App\Models\CardComment::MAX_LENGTH }}" required />
+                            <div>
+                                <x-button type="submit" size="sm" variant="primary">Comment</x-button>
+                            </div>
+                        </form>
+                    @endif
+
+                    @if ($timeline->isEmpty())
+                        <p class="text-xs">No activity yet.</p>
+                    @else
+                        <ol class="flex flex-col gap-4">
+                            @foreach ($timeline as $entry)
+                                @if ($entry instanceof App\Models\CardComment)
+                                    <li class="flex gap-2" id="comment-{{ $entry->id }}">
+                                        <x-avatar :name="$entry->author?->name ?? 'Former member'" />
+                                        <div class="min-w-0 grow">
+                                            <p class="text-xs">
+                                                <span class="font-medium text-ink">{{ $entry->author?->name ?? 'Former member' }}</span>
+                                                · <x-time :at="$entry->created_at" relative />
+                                                @if ($entry->edited_at) · edited @endif
+                                            </p>
+                                            <p class="mt-1 rounded-lg bg-surface-muted px-3 py-2 text-sm break-words whitespace-pre-line text-ink">{{ $entry->body }}</p>
+
+                                            @if ($canEdit && ! $openCard->isArchived())
+                                                <div class="mt-1 flex items-start gap-3 text-xs">
+                                                    @can('update', $entry)
+                                                        <details class="grow">
+                                                            <summary class="cursor-pointer font-medium text-primary">Edit</summary>
+                                                            <form method="POST" action="{{ route('client.boards.cards.comments.update', ['board' => $board, 'card' => $openCard, 'comment' => $entry]) }}" class="mt-2 flex flex-col gap-2">
+                                                                @csrf
+                                                                @method('PATCH')
+                                                                <label for="edit-{{ $entry->id }}" class="sr-only">Edit comment</label>
+                                                                <textarea id="edit-{{ $entry->id }}" name="body" rows="3" maxlength="{{ App\Models\CardComment::MAX_LENGTH }}" required class="w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">{{ $entry->body }}</textarea>
+                                                                <div>
+                                                                    <x-button type="submit" size="sm">Save comment</x-button>
+                                                                </div>
+                                                            </form>
+                                                        </details>
+                                                    @endcan
+                                                    @can('delete', $entry)
+                                                        <form method="POST" action="{{ route('client.boards.cards.comments.destroy', ['board' => $board, 'card' => $openCard, 'comment' => $entry]) }}">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button type="submit" class="font-medium text-danger hover:underline">Delete<span class="sr-only"> comment</span></button>
+                                                        </form>
+                                                    @endcan
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </li>
+                                @else
+                                    <li class="flex items-start gap-2 text-xs">
+                                        <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-muted">
+                                            <x-icon name="clock" class="size-3" />
+                                        </span>
+                                        <p class="min-w-0">
+                                            <span class="font-medium text-ink">{{ $entry->user?->name ?? 'Someone' }}</span>
+                                            {{ $entry->description() }}
+                                            · <x-time :at="$entry->created_at" relative />
+                                        </p>
+                                    </li>
+                                @endif
+                            @endforeach
+                        </ol>
+                    @endif
+                </section>
             </div>
         </aside>
     @endif

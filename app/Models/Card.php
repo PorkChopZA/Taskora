@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ActivityType;
 use App\Models\Concerns\BelongsToClient;
 use App\Models\Concerns\HasPosition;
 use Carbon\CarbonInterface;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One piece of work on a board (ADR-7). It sits in one swimlane at a time, ordered top to bottom by
@@ -74,6 +76,42 @@ class Card extends Model
             ->withPivot('client_id')
             ->withTimestamps()
             ->orderBy('users.name');
+    }
+
+    /**
+     * @return HasMany<CardComment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(CardComment::class);
+    }
+
+    /**
+     * @return HasMany<CardActivity, $this>
+     */
+    public function activities(): HasMany
+    {
+        return $this->hasMany(CardActivity::class);
+    }
+
+    /**
+     * Add an entry to the card's history (ADR-12). Call it inside the same transaction as the change.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function recordActivity(ActivityType $type, ?User $user, array $data = []): CardActivity
+    {
+        $activity = new CardActivity;
+        $activity->forceFill([
+            'client_id' => $this->client_id,
+            'board_id' => $this->board_id,
+            'card_id' => $this->getKey(),
+            'user_id' => $user?->getKey(),
+            'type' => $type,
+            'data' => $data === [] ? null : $data,
+        ])->save();
+
+        return $activity;
     }
 
     /**

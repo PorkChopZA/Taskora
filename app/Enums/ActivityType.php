@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * Things that happen to a card, as recorded in its activity log (ADR-12).
+ */
+enum ActivityType: string
+{
+    case Created = 'created';
+    case Moved = 'moved';
+    case Renamed = 'renamed';
+    case DescriptionChanged = 'description_changed';
+    case DueDateSet = 'due_date_set';
+    case DueDateCleared = 'due_date_cleared';
+    case Assigned = 'assigned';
+    case Unassigned = 'unassigned';
+    case Archived = 'archived';
+    case Restored = 'restored';
+    case Commented = 'commented';
+
+    /**
+     * What happened, after the person's name: "moved this card from To do to Doing".
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function describe(array $data): string
+    {
+        return match ($this) {
+            self::Created => 'added this card to '.($data['swimlane'] ?? 'the board'),
+            self::Moved => 'moved this card from '.($data['from'] ?? '?').' to '.($data['to'] ?? '?'),
+            self::Renamed => 'renamed this card from "'.($data['from'] ?? '').'"',
+            self::DescriptionChanged => 'changed the description',
+            self::DueDateSet => 'set the due date to '.($data['due_on'] ?? '?'),
+            self::DueDateCleared => 'removed the due date',
+            self::Assigned => 'assigned '.($data['name'] ?? 'someone'),
+            self::Unassigned => 'unassigned '.($data['name'] ?? 'someone'),
+            self::Archived => 'archived this card',
+            self::Restored => 'restored this card',
+            self::Commented => 'commented',
+        };
+    }
+}

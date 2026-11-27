@@ -10,6 +10,7 @@ use App\Http\Controllers\Client\BoardArchiveController;
 use App\Http\Controllers\Client\BoardController;
 use App\Http\Controllers\Client\CardArchiveController;
 use App\Http\Controllers\Client\CardAssigneeController;
+use App\Http\Controllers\Client\CardCommentController;
 use App\Http\Controllers\Client\CardController;
 use App\Http\Controllers\Client\CardMoveController;
 use App\Http\Controllers\Client\HomeController;
@@ -66,7 +67,7 @@ Route::middleware(['auth', 'can:manage-clients'])->prefix('admin')->name('admin.
 Route::middleware(['auth', SetCurrentClient::class])
     ->prefix('{client:slug}')
     ->where(['client' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
-    ->whereUuid(['membership', 'invitation', 'board', 'swimlane', 'card', 'assignee'])
+    ->whereUuid(['membership', 'invitation', 'board', 'swimlane', 'card', 'assignee', 'comment'])
     ->scopeBindings()
     ->name('client.')
     ->group(function () {
@@ -94,6 +95,11 @@ Route::middleware(['auth', SetCurrentClient::class])
         // Assignees (plan Phase 8, ADR-11). {assignee} is looked up through the card's assignees.
         Route::post('/boards/{board}/cards/{card}/assignees', [CardAssigneeController::class, 'store'])->name('boards.cards.assignees.store');
         Route::delete('/boards/{board}/cards/{card}/assignees/{assignee}', [CardAssigneeController::class, 'destroy'])->name('boards.cards.assignees.destroy');
+
+        // Comments (plan Phase 9, ADR-12). {comment} is looked up through the card's comments.
+        Route::post('/boards/{board}/cards/{card}/comments', [CardCommentController::class, 'store'])->name('boards.cards.comments.store');
+        Route::patch('/boards/{board}/cards/{card}/comments/{comment}', [CardCommentController::class, 'update'])->name('boards.cards.comments.update');
+        Route::delete('/boards/{board}/cards/{card}/comments/{comment}', [CardCommentController::class, 'destroy'])->name('boards.cards.comments.destroy');
 
         Route::middleware('can:manage-members,client')->group(function () {
             Route::get('/members', [MemberController::class, 'index'])->name('members.index');

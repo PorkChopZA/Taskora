@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Client;
 
+use App\Enums\ActivityType;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\Client;
@@ -94,15 +95,19 @@ class HomeControllerTest extends TestCase
             ->assertDontSee('Other client card');
     }
 
-    public function test_recently_updated_shows_the_latest_changes_first_with_links_to_the_cards(): void
+    public function test_recently_moved_lists_the_latest_moves_between_swimlanes_with_links(): void
     {
         $membership = Membership::factory()->create();
-        $older = $this->cardIn($membership->client, ['title' => 'Older change']);
-        $older->forceFill(['updated_at' => now()->subDay()])->saveQuietly();
-        $newer = $this->cardIn($membership->client, ['title' => 'Newer change']);
+        $older = $this->cardIn($membership->client, ['title' => 'Older move']);
+        $newer = $this->cardIn($membership->client, ['title' => 'Newer move']);
+        $this->travel(-1)->days();
+        $older->recordActivity(ActivityType::Moved, $membership->user, ['from' => 'To do', 'to' => 'Doing']);
+        $this->travelBack();
+        $newer->recordActivity(ActivityType::Moved, $membership->user, ['from' => 'Doing', 'to' => 'Done']);
+        $newer->recordActivity(ActivityType::Renamed, $membership->user, ['from' => 'x', 'to' => 'y']);
 
         $this->actingAs($membership->user)->get(route('client.home', $membership->client))
-            ->assertSeeInOrder(['Recently updated', 'Newer change', 'Older change'])
+            ->assertSeeInOrder(['Recently moved', 'Newer move', 'Doing → Done', 'Older move', 'To do → Doing'])
             ->assertSee('href="'.route('client.boards.cards.show', [$membership->client, $newer->board_id, $newer]).'"', false);
     }
 
@@ -129,7 +134,7 @@ class HomeControllerTest extends TestCase
             ->assertSee('Start with a board')
             ->assertSee('Nothing is assigned to you.')
             ->assertSee('Nothing is overdue.')
-            ->assertSee('No cards yet.')
+            ->assertSee('No moves yet.')
             ->assertDontSee('Sample data');
     }
 

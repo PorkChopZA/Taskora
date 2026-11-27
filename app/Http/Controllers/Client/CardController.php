@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Enums\ActivityType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Client\CardRequest;
 use App\Models\Board;
 use App\Models\Card;
+use App\Models\CardActivity;
+use App\Models\CardComment;
 use App\Models\Client;
 use App\Models\Swimlane;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -33,6 +37,7 @@ class CardController extends Controller
             ]);
             $card->placeAtEnd();
             $card->save();
+            $card->recordActivity(ActivityType::Created, $request->user(), ['swimlane' => $swimlane->name]);
 
             return $card;
         });
@@ -46,7 +51,23 @@ class CardController extends Controller
     {
         Gate::authorize('view', $board);
 
-        return view('client.boards.show', BoardController::boardViewData($client, $board) + ['openCard' => $card->load('swimlane', 'creator', 'assignees')]);
+        return view('client.boards.show', BoardController::boardViewData($client, $board) + ['openCard' => $card->load('swimlane', 'creator', 'assignees'), 'timeline' => self::timeline($card)]);
+    }
+
+    /**
+     * The card's comments and activity in one list, newest first (ADR-12). "Commented" entries are left out,
+     * because the comment itself is shown.
+     *
+     * @return Collection<int, CardComment|CardActivity>
+     */
+    public static function timeline(Card $card): Collection
+    {
+        $comments = $card->comments()->with('author')->get();
+        $activities = $card->activities()->where('type', '!=', ActivityType::Commented)->with('user')->get();
+
+        return $comments->toBase()->merge($activities)
+            ->sortByDesc(fn ($entry): string => $entry->created_at->format('Y-m-d H:i:s.u').$entry->getKey())
+            ->values();
     }
 
     public function update(CardRequest $request, Client $client, Board $board, Card $card): RedirectResponse
@@ -54,7 +75,27 @@ class CardController extends Controller
         Gate::authorize('updateContents', $board);
         abort_if($card->isArchived(), 404);
 
-        $card->update($request->validated());
+        DB::transaction(function () use ($request, $card): void {
+            $before = ['title' => $card->title, 'description' => $card->description, 'due_on' => $card->due_on?->toDateString()];
+            $card->update($request->validated());
+            $user = $request->user();
+
+            if ($card->title !== $before['title']) {
+                $card->recordActivity(ActivityType::Renamed, $user, ['from' => $before['title'], 'to' => $card->title]);
+            }
+
+            if ($card->description !== $before['description']) {
+                $card->recordActivity(ActivityType::DescriptionChanged, $user);
+            }
+
+            $dueOn = $card->due_on?->toDateString();
+
+            if ($dueOn !== $before['due_on']) {
+                $dueOn === null
+                    ? $card->recordActivity(ActivityType::DueDateCleared, $user, ['from' => $before['due_on']])
+                    : $card->recordActivity(ActivityType::DueDateSet, $user, ['due_on' => $card->due_on->format('j M Y')]);
+            }
+        });
 
         return redirect()
             ->route('client.boards.cards.show', ['board' => $board, 'card' => $card])

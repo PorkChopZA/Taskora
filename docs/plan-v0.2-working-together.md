@@ -53,6 +53,8 @@ Status: done on 2026-11-27 (branch `feature/phase-8-assignees`, see REL-17).
 - Tests: only current members can be assigned; another client's user is refused; My tasks shows only your active cards in this client; the email goes only to someone assigned by another person.
 
 ### Phase 9: Comments and activity (ADR-12)
+Status: done on 2026-11-27 (branch `feature/phase-9-comments-activity`, see REL-18). Moves are logged only between swimlanes, not reorders within one; removing someone from a client unassigns them without a card entry, since it isn't a card action.
+
 - `card_comments` (`client_id`, `card_id`, `user_id`, `body`, `edited_at`, soft deletes) and `card_activities` (`client_id`, `board_id`, `card_id`, `user_id`, `type`, `data` JSON, `created_at`).
 - Card panel: comment box and a combined timeline of comments and activity, newest first. Authors edit or delete their own comments; client administrators can delete any comment.
 - Every card change writes an activity row in the same transaction: created, moved (from and to swimlane), renamed, description changed, due date set or cleared, assigned, unassigned, archived, restored, commented.

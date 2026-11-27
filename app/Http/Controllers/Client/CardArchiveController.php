@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Enums\ActivityType;
 use App\Http\Controllers\Controller;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\Client;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -15,12 +17,15 @@ use Illuminate\Support\Facades\Gate;
  */
 class CardArchiveController extends Controller
 {
-    public function store(Client $client, Board $board, Card $card): RedirectResponse
+    public function store(Request $request, Client $client, Board $board, Card $card): RedirectResponse
     {
         Gate::authorize('updateContents', $board);
 
         if (! $card->isArchived()) {
-            $card->forceFill(['archived_at' => now()])->save();
+            DB::transaction(function () use ($request, $card): void {
+                $card->forceFill(['archived_at' => now()])->save();
+                $card->recordActivity(ActivityType::Archived, $request->user());
+            });
         }
 
         return redirect()
@@ -28,15 +33,16 @@ class CardArchiveController extends Controller
             ->with('status', "Archived {$card->title}. Restore it from Archived cards below the board.");
     }
 
-    public function destroy(Client $client, Board $board, Card $card): RedirectResponse
+    public function destroy(Request $request, Client $client, Board $board, Card $card): RedirectResponse
     {
         Gate::authorize('updateContents', $board);
 
         if ($card->isArchived()) {
-            DB::transaction(function () use ($card): void {
+            DB::transaction(function () use ($request, $card): void {
                 $card->archived_at = null;
                 $card->placeAtEnd();
                 $card->save();
+                $card->recordActivity(ActivityType::Restored, $request->user());
             });
         }
 

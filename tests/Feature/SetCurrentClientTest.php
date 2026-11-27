@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Board;
 use App\Models\Card;
+use App\Models\CardComment;
 use App\Models\Client;
 use App\Models\Invitation;
 use App\Models\Membership;
@@ -56,6 +57,9 @@ class SetCurrentClientTest extends TestCase
             'assign' => ['post', 'client.boards.cards.assignees.store'],
             'unassign' => ['delete', 'client.boards.cards.assignees.destroy'],
             'my tasks' => ['get', 'client.my-tasks'],
+            'add comment' => ['post', 'client.boards.cards.comments.store'],
+            'edit comment' => ['patch', 'client.boards.cards.comments.update'],
+            'delete comment' => ['delete', 'client.boards.cards.comments.destroy'],
         ];
     }
 
@@ -74,6 +78,9 @@ class SetCurrentClientTest extends TestCase
             ? Membership::factory()->for($client)->create()->user
             : null;
         $assignee && $card->assignees()->attach($assignee->id, ['client_id' => $client->id]);
+        $comment = in_array($route, ['client.boards.cards.comments.update', 'client.boards.cards.comments.destroy'], true)
+            ? CardComment::factory()->for($card)->create()
+            : null;
 
         return route($route, array_filter([
             'client' => $client,
@@ -83,6 +90,7 @@ class SetCurrentClientTest extends TestCase
             'swimlane' => $swimlane,
             'card' => $card,
             'assignee' => $assignee,
+            'comment' => $comment,
         ]));
     }
 

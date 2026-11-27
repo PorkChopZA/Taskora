@@ -56,7 +56,7 @@ class BoardController extends Controller
     {
         Gate::authorize('view', $board);
 
-        return view('client.boards.show', self::boardViewData($client, $board) + ['openCard' => null]);
+        return view('client.boards.show', self::boardViewData($client, $board) + ['openCard' => null, 'timeline' => collect()]);
     }
 
     /**
