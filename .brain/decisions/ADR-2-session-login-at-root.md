@@ -38,4 +38,4 @@ Taskora gets a working login with no new packages, built the same way as posbizc
 
 ## Approval and evidence
 Approved by Charl on 2026-11-27 (Claude Code session, answer "Hand-built Blade").
-Implemented in: commit recorded in REL-5. Tests: tests/Feature/AuthenticatedSessionControllerTest.php, tests/Feature/DashboardTest.php.
+Implemented in: commit 53fedc8 (branch feature/project-brain, see REL-5). Tests: tests/Feature/AuthenticatedSessionControllerTest.php, tests/Feature/DashboardTest.php.
