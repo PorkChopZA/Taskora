@@ -17,6 +17,12 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
+        // Development accounts only. Both use the factory password, "password".
+        User::factory()->platformAdmin()->create([
+            'name' => 'Platform Admin',
+            'email' => 'admin@example.com',
+        ]);
+
         User::factory()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',

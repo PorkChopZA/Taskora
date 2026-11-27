@@ -109,7 +109,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Expected services: `app` (PHP-FPM) and `web` (Nginx).
+Expected services: `app` (PHP-FPM), `web` (Nginx) and `mailpit` (development mail).
 
 Host ports already in use by the other projects on this machine:
 
@@ -126,6 +126,7 @@ Use these ports for Taskora:
 | Web (Nginx) | 8083 | Set in `docker-compose.yml` |
 | Vite dev server | 5175 | Only if the frontend uses Vite. 5173 is taken by ideas2web, and 5174 is reserved for posbiz |
 | PostgreSQL | 5432 | Published by the posbizcore stack, not by Taskora (section 4) |
+| Mailpit web UI | 8026 | Set in `docker-compose.yml`. Every email the app sends lands here. SMTP (1025) is reachable only inside Docker, as `mailpit:1025` |
 
 If you add a service not listed here, run `docker ps` first to check its port is free.
 
@@ -136,9 +137,14 @@ docker compose exec app composer install
 docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate
 docker compose exec app php artisan db:seed
+docker compose exec app php artisan taskora:create-platform-admin
 ```
 
-The app should be reachable at `http://localhost:8083`.
+The app should be reachable at `http://localhost:8083`, and Mailpit at `http://localhost:8026`.
+
+`db:seed` creates two development accounts, both with the password `password`: `admin@example.com` (a platform administrator) and `test@example.com`. `taskora:create-platform-admin` creates a real platform administrator: it asks for a name, an email and a password of at least 12 characters. Given the email of an existing user, it promotes that user and leaves their password unchanged. Platform administrators can only be created this way (ADR-6).
+
+To run `php artisan tinker` in the container as `www-data`, pass `-e HOME=/tmp`, or tinker can stop without running your code (KN-4).
 
 ## 8. Database access
 

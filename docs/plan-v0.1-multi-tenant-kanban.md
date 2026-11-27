@@ -72,6 +72,8 @@ All IDs are UUIDv7. Every table below except `users` carries `client_id`.
 Each phase ends with feature tests passing, Pint clean, a release note, and a working screen. A phase starts only after its ADRs are accepted.
 
 ### Phase 0: Foundations
+Status: done on 2026-11-27 (branch `feature/phase-0-foundations`, see REL-8).
+
 - Accept ADR-5 to ADR-8.
 - Change the default `users` migration to UUIDv7 and add `is_platform_admin`. Nothing outside development uses the database yet, so we edit the migration and run `migrate:fresh`.
 - `php artisan taskora:create-platform-admin` creates the first platform administrator from the console. Update the seeder.
