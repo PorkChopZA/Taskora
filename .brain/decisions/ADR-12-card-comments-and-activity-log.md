@@ -30,4 +30,4 @@ Cards gain a history and a conversation without a new dependency. The activity t
 
 ## Approval and evidence
 Approved by Charl on 2026-11-27 (Claude Code session, answer "Approve all six").
-Implemented in: not yet (see `docs/plan-v0.2-working-together.md`).
+Implemented in: commit e83f2c6 (branch feature/phase-9-comments-activity, see REL-18).
