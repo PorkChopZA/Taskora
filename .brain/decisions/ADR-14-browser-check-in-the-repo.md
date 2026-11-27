@@ -31,4 +31,4 @@ The browser check becomes part of the project. It still runs by hand, not in CI;
 
 ## Approval and evidence
 Approved by Charl on 2026-11-27 (Claude Code session, answer "Approve all six").
-Implemented in: not yet (see `docs/plan-v0.2-working-together.md`).
+Implemented in: commit 73be504 (branch feature/phase-7-accounts, see REL-16).
