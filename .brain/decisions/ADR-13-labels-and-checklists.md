@@ -30,4 +30,4 @@ Small, consistent tags and simple step lists. Client-wide labels or several chec
 
 ## Approval and evidence
 Approved by Charl on 2026-11-27 (Claude Code session, answer "Approve all six").
-Implemented in: not yet (see `docs/plan-v0.2-working-together.md`).
+Implemented in: commit fbdef6c (branch feature/phase-10-labels-checklists, see REL-19).
