@@ -29,4 +29,4 @@ Agents get Laravel 13 guidance and tools that match this app's versions. The gui
 
 ## Approval and evidence
 Approved by Charl on 2026-11-27 (Claude Code session, answer "Install Boost first").
-Implemented in: commit recorded in REL-4. Tests: none (dev tooling only).
+Implemented in: commit ecebf1e (branch feature/project-brain, see REL-4). Tests: none (dev tooling only).
