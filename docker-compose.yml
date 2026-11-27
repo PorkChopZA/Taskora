@@ -1,0 +1,32 @@
+name: taskora
+
+services:
+  app:
+    build: ./docker/php
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    networks:
+      - default
+      - posbizcore
+
+  web:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8083:80"
+    volumes:
+      - ./:/var/www/html:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+
+networks:
+  default:
+    driver: bridge
+
+  # The posbizcore stack's default network, where the shared postgres service lives (Taskora ADR-1)
+  posbizcore:
+    external: true
+    name: posbizcore_default
