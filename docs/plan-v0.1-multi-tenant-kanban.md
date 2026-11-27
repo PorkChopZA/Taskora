@@ -99,6 +99,8 @@ Status: done on 2026-11-27 (branch `feature/phase-2-invitations`, see REL-10). T
 - Tests: an invitation can't be reused, used after expiry, or used for a different email; a member of client A gets 404 on every client B URL; the last administrator can't be removed or demoted.
 
 ### Phase 3: Boards
+Status: done on 2026-11-27 (branch `feature/phase-3-boards`, see REL-11). Any member can rename a board; archiving and restoring is for the creator (while still a member), client administrators and platform administrators.
+
 - Add the `BelongsToClient` trait (global scope to the current client, `client_id` set on create) and use it on `Board`, then on `Swimlane` and `Card` in Phase 4.
 - `boards` table, model, factory and policy. Create, rename, archive and restore.
 - Board list at `/{client}/boards`.

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Board;
 use App\Models\Client;
 use App\Models\Invitation;
 use App\Models\Membership;
@@ -32,6 +33,13 @@ class SetCurrentClientTest extends TestCase
             'invite' => ['post', 'client.invitations.store'],
             'resend invitation' => ['post', 'client.invitations.resend'],
             'revoke invitation' => ['delete', 'client.invitations.destroy'],
+            'boards' => ['get', 'client.boards.index'],
+            'create board' => ['post', 'client.boards.store'],
+            'show board' => ['get', 'client.boards.show'],
+            'edit board' => ['get', 'client.boards.edit'],
+            'update board' => ['put', 'client.boards.update'],
+            'archive board' => ['post', 'client.boards.archive'],
+            'restore board' => ['delete', 'client.boards.restore'],
         ];
     }
 
@@ -41,6 +49,7 @@ class SetCurrentClientTest extends TestCase
             'client' => $client,
             'membership' => str_contains($route, 'members.') && ! str_ends_with($route, 'index') ? Membership::factory()->for($client)->create() : null,
             'invitation' => str_contains($route, 'invitations.') && ! str_ends_with($route, 'store') ? Invitation::factory()->for($client)->create() : null,
+            'board' => str_contains($route, 'boards.') && ! in_array($route, ['client.boards.index', 'client.boards.store'], true) ? Board::factory()->for($client)->create() : null,
         ]));
     }
 

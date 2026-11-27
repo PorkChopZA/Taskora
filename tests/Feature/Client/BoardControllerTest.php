@@ -1,0 +1,143 @@
+<?php
+
+namespace Tests\Feature\Client;
+
+use App\Models\Board;
+use App\Models\Client;
+use App\Models\Membership;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class BoardControllerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Client $client;
+
+    private User $member;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->client = Client::factory()->create(['name' => 'Acme Design', 'slug' => 'acme']);
+        $this->member = Membership::factory()->for($this->client)->create()->user;
+    }
+
+    public function test_index_lists_active_boards_by_name_and_archived_boards_separately(): void
+    {
+        Board::factory()->for($this->client)->create(['name' => 'Website relaunch']);
+        Board::factory()->for($this->client)->create(['name' => 'Annual report']);
+        Board::factory()->for($this->client)->archived()->create(['name' => 'Old campaign']);
+        Board::factory()->create(['name' => 'Another client board']);
+
+        $this->actingAs($this->member)->get(route('client.boards.index', $this->client))
+            ->assertOk()
+            ->assertSeeInOrder(['Annual report', 'Website relaunch', 'Archived boards', 'Old campaign'])
+            ->assertDontSee('Another client board');
+    }
+
+    public function test_index_shows_an_empty_state_when_there_are_no_boards(): void
+    {
+        $this->actingAs($this->member)->get(route('client.boards.index', $this->client))
+            ->assertOk()
+            ->assertSee('No boards yet')
+            ->assertDontSee('Archived boards');
+    }
+
+    public function test_any_member_can_create_a_board(): void
+    {
+        $response = $this->actingAs($this->member)->post(route('client.boards.store', $this->client), [
+            'name' => '  Website   relaunch ',
+            'description' => '  Everything for the new site.  ',
+        ]);
+
+        $board = Board::sole();
+        $response->assertRedirect(route('client.boards.show', [$this->client, $board]));
+        $response->assertSessionHas('status', 'Created Website relaunch.');
+        $this->assertSame('Website relaunch', $board->name);
+        $this->assertSame('Everything for the new site.', $board->description);
+        $this->assertTrue($board->client->is($this->client));
+        $this->assertTrue($board->creator->is($this->member));
+        $this->assertFalse($board->isArchived());
+    }
+
+    public function test_an_empty_description_is_stored_as_null(): void
+    {
+        $this->actingAs($this->member)->post(route('client.boards.store', $this->client), ['name' => 'Board', 'description' => '   ']);
+
+        $this->assertNull(Board::sole()->description);
+    }
+
+    public function test_a_board_needs_a_name_of_at_most_120_characters(): void
+    {
+        $this->actingAs($this->member)->post(route('client.boards.store', $this->client), ['name' => ''])
+            ->assertSessionHasErrors(['name' => 'The name field is required.']);
+        $this->actingAs($this->member)->post(route('client.boards.store', $this->client), ['name' => str_repeat('a', 121)])
+            ->assertSessionHasErrors(['name' => 'The name field must not be greater than 120 characters.']);
+
+        $this->assertSame(0, Board::count());
+    }
+
+    public function test_a_client_id_in_the_request_is_ignored(): void
+    {
+        $other = Client::factory()->create();
+
+        $this->actingAs($this->member)->post(route('client.boards.store', $this->client), ['name' => 'Board', 'client_id' => $other->id]);
+
+        $this->assertTrue(Board::sole()->client->is($this->client));
+    }
+
+    public function test_show_displays_the_board(): void
+    {
+        $board = Board::factory()->for($this->client)->create(['name' => 'Website relaunch', 'description' => 'Everything for the new site.']);
+
+        $this->actingAs($this->member)->get(route('client.boards.show', [$this->client, $board]))
+            ->assertOk()
+            ->assertSee('Website relaunch')
+            ->assertSee('Everything for the new site.');
+    }
+
+    public function test_any_member_can_rename_a_board(): void
+    {
+        $board = Board::factory()->for($this->client)->create(['name' => 'Old name']);
+
+        $this->actingAs($this->member)->get(route('client.boards.edit', [$this->client, $board]))
+            ->assertOk()
+            ->assertSee('value="Old name"', false);
+
+        $this->actingAs($this->member)
+            ->put(route('client.boards.update', [$this->client, $board]), ['name' => 'New name', 'description' => ''])
+            ->assertRedirect(route('client.boards.show', [$this->client, $board]))
+            ->assertSessionHas('status', 'Saved New name.');
+
+        $this->assertSame('New name', $board->fresh()->name);
+    }
+
+    public function test_a_board_from_another_client_gets_404_on_every_board_page(): void
+    {
+        $elsewhere = Board::factory()->create(['name' => 'Secret']);
+
+        $this->actingAs($this->member)->get(route('client.boards.show', [$this->client, $elsewhere]))->assertNotFound();
+        $this->actingAs($this->member)->get(route('client.boards.edit', [$this->client, $elsewhere]))->assertNotFound();
+        $this->actingAs($this->member)->put(route('client.boards.update', [$this->client, $elsewhere]), ['name' => 'Hacked'])->assertNotFound();
+        $this->actingAs($this->member)->post(route('client.boards.archive', [$this->client, $elsewhere]))->assertNotFound();
+
+        $this->assertSame('Secret', $elsewhere->fresh()->name);
+        $this->assertFalse($elsewhere->fresh()->isArchived());
+    }
+
+    public function test_a_malformed_board_id_gets_404(): void
+    {
+        $this->actingAs($this->member)->get('/acme/boards/not-a-uuid')->assertNotFound();
+    }
+
+    public function test_the_sidebar_marks_boards_as_the_current_section(): void
+    {
+        $board = Board::factory()->for($this->client)->create();
+
+        $this->actingAs($this->member)->get(route('client.boards.show', [$this->client, $board]))
+            ->assertSee('href="'.route('client.boards.index', $this->client).'"'."\n        ".'class', false);
+    }
+}

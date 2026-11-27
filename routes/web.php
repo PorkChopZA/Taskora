@@ -4,6 +4,8 @@ use App\Http\Controllers\Admin\ClientController;
 use App\Http\Controllers\Admin\ClientInvitationController;
 use App\Http\Controllers\Admin\ClientSuspensionController;
 use App\Http\Controllers\AuthenticatedSessionController;
+use App\Http\Controllers\Client\BoardArchiveController;
+use App\Http\Controllers\Client\BoardController;
 use App\Http\Controllers\Client\HomeController;
 use App\Http\Controllers\Client\InvitationController;
 use App\Http\Controllers\Client\MemberController;
@@ -41,11 +43,16 @@ Route::middleware(['auth', 'can:manage-clients'])->prefix('admin')->name('admin.
 Route::middleware(['auth', SetCurrentClient::class])
     ->prefix('{client:slug}')
     ->where(['client' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
-    ->whereUuid(['membership', 'invitation'])
+    ->whereUuid(['membership', 'invitation', 'board'])
     ->scopeBindings()
     ->name('client.')
     ->group(function () {
         Route::get('/', HomeController::class)->name('home');
+
+        // Boards (plan Phase 3): every member; archiving is limited by BoardPolicy.
+        Route::resource('boards', BoardController::class)->except(['create', 'destroy']);
+        Route::post('/boards/{board}/archive', [BoardArchiveController::class, 'store'])->name('boards.archive');
+        Route::delete('/boards/{board}/archive', [BoardArchiveController::class, 'destroy'])->name('boards.restore');
 
         Route::middleware('can:manage-members,client')->group(function () {
             Route::get('/members', [MemberController::class, 'index'])->name('members.index');

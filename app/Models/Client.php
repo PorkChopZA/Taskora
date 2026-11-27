@@ -32,6 +32,19 @@ class Client extends Model
     ];
 
     /**
+     * Container key for the client whose page is being handled (set by SetCurrentClient).
+     */
+    public const CURRENT = 'taskora.current-client';
+
+    /**
+     * The client whose page is being handled, or null outside client pages (admin pages, console, jobs).
+     */
+    public static function current(): ?self
+    {
+        return app()->bound(self::CURRENT) ? app(self::CURRENT) : null;
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -57,6 +70,14 @@ class Client extends Model
     public function memberships(): HasMany
     {
         return $this->hasMany(Membership::class);
+    }
+
+    /**
+     * @return HasMany<Board, $this>
+     */
+    public function boards(): HasMany
+    {
+        return $this->hasMany(Board::class);
     }
 
     /**

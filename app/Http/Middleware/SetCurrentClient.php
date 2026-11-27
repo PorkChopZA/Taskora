@@ -11,7 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Tenant resolution (ADR-5). Runs on every `/{client}` route after the client is bound from its slug.
  * Non-members get 404, so other clients' slugs aren't confirmed. Members of a suspended client get the
- * suspended page. Platform administrators may enter any client.
+ * suspended page. Platform administrators may enter any client. While the request is handled, the client
+ * is available as Client::current().
  */
 class SetCurrentClient
 {
@@ -36,6 +37,14 @@ class SetCurrentClient
         // The key includes the binding field: for `{client:slug}` Laravel looks up `client:slug` (KN-6).
         URL::defaults(['client:slug' => $client->slug]);
 
-        return $next($request);
+        // Views render inside $next, so the current client is set for the whole page, then cleared so it
+        // can't leak into a later request handled by the same process (BelongsToClient, ADR-5).
+        app()->instance(Client::CURRENT, $client);
+
+        try {
+            return $next($request);
+        } finally {
+            app()->forgetInstance(Client::CURRENT);
+        }
     }
 }

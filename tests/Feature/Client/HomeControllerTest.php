@@ -63,8 +63,8 @@ class HomeControllerTest extends TestCase
         $links = array_map(fn ($link): string => trim($link->textContent), iterator_to_array($nav->querySelectorAll('a')));
         $planned = array_map(fn ($item): string => trim($item->textContent), iterator_to_array($nav->querySelectorAll('[aria-disabled="true"]')));
 
-        $this->assertSame(['Overview'], $links);
-        $this->assertSame(['Boards', 'My tasks', 'Calendar', 'Reports', 'Settings', 'Support'], $planned);
+        $this->assertSame(['Overview', 'Boards'], $links);
+        $this->assertSame(['My tasks', 'Calendar', 'Reports', 'Settings', 'Support'], $planned);
     }
 
     public function test_client_administrators_get_a_members_link(): void

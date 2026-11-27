@@ -1,0 +1,66 @@
+<x-layouts.dashboard title="Boards · {{ $client->name }}">
+    <x-slot:leading>
+        <x-page-heading title="Boards" :subtitle="$client->name" icon="folder" />
+    </x-slot:leading>
+
+    @if (session('status'))
+        <x-alert class="mb-4">{{ session('status') }}</x-alert>
+    @endif
+
+    <div class="grid gap-4 lg:grid-cols-[1fr_320px] lg:items-start">
+        <div class="flex flex-col gap-4">
+            @if ($activeBoards->isEmpty())
+                <x-card>
+                    <div class="flex flex-col items-center gap-2 py-8 text-center">
+                        <p class="text-sm font-medium text-ink">No boards yet</p>
+                        <p class="text-xs">Create the first board for {{ $client->name }}.</p>
+                    </div>
+                </x-card>
+            @else
+                <ul class="grid gap-4 sm:grid-cols-2">
+                    @foreach ($activeBoards as $board)
+                        <li>
+                            <a href="{{ route('client.boards.show', ['board' => $board]) }}" class="group flex h-full flex-col gap-2 rounded-card border border-line p-3 transition-colors hover:bg-surface-muted">
+                                <span class="flex items-center gap-2">
+                                    <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                        <x-icon name="folder" class="size-4" />
+                                    </span>
+                                    <span class="min-w-0 grow truncate text-sm font-medium text-ink">{{ $board->name }}</span>
+                                    <x-icon name="chevron-right" class="size-4 transition-transform group-hover:translate-x-0.5" />
+                                </span>
+                                @if ($board->description)
+                                    <span class="line-clamp-2 text-xs">{{ $board->description }}</span>
+                                @endif
+                                <span class="mt-auto text-xxs text-ink-subtle">
+                                    Created {{ $board->created_at->format('j M Y') }}@if ($board->creator) by {{ $board->creator->name }}@endif
+                                </span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+
+            @if ($archivedBoards->isNotEmpty())
+                <x-card title="Archived boards" icon="document-text">
+                    <ul class="divide-y divide-line">
+                        @foreach ($archivedBoards as $board)
+                            <li class="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
+                                <a href="{{ route('client.boards.show', ['board' => $board]) }}" class="min-w-0 truncate text-sm text-ink hover:underline">{{ $board->name }}</a>
+                                <span class="shrink-0 text-xxs">Archived {{ $board->archived_at->format('j M Y') }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-card>
+            @endif
+        </div>
+
+        <x-card title="New board" icon="plus">
+            <form method="POST" action="{{ route('client.boards.store') }}" class="flex flex-col gap-4">
+                @csrf
+                <x-form.field name="name" label="Name" maxlength="120" required />
+                <x-form.textarea name="description" label="Description (optional)" maxlength="2000" />
+                <x-button type="submit" variant="primary">Create board</x-button>
+            </form>
+        </x-card>
+    </div>
+</x-layouts.dashboard>
