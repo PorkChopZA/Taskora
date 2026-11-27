@@ -51,14 +51,31 @@
         <p class="mb-4 max-w-3xl text-sm">{{ $board->description }}</p>
     @endif
 
-    {{-- The board: swimlanes left to right, cards top to bottom. Scrolls sideways when it's wider than the page. --}}
+    {{-- Drag and drop messages (ADR-8): successes are announced to screen readers, failures are shown. --}}
+    <p data-board-status role="status" class="sr-only"></p>
+    <p data-board-error role="alert" hidden class="mb-4 flex items-center gap-2 rounded-lg bg-danger-soft px-3 py-2 text-xs font-medium text-danger">
+        <x-icon name="exclamation-triangle" class="size-4" />
+        <span data-board-error-text></span>
+    </p>
+
+    {{-- The board: swimlanes left to right, cards top to bottom. Scrolls sideways when it's wider than the page.
+         Members can drag cards between swimlanes and drag swimlanes by their name; the Move to menu and the
+         swimlane menu do the same without a mouse. --}}
     <div class="-mx-4 overflow-x-auto px-4 pb-4 md:-mx-6 md:px-6">
-        <ol class="flex items-start gap-4" aria-label="Swimlanes" data-board>
+        <ol class="flex items-start gap-4" aria-label="Swimlanes" data-board @if ($canEdit) data-board-editable @endif>
             @foreach ($swimlanes as $swimlane)
-                <li class="flex w-72 shrink-0 flex-col rounded-card border border-line bg-surface-muted/60" data-swimlane="{{ $swimlane->id }}">
+                <li
+                    class="flex w-72 shrink-0 flex-col rounded-card border border-line bg-surface-muted/60"
+                    data-swimlane="{{ $swimlane->id }}"
+                    data-move-url="{{ route('client.boards.swimlanes.move', ['board' => $board, 'swimlane' => $swimlane]) }}"
+                >
                     <div class="flex items-center gap-2 px-3 pt-3 pb-2">
-                        <h2 class="min-w-0 grow truncate text-sm font-medium text-ink">{{ $swimlane->name }}</h2>
-                        <span class="rounded-full bg-white px-1.5 text-xxs font-medium" title="{{ $swimlane->cards->count() }} cards">{{ $swimlane->cards->count() }}</span>
+                        <h2
+                            @class(['min-w-0 grow truncate text-sm font-medium text-ink', 'cursor-grab active:cursor-grabbing' => $canEdit])
+                            @if ($canEdit) data-swimlane-handle title="Drag to move {{ $swimlane->name }}" @endif
+                            data-swimlane-name
+                        >{{ $swimlane->name }}</h2>
+                        <span class="rounded-full bg-white px-1.5 text-xxs font-medium" title="{{ $swimlane->cards->count() }} cards" data-card-count>{{ $swimlane->cards->count() }}</span>
 
                         @if ($canEdit)
                             <details class="relative">
@@ -109,9 +126,9 @@
                         @endif
                     </div>
 
-                    <ol class="flex min-h-2 flex-col gap-2 px-3" aria-label="Cards in {{ $swimlane->name }}" data-cards="{{ $swimlane->id }}">
+                    <ol class="flex min-h-10 flex-col gap-2 px-3" aria-label="Cards in {{ $swimlane->name }}" data-cards="{{ $swimlane->id }}">
                         @foreach ($swimlane->cards as $card)
-                            <li data-card="{{ $card->id }}">
+                            <li data-card="{{ $card->id }}" @if ($canEdit) data-move-url="{{ route('client.boards.cards.move', ['board' => $board, 'card' => $card]) }}" @endif>
                                 <a
                                     href="{{ route('client.boards.cards.show', ['board' => $board, 'card' => $card]) }}"
                                     @class([
@@ -120,7 +137,7 @@
                                         'border-line' => ! $openCard?->is($card),
                                     ])
                                 >
-                                    <span class="block break-words">{{ $card->title }}</span>
+                                    <span class="block break-words" data-card-title>{{ $card->title }}</span>
                                     @if ($card->due_on || $card->description)
                                         <span class="mt-2 flex items-center gap-2">
                                             @if ($card->due_on)

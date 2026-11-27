@@ -116,6 +116,8 @@ Status: done on 2026-11-27 (branch `feature/phase-4-swimlanes-cards`, see REL-12
 - Tests: positions stay ordered; a card can't move to a swimlane on another board or in another client.
 
 ### Phase 5: Drag and drop
+Status: done on 2026-11-27 (branch `feature/phase-5-drag-and-drop`, see REL-13). Checked in a real browser with Playwright (KN-8).
+
 Note: the move endpoints and the "Move to" menu already exist (Phase 4). Card moves are `PATCH /{client}/boards/{board}/cards/{card}/move` and swimlane moves are `PATCH /{client}/boards/{board}/swimlanes/{swimlane}/move`; both answer JSON when asked. Phase 5 adds SortableJS and a CSRF meta tag for its requests.
 
 - Add SortableJS (ADR-8). Drag cards within and between swimlanes, and drag swimlanes to reorder them.

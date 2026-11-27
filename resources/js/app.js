@@ -67,3 +67,8 @@ document.addEventListener('keydown', (event) => {
         close.click();
     }
 });
+
+// Drag and drop is only loaded where an editable board is shown (ADR-8).
+if (document.querySelector('[data-board][data-board-editable]')) {
+    import('./board.js');
+}
