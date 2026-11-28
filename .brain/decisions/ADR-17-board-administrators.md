@@ -45,3 +45,4 @@ Client administrators decide who runs each board, and members can still work on 
 
 ## Approval and evidence
 Approved by Charl on 2026-11-28 (Claude Code session, answer "yes").
+Implemented in: commit 90f267f (branch feature/board-administrators, see REL-21). Tests: `tests/Feature/Client/BoardAdminControllerTest.php`, `tests/Feature/BoardAdminsMigrationTest.php`, and the updated board, swimlane, label and card archive tests in `tests/Feature/Client/`.
