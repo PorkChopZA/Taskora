@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ClientController;
 use App\Http\Controllers\Admin\ClientInvitationController;
 use App\Http\Controllers\Admin\ClientSuspensionController;
 use App\Http\Controllers\AuthenticatedSessionController;
+use App\Http\Controllers\Client\BoardAdminController;
 use App\Http\Controllers\Client\BoardArchiveController;
 use App\Http\Controllers\Client\BoardController;
 use App\Http\Controllers\Client\CardArchiveController;
@@ -72,7 +73,7 @@ Route::middleware(['auth', 'can:manage-clients'])->prefix('admin')->name('admin.
 Route::middleware(['auth', SetCurrentClient::class])
     ->prefix('{client:slug}')
     ->where(['client' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
-    ->whereUuid(['membership', 'invitation', 'board', 'swimlane', 'card', 'assignee', 'comment', 'label', 'checklistItem'])
+    ->whereUuid(['membership', 'invitation', 'board', 'admin', 'swimlane', 'card', 'assignee', 'comment', 'label', 'checklistItem'])
     ->scopeBindings()
     ->name('client.')
     ->group(function () {
@@ -81,12 +82,18 @@ Route::middleware(['auth', SetCurrentClient::class])
         // The card drawer on its own, opened by app.js over the current page. {card} via the client's cards.
         Route::get('/cards/{card}/panel', CardPanelController::class)->name('cards.panel');
 
-        // Boards (plan Phase 3): every member; archiving is limited by BoardPolicy.
+        // Boards (plan Phase 3): every member sees them; creating, settings and archiving are limited by
+        // BoardPolicy (ADR-17).
         Route::resource('boards', BoardController::class)->except(['create', 'destroy']);
         Route::post('/boards/{board}/archive', [BoardArchiveController::class, 'store'])->name('boards.archive');
         Route::delete('/boards/{board}/archive', [BoardArchiveController::class, 'destroy'])->name('boards.restore');
 
-        // Swimlanes and cards (plan Phase 4). Changes need BoardPolicy::updateContents (not on archived boards).
+        // Board administrators (ADR-17): client administrators choose them. {admin} via the board's admins.
+        Route::post('/boards/{board}/admins', [BoardAdminController::class, 'store'])->name('boards.admins.store');
+        Route::delete('/boards/{board}/admins/{admin}', [BoardAdminController::class, 'destroy'])->name('boards.admins.destroy');
+
+        // Swimlanes and cards (plan Phase 4). Swimlanes, labels and archiving cards need
+        // BoardPolicy::manageStructure (ADR-17); other card changes need updateContents. Neither on archived boards.
         Route::post('/boards/{board}/swimlanes', [SwimlaneController::class, 'store'])->name('boards.swimlanes.store');
         Route::patch('/boards/{board}/swimlanes/{swimlane}', [SwimlaneController::class, 'update'])->name('boards.swimlanes.update');
         Route::patch('/boards/{board}/swimlanes/{swimlane}/move', SwimlaneMoveController::class)->name('boards.swimlanes.move');

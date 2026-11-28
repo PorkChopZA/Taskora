@@ -121,6 +121,7 @@ class CardActivityTest extends TestCase
     public function test_archiving_and_restoring_are_recorded(): void
     {
         $card = $this->card();
+        $this->board->admins()->attach($this->member, ['client_id' => $this->client->id]);
 
         $this->actingAs($this->member)->post(route('client.boards.cards.archive', [$this->client, $this->board, $card]));
         $this->assertOnlyActivity($card, ActivityType::Archived);

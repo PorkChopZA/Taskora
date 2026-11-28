@@ -13,13 +13,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Reorder a swimlane on its board (ADR-7). Answers JSON for drag and drop, and redirects for forms.
+ * Reorder a swimlane on its board (ADR-7). Board administrators only (ADR-17). Answers JSON for drag and drop, and redirects for forms.
  */
 class SwimlaneMoveController extends Controller
 {
     public function __invoke(MoveSwimlaneRequest $request, Client $client, Board $board, Swimlane $swimlane): JsonResponse|RedirectResponse
     {
-        Gate::authorize('updateContents', $board);
+        Gate::authorize('manageStructure', $board);
         abort_if($swimlane->isArchived(), 404);
 
         DB::transaction(function () use ($request, $swimlane): void {

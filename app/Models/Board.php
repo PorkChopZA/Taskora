@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -40,6 +41,29 @@ class Board extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Members who administer this board (ADR-17). Client administrators administer every board without
+     * being listed here.
+     *
+     * @return BelongsToMany<User, $this, BoardAdmin>
+     */
+    public function admins(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'board_admins')
+            ->using(BoardAdmin::class)
+            ->withPivot('client_id')
+            ->withTimestamps()
+            ->orderBy('users.name');
+    }
+
+    /**
+     * Whether the user is listed as one of this board's administrators.
+     */
+    public function isListedAdmin(User $user): bool
+    {
+        return once(fn (): bool => $this->admins()->whereKey($user->getKey())->exists());
     }
 
     /**

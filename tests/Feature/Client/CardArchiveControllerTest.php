@@ -21,7 +21,7 @@ class CardArchiveControllerTest extends TestCase
 
     private Swimlane $todo;
 
-    private User $member;
+    private User $boardAdmin;
 
     protected function setUp(): void
     {
@@ -30,14 +30,15 @@ class CardArchiveControllerTest extends TestCase
         $this->client = Client::factory()->create();
         $this->board = Board::factory()->for($this->client)->create();
         $this->todo = Swimlane::factory()->for($this->board)->create(['position' => 1024]);
-        $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->boardAdmin = Membership::factory()->for($this->client)->create()->user;
+        $this->board->admins()->attach($this->boardAdmin, ['client_id' => $this->client->id]);
     }
 
-    public function test_a_member_archives_a_card(): void
+    public function test_a_board_administrator_archives_a_card(): void
     {
         $card = Card::factory()->for($this->todo)->create(['title' => 'Old idea']);
 
-        $this->actingAs($this->member)
+        $this->actingAs($this->boardAdmin)
             ->post(route('client.boards.cards.archive', [$this->client, $this->board, $card]))
             ->assertRedirect(route('client.boards.show', [$this->client, $this->board]))
             ->assertSessionHas('status', 'Archived Old idea. Restore it from Archived cards below the board.');
@@ -50,7 +51,7 @@ class CardArchiveControllerTest extends TestCase
         Card::factory()->for($this->todo)->create(['position' => 5120]);
         $card = Card::factory()->for($this->todo)->archived()->create(['title' => 'Old idea', 'position' => 1024]);
 
-        $this->actingAs($this->member)
+        $this->actingAs($this->boardAdmin)
             ->delete(route('client.boards.cards.restore', [$this->client, $this->board, $card]))
             ->assertRedirect(route('client.boards.cards.show', [$this->client, $this->board, $card]))
             ->assertSessionHas('status', 'Restored Old idea.');
@@ -64,7 +65,7 @@ class CardArchiveControllerTest extends TestCase
     {
         $card = Card::factory()->for($this->todo)->archived()->create();
 
-        $this->actingAs($this->member)->get(route('client.boards.cards.show', [$this->client, $this->board, $card]))
+        $this->actingAs($this->boardAdmin)->get(route('client.boards.cards.show', [$this->client, $this->board, $card]))
             ->assertSee('This card is archived.')
             ->assertSee('Restore card')
             ->assertDontSee('Save card');
@@ -75,7 +76,7 @@ class CardArchiveControllerTest extends TestCase
         $card = Card::factory()->for($this->todo)->create();
         $this->board->forceFill(['archived_at' => now()])->save();
 
-        $this->actingAs($this->member)->post(route('client.boards.cards.archive', [$this->client, $this->board, $card]))->assertForbidden();
+        $this->actingAs($this->boardAdmin)->post(route('client.boards.cards.archive', [$this->client, $this->board, $card]))->assertForbidden();
 
         $this->assertFalse($card->fresh()->isArchived());
     }

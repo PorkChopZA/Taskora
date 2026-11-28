@@ -1,7 +1,7 @@
 {{--
     The card drawer (plan Phases 4 to 10). Rendered inside the board page when a card's own URL is opened,
     and on its own by CardPanelController, which app.js loads into any client page without leaving it.
-    Needs: $board, $openCard, $timeline, $canEdit, $today, $labels, $members, $swimlanes.
+    Needs: $board, $openCard, $timeline, $canEdit, $canManage, $today, $labels, $members, $swimlanes.
 --}}
     <a href="{{ route('client.boards.show', ['board' => $board]) }}" class="fixed inset-0 z-40 bg-black/30" aria-hidden="true" tabindex="-1" data-card-panel-backdrop></a>
     <aside
@@ -78,7 +78,7 @@
             @if ($openCard->isArchived())
                 <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-warning-soft px-3 py-2 text-xs text-ink">
                     <span>This card is archived.</span>
-                    @if ($canEdit)
+                    @if ($canManage)
                         <form method="POST" action="{{ route('client.boards.cards.restore', ['board' => $board, 'card' => $openCard]) }}">
                             @csrf
                             @method('DELETE')
@@ -333,7 +333,9 @@
                 <div class="flex flex-col gap-3 rounded-lg border border-line p-3">
                     <div class="flex items-center justify-between gap-2">
                         <p class="text-xs font-medium text-ink">Labels</p>
-                        <a href="{{ route('client.boards.edit', ['board' => $board]) }}#labels" class="text-xs font-medium text-primary hover:underline">Manage labels</a>
+                        @if ($canManage)
+                            <a href="{{ route('client.boards.edit', ['board' => $board]) }}#labels" class="text-xs font-medium text-primary hover:underline">Manage labels</a>
+                        @endif
                     </div>
                     @if ($labels->isEmpty())
                         <p class="text-xs">This board has no labels yet.</p>
@@ -386,10 +388,12 @@
                     </div>
                 </form>
 
-                <form method="POST" action="{{ route('client.boards.cards.archive', ['board' => $board, 'card' => $openCard]) }}">
-                    @csrf
-                    <x-button type="submit" size="sm" class="w-full text-danger">Archive card</x-button>
-                </form>
+                @if ($canManage)
+                    <form method="POST" action="{{ route('client.boards.cards.archive', ['board' => $board, 'card' => $openCard]) }}">
+                        @csrf
+                        <x-button type="submit" size="sm" class="w-full text-danger">Archive card</x-button>
+                    </form>
+                @endif
                     </div>
                 @endif
             </div>

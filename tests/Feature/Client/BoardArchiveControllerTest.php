@@ -28,13 +28,21 @@ class BoardArchiveControllerTest extends TestCase
         return Membership::factory()->for($this->client)->create()->user;
     }
 
-    public function test_the_creator_can_archive_their_board(): void
+    private function boardAdminOf(Board $board): User
+    {
+        $boardAdmin = $this->member();
+        $board->admins()->attach($boardAdmin, ['client_id' => $this->client->id]);
+
+        return $boardAdmin;
+    }
+
+    public function test_a_board_administrator_can_archive_the_board(): void
     {
         Date::setTestNow('2026-11-27 10:00:00');
-        $creator = $this->member();
-        $board = Board::factory()->for($this->client)->for($creator, 'creator')->create(['name' => 'Website']);
+        $board = Board::factory()->for($this->client)->create(['name' => 'Website']);
+        $boardAdmin = $this->boardAdminOf($board);
 
-        $this->actingAs($creator)
+        $this->actingAs($boardAdmin)
             ->post(route('client.boards.archive', [$this->client, $board]))
             ->assertRedirect(route('client.boards.index', $this->client))
             ->assertSessionHas('status', 'Archived Website. You can restore it from the archived boards below.');
@@ -64,7 +72,7 @@ class BoardArchiveControllerTest extends TestCase
         $this->assertFalse($board->fresh()->isArchived());
     }
 
-    public function test_a_member_cannot_archive_someone_elses_board(): void
+    public function test_a_member_cannot_archive_a_board_they_do_not_administer(): void
     {
         $board = Board::factory()->for($this->client)->create();
 
@@ -77,6 +85,7 @@ class BoardArchiveControllerTest extends TestCase
     {
         $membership = Membership::factory()->for($this->client)->create();
         $board = Board::factory()->for($this->client)->for($membership->user, 'creator')->create();
+        $board->admins()->attach($membership->user, ['client_id' => $this->client->id]);
         $membership->delete();
 
         $this->actingAs($membership->user)->post(route('client.boards.archive', [$this->client, $board]))->assertNotFound();
@@ -84,12 +93,12 @@ class BoardArchiveControllerTest extends TestCase
         $this->assertFalse($board->fresh()->isArchived());
     }
 
-    public function test_the_creator_can_restore_their_board(): void
+    public function test_a_board_administrator_can_restore_the_board(): void
     {
-        $creator = $this->member();
-        $board = Board::factory()->for($this->client)->for($creator, 'creator')->archived()->create(['name' => 'Website']);
+        $board = Board::factory()->for($this->client)->archived()->create(['name' => 'Website']);
+        $boardAdmin = $this->boardAdminOf($board);
 
-        $this->actingAs($creator)
+        $this->actingAs($boardAdmin)
             ->delete(route('client.boards.restore', [$this->client, $board]))
             ->assertRedirect(route('client.boards.show', [$this->client, $board]))
             ->assertSessionHas('status', 'Restored Website.');
@@ -97,7 +106,7 @@ class BoardArchiveControllerTest extends TestCase
         $this->assertFalse($board->fresh()->isArchived());
     }
 
-    public function test_a_member_cannot_restore_someone_elses_board(): void
+    public function test_a_member_cannot_restore_a_board_they_do_not_administer(): void
     {
         $board = Board::factory()->for($this->client)->archived()->create();
 
@@ -108,10 +117,10 @@ class BoardArchiveControllerTest extends TestCase
 
     public function test_an_archived_board_shows_a_restore_button_only_to_those_allowed(): void
     {
-        $creator = $this->member();
-        $board = Board::factory()->for($this->client)->for($creator, 'creator')->archived()->create();
+        $board = Board::factory()->for($this->client)->archived()->create();
+        $boardAdmin = $this->boardAdminOf($board);
 
-        $this->actingAs($creator)->get(route('client.boards.show', [$this->client, $board]))
+        $this->actingAs($boardAdmin)->get(route('client.boards.show', [$this->client, $board]))
             ->assertSee('This board was archived')
             ->assertSee('Restore board');
 

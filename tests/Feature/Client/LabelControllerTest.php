@@ -22,7 +22,7 @@ class LabelControllerTest extends TestCase
 
     private Board $board;
 
-    private User $member;
+    private User $boardAdmin;
 
     protected function setUp(): void
     {
@@ -30,12 +30,13 @@ class LabelControllerTest extends TestCase
 
         $this->client = Client::factory()->create();
         $this->board = Board::factory()->for($this->client)->create();
-        $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->boardAdmin = Membership::factory()->for($this->client)->create()->user;
+        $this->board->admins()->attach($this->boardAdmin, ['client_id' => $this->client->id]);
     }
 
-    public function test_a_member_adds_a_label_to_the_board(): void
+    public function test_a_board_administrator_adds_a_label_to_the_board(): void
     {
-        $this->actingAs($this->member)
+        $this->actingAs($this->boardAdmin)
             ->post(route('client.boards.labels.store', [$this->client, $this->board]), ['name' => '  Urgent  ', 'colour' => 'red'])
             ->assertRedirect(route('client.boards.edit', [$this->client, $this->board]).'#labels')
             ->assertSessionHas('status', 'Added the label Urgent.');
@@ -48,9 +49,9 @@ class LabelControllerTest extends TestCase
 
     public function test_a_label_needs_a_name_and_one_of_the_eight_colours(): void
     {
-        $this->actingAs($this->member)->post(route('client.boards.labels.store', [$this->client, $this->board]), ['name' => '', 'colour' => 'pink'])
+        $this->actingAs($this->boardAdmin)->post(route('client.boards.labels.store', [$this->client, $this->board]), ['name' => '', 'colour' => 'pink'])
             ->assertSessionHasErrorsIn('label', ['name', 'colour']);
-        $this->actingAs($this->member)->post(route('client.boards.labels.store', [$this->client, $this->board]), ['name' => str_repeat('a', 41), 'colour' => 'red'])
+        $this->actingAs($this->boardAdmin)->post(route('client.boards.labels.store', [$this->client, $this->board]), ['name' => str_repeat('a', 41), 'colour' => 'red'])
             ->assertSessionHasErrorsIn('label', 'name');
 
         $this->assertSame(0, Label::count());
@@ -61,9 +62,9 @@ class LabelControllerTest extends TestCase
         Label::factory()->for($this->board)->create(['name' => 'Urgent']);
         Label::factory()->for(Board::factory()->for($this->client))->create(['name' => 'Bug']);
 
-        $this->actingAs($this->member)->post(route('client.boards.labels.store', [$this->client, $this->board]), ['name' => 'URGENT', 'colour' => 'red'])
+        $this->actingAs($this->boardAdmin)->post(route('client.boards.labels.store', [$this->client, $this->board]), ['name' => 'URGENT', 'colour' => 'red'])
             ->assertSessionHasErrorsIn('label', ['name' => 'This board already has a label with that name.']);
-        $this->actingAs($this->member)->post(route('client.boards.labels.store', [$this->client, $this->board]), ['name' => 'Bug', 'colour' => 'blue'])
+        $this->actingAs($this->boardAdmin)->post(route('client.boards.labels.store', [$this->client, $this->board]), ['name' => 'Bug', 'colour' => 'blue'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame(['Bug', 'Urgent'], $this->board->labels()->pluck('name')->all());
@@ -74,7 +75,7 @@ class LabelControllerTest extends TestCase
         $this->board->update(['name' => 'Website']);
         Label::factory()->for($this->board)->create(['name' => 'Urgent']);
 
-        $response = $this->actingAs($this->member)
+        $response = $this->actingAs($this->boardAdmin)
             ->from(route('client.boards.edit', [$this->client, $this->board]))
             ->followingRedirects()
             ->post(route('client.boards.labels.store', [$this->client, $this->board]), ['name' => 'urgent', 'colour' => 'red'])
@@ -85,13 +86,13 @@ class LabelControllerTest extends TestCase
         $this->assertSame('urgent', $page->getElementById('new-label-name')->getAttribute('value'));
     }
 
-    public function test_a_member_renames_and_recolours_a_label(): void
+    public function test_a_board_administrator_renames_and_recolours_a_label(): void
     {
         $label = Label::factory()->for($this->board)->create(['name' => 'Urgent', 'colour' => LabelColour::Red]);
 
-        $this->actingAs($this->member)->patch(route('client.boards.labels.update', [$this->client, $this->board, $label]), ['name' => 'Urgent', 'colour' => 'orange'])
+        $this->actingAs($this->boardAdmin)->patch(route('client.boards.labels.update', [$this->client, $this->board, $label]), ['name' => 'Urgent', 'colour' => 'orange'])
             ->assertSessionHasNoErrors();
-        $this->actingAs($this->member)->patch(route('client.boards.labels.update', [$this->client, $this->board, $label]), ['name' => 'Blocker', 'colour' => 'orange']);
+        $this->actingAs($this->boardAdmin)->patch(route('client.boards.labels.update', [$this->client, $this->board, $label]), ['name' => 'Blocker', 'colour' => 'orange']);
 
         $label->refresh();
         $this->assertSame('Blocker', $label->name);
@@ -104,7 +105,7 @@ class LabelControllerTest extends TestCase
         $card = Card::factory()->for(Swimlane::factory()->for($this->board))->create();
         $card->labels()->attach($label->id, ['client_id' => $this->client->id]);
 
-        $this->actingAs($this->member)->delete(route('client.boards.labels.destroy', [$this->client, $this->board, $label]))
+        $this->actingAs($this->boardAdmin)->delete(route('client.boards.labels.destroy', [$this->client, $this->board, $label]))
             ->assertSessionHas('status', 'Deleted the label Urgent.');
 
         $this->assertModelMissing($label);
@@ -116,7 +117,7 @@ class LabelControllerTest extends TestCase
         Label::factory()->for($this->board)->create(['name' => 'Urgent']);
         Label::factory()->for(Board::factory()->for($this->client))->create(['name' => 'Other board label']);
 
-        $this->actingAs($this->member)->get(route('client.boards.edit', [$this->client, $this->board]))
+        $this->actingAs($this->boardAdmin)->get(route('client.boards.edit', [$this->client, $this->board]))
             ->assertSee('value="Urgent"', false)
             ->assertDontSee('Other board label');
     }
@@ -125,11 +126,11 @@ class LabelControllerTest extends TestCase
     {
         $elsewhere = Label::factory()->for(Board::factory()->for($this->client))->create(['name' => 'Other']);
 
-        $this->actingAs($this->member)->patch(route('client.boards.labels.update', [$this->client, $this->board, $elsewhere]), ['name' => 'Hacked', 'colour' => 'red'])->assertNotFound();
-        $this->actingAs($this->member)->delete(route('client.boards.labels.destroy', [$this->client, $this->board, $elsewhere]))->assertNotFound();
+        $this->actingAs($this->boardAdmin)->patch(route('client.boards.labels.update', [$this->client, $this->board, $elsewhere]), ['name' => 'Hacked', 'colour' => 'red'])->assertNotFound();
+        $this->actingAs($this->boardAdmin)->delete(route('client.boards.labels.destroy', [$this->client, $this->board, $elsewhere]))->assertNotFound();
 
         $this->board->forceFill(['archived_at' => now()])->save();
-        $this->actingAs($this->member)->post(route('client.boards.labels.store', [$this->client, $this->board]), ['name' => 'New', 'colour' => 'red'])->assertForbidden();
+        $this->actingAs($this->boardAdmin)->post(route('client.boards.labels.store', [$this->client, $this->board]), ['name' => 'New', 'colour' => 'red'])->assertForbidden();
 
         $this->assertSame('Other', $elsewhere->fresh()->name);
     }

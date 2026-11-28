@@ -19,7 +19,7 @@ class SwimlaneArchiveControllerTest extends TestCase
 
     private Board $board;
 
-    private User $member;
+    private User $boardAdmin;
 
     protected function setUp(): void
     {
@@ -27,20 +27,21 @@ class SwimlaneArchiveControllerTest extends TestCase
 
         $this->client = Client::factory()->create();
         $this->board = Board::factory()->for($this->client)->create();
-        $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->boardAdmin = Membership::factory()->for($this->client)->create()->user;
+        $this->board->admins()->attach($this->boardAdmin, ['client_id' => $this->client->id]);
     }
 
-    public function test_a_member_archives_a_swimlane_and_its_cards_disappear_from_the_board(): void
+    public function test_a_board_administrator_archives_a_swimlane_and_its_cards_disappear_from_the_board(): void
     {
         $swimlane = Swimlane::factory()->for($this->board)->create(['name' => 'Ideas']);
         Card::factory()->for($swimlane)->create(['title' => 'Hidden with its swimlane']);
 
-        $this->actingAs($this->member)
+        $this->actingAs($this->boardAdmin)
             ->post(route('client.boards.swimlanes.archive', [$this->client, $this->board, $swimlane]))
             ->assertSessionHas('status', 'Archived Ideas. Restore it from Archived swimlanes below the board.');
 
         $this->assertTrue($swimlane->fresh()->isArchived());
-        $this->actingAs($this->member)->get(route('client.boards.show', [$this->client, $this->board]))
+        $this->actingAs($this->boardAdmin)->get(route('client.boards.show', [$this->client, $this->board]))
             ->assertSeeInOrder(['Archived swimlanes', 'Ideas'])
             ->assertDontSee('Hidden with its swimlane');
     }
@@ -52,14 +53,14 @@ class SwimlaneArchiveControllerTest extends TestCase
         $swimlane = Swimlane::factory()->for($this->board)->archived()->create(['name' => 'Ideas', 'position' => 512]);
         Card::factory()->for($swimlane)->create(['title' => 'Back again']);
 
-        $this->actingAs($this->member)
+        $this->actingAs($this->boardAdmin)
             ->delete(route('client.boards.swimlanes.restore', [$this->client, $this->board, $swimlane]))
             ->assertSessionHas('status', 'Restored Ideas.');
 
         $swimlane->refresh();
         $this->assertFalse($swimlane->isArchived());
         $this->assertSame(3072, $swimlane->position);
-        $this->actingAs($this->member)->get(route('client.boards.show', [$this->client, $this->board]))->assertSee('Back again');
+        $this->actingAs($this->boardAdmin)->get(route('client.boards.show', [$this->client, $this->board]))->assertSee('Back again');
     }
 
     public function test_an_archived_board_is_read_only(): void
@@ -67,7 +68,7 @@ class SwimlaneArchiveControllerTest extends TestCase
         $swimlane = Swimlane::factory()->for($this->board)->create();
         $this->board->forceFill(['archived_at' => now()])->save();
 
-        $this->actingAs($this->member)->post(route('client.boards.swimlanes.archive', [$this->client, $this->board, $swimlane]))->assertForbidden();
+        $this->actingAs($this->boardAdmin)->post(route('client.boards.swimlanes.archive', [$this->client, $this->board, $swimlane]))->assertForbidden();
 
         $this->assertFalse($swimlane->fresh()->isArchived());
     }

@@ -13,13 +13,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Archive and restore a card (ADR-7). A restored card goes to the bottom of its swimlane.
+ * Archive and restore a card (ADR-7). Board administrators only (ADR-17). A restored card goes to the
+ * bottom of its swimlane.
  */
 class CardArchiveController extends Controller
 {
     public function store(Request $request, Client $client, Board $board, Card $card): RedirectResponse
     {
-        Gate::authorize('updateContents', $board);
+        Gate::authorize('manageStructure', $board);
 
         if (! $card->isArchived()) {
             DB::transaction(function () use ($request, $card): void {
@@ -35,7 +36,7 @@ class CardArchiveController extends Controller
 
     public function destroy(Request $request, Client $client, Board $board, Card $card): RedirectResponse
     {
-        Gate::authorize('updateContents', $board);
+        Gate::authorize('manageStructure', $board);
 
         if ($card->isArchived()) {
             DB::transaction(function () use ($request, $card): void {

@@ -41,15 +41,16 @@ class BoardDragAndDropTest extends TestCase
         $this->member = Membership::factory()->for($this->client)->create()->user;
     }
 
-    private function boardPage(): HTMLDocument
+    private function boardPage(?User $user = null): HTMLDocument
     {
-        $response = $this->actingAs($this->member)->get(route('client.boards.show', [$this->client, $this->board]))->assertOk();
+        $response = $this->actingAs($user ?? $this->member)->get(route('client.boards.show', [$this->client, $this->board]))->assertOk();
 
         return HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
     }
 
     public function test_an_editable_board_carries_everything_drag_and_drop_needs(): void
     {
+        $this->board->admins()->attach($this->member, ['client_id' => $this->client->id]);
         $page = $this->boardPage();
 
         $this->assertNotNull($page->querySelector('[data-board][data-board-editable]'));
@@ -65,6 +66,17 @@ class BoardDragAndDropTest extends TestCase
         $card = $page->querySelector('[data-card="'.$this->card->id.'"]');
         $this->assertSame(route('client.boards.cards.move', [$this->client, $this->board, $this->card]), $card->getAttribute('data-move-url'));
         $this->assertSame('Write brief', trim($card->querySelector('[data-card-title]')->textContent));
+    }
+
+    public function test_a_member_who_does_not_administer_the_board_drags_cards_but_not_swimlanes(): void
+    {
+        $page = $this->boardPage();
+
+        $this->assertNotNull($page->querySelector('[data-board][data-board-editable]'));
+        $this->assertNotNull($page->querySelector('[data-card="'.$this->card->id.'"][data-move-url]'));
+        $this->assertNull($page->querySelector('[data-swimlane-handle]'));
+        $this->assertStringNotContainsString('Options for To do', $page->body->textContent);
+        $this->assertStringNotContainsString('Add swimlane', $page->body->textContent);
     }
 
     public function test_an_archived_board_has_no_drag_and_drop(): void

@@ -17,12 +17,15 @@ class BoardControllerTest extends TestCase
 
     private User $member;
 
+    private User $admin;
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->client = Client::factory()->create(['name' => 'Acme Design', 'slug' => 'acme']);
         $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->admin = Membership::factory()->for($this->client)->admin()->create()->user;
     }
 
     public function test_index_lists_active_boards_by_name_and_archived_boards_separately(): void
@@ -46,9 +49,9 @@ class BoardControllerTest extends TestCase
             ->assertDontSee('Archived boards');
     }
 
-    public function test_any_member_can_create_a_board(): void
+    public function test_a_client_administrator_creates_a_board_and_administers_it(): void
     {
-        $response = $this->actingAs($this->member)->post(route('client.boards.store', $this->client), [
+        $response = $this->actingAs($this->admin)->post(route('client.boards.store', $this->client), [
             'name' => '  Website   relaunch ',
             'description' => '  Everything for the new site.  ',
         ]);
@@ -59,22 +62,24 @@ class BoardControllerTest extends TestCase
         $this->assertSame('Website relaunch', $board->name);
         $this->assertSame('Everything for the new site.', $board->description);
         $this->assertTrue($board->client->is($this->client));
-        $this->assertTrue($board->creator->is($this->member));
+        $this->assertTrue($board->creator->is($this->admin));
+        $this->assertSame([$this->admin->id], $board->admins()->pluck('users.id')->all());
+        $this->assertSame($this->client->id, $board->admins()->sole()->pivot->client_id);
         $this->assertFalse($board->isArchived());
     }
 
     public function test_an_empty_description_is_stored_as_null(): void
     {
-        $this->actingAs($this->member)->post(route('client.boards.store', $this->client), ['name' => 'Board', 'description' => '   ']);
+        $this->actingAs($this->admin)->post(route('client.boards.store', $this->client), ['name' => 'Board', 'description' => '   ']);
 
         $this->assertNull(Board::sole()->description);
     }
 
     public function test_a_board_needs_a_name_of_at_most_120_characters(): void
     {
-        $this->actingAs($this->member)->post(route('client.boards.store', $this->client), ['name' => ''])
+        $this->actingAs($this->admin)->post(route('client.boards.store', $this->client), ['name' => ''])
             ->assertSessionHasErrors(['name' => 'The name field is required.']);
-        $this->actingAs($this->member)->post(route('client.boards.store', $this->client), ['name' => str_repeat('a', 121)])
+        $this->actingAs($this->admin)->post(route('client.boards.store', $this->client), ['name' => str_repeat('a', 121)])
             ->assertSessionHasErrors(['name' => 'The name field must not be greater than 120 characters.']);
 
         $this->assertSame(0, Board::count());
@@ -84,9 +89,23 @@ class BoardControllerTest extends TestCase
     {
         $other = Client::factory()->create();
 
-        $this->actingAs($this->member)->post(route('client.boards.store', $this->client), ['name' => 'Board', 'client_id' => $other->id]);
+        $this->actingAs($this->admin)->post(route('client.boards.store', $this->client), ['name' => 'Board', 'client_id' => $other->id]);
 
         $this->assertTrue(Board::sole()->client->is($this->client));
+    }
+
+    public function test_a_member_cannot_create_a_board_or_see_the_form(): void
+    {
+        $this->actingAs($this->member)->post(route('client.boards.store', $this->client), ['name' => 'Board'])->assertForbidden();
+        $this->assertSame(0, Board::count());
+
+        $this->actingAs($this->member)->get(route('client.boards.index', $this->client))
+            ->assertOk()
+            ->assertDontSee('Create board')
+            ->assertSee('An administrator of Acme Design can create one.');
+
+        $this->actingAs($this->admin)->get(route('client.boards.index', $this->client))
+            ->assertSee('Create board');
     }
 
     public function test_show_displays_the_board(): void
@@ -99,9 +118,10 @@ class BoardControllerTest extends TestCase
             ->assertSee('Everything for the new site.');
     }
 
-    public function test_any_member_can_rename_a_board(): void
+    public function test_a_board_administrator_can_rename_a_board(): void
     {
         $board = Board::factory()->for($this->client)->create(['name' => 'Old name']);
+        $board->admins()->attach($this->member, ['client_id' => $this->client->id]);
 
         $this->actingAs($this->member)->get(route('client.boards.edit', [$this->client, $board]))
             ->assertOk()
@@ -113,6 +133,19 @@ class BoardControllerTest extends TestCase
             ->assertSessionHas('status', 'Saved New name.');
 
         $this->assertSame('New name', $board->fresh()->name);
+    }
+
+    public function test_a_member_who_does_not_administer_the_board_cannot_change_its_settings(): void
+    {
+        $board = Board::factory()->for($this->client)->create(['name' => 'Old name']);
+
+        $this->actingAs($this->member)->get(route('client.boards.edit', [$this->client, $board]))->assertForbidden();
+        $this->actingAs($this->member)->put(route('client.boards.update', [$this->client, $board]), ['name' => 'New name'])->assertForbidden();
+        $this->actingAs($this->member)->get(route('client.boards.show', [$this->client, $board]))
+            ->assertOk()
+            ->assertDontSee(route('client.boards.edit', [$this->client, $board]));
+
+        $this->assertSame('Old name', $board->fresh()->name);
     }
 
     public function test_a_board_from_another_client_gets_404_on_every_board_page(): void

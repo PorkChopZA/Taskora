@@ -25,6 +25,7 @@ class CardPanelController extends Controller
             'openCard' => $card->load('swimlane', 'creator', 'assignees', 'labels', 'checklistItems'),
             'timeline' => CardController::timeline($card),
             'canEdit' => Gate::allows('updateContents', $board),
+            'canManage' => Gate::allows('manageStructure', $board),
             'today' => $request->user()->localToday(),
             'labels' => $board->labels()->get(),
             'swimlanes' => $board->swimlanes()->active()->orderBy('position')->get(),

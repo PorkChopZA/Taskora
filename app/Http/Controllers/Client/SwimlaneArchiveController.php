@@ -11,14 +11,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Archive and restore a swimlane (ADR-7). Its cards stay with it and come back when it is restored, at the
+ * Archive and restore a swimlane (ADR-7). Board administrators only (ADR-17). Its cards stay with it and come back when it is restored, at the
  * right-hand end of the board.
  */
 class SwimlaneArchiveController extends Controller
 {
     public function store(Client $client, Board $board, Swimlane $swimlane): RedirectResponse
     {
-        Gate::authorize('updateContents', $board);
+        Gate::authorize('manageStructure', $board);
 
         if (! $swimlane->isArchived()) {
             $swimlane->forceFill(['archived_at' => now()])->save();
@@ -31,7 +31,7 @@ class SwimlaneArchiveController extends Controller
 
     public function destroy(Client $client, Board $board, Swimlane $swimlane): RedirectResponse
     {
-        Gate::authorize('updateContents', $board);
+        Gate::authorize('manageStructure', $board);
 
         if ($swimlane->isArchived()) {
             DB::transaction(function () use ($swimlane): void {

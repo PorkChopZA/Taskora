@@ -20,6 +20,51 @@
         </form>
     </x-card>
 
+    <x-card id="admins" title="Board administrators" icon="users" class="mt-4 max-w-xl">
+        <p class="mb-4 text-xs">Board administrators change this board's settings, swimlanes and labels, and archive cards. {{ $client->name }}'s administrators administer every board.</p>
+
+        @if ($admins->isEmpty())
+            <p class="mb-4 text-sm">Nobody else administers this board.</p>
+        @else
+            <ul class="mb-4 divide-y divide-line">
+                @foreach ($admins as $admin)
+                    <li class="flex items-center gap-2 py-2 first:pt-0 last:pb-0">
+                        <x-avatar :name="$admin->name" size="xs" />
+                        <span class="min-w-0 grow truncate text-sm text-ink">{{ $admin->name }}@if ($admin->is(auth()->user())) (you)@endif</span>
+                        @can('manageAdmins', $board)
+                            <form method="POST" action="{{ route('client.boards.admins.destroy', ['board' => $board, 'admin' => $admin]) }}">
+                                @csrf
+                                @method('DELETE')
+                                <x-button type="submit" size="sm" class="text-danger">Remove<span class="sr-only"> {{ $admin->name }}</span></x-button>
+                            </form>
+                        @endcan
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+
+        @can('manageAdmins', $board)
+            @if ($candidateAdmins->isNotEmpty())
+                <form method="POST" action="{{ route('client.boards.admins.store', ['board' => $board]) }}" class="flex flex-wrap items-end gap-2 border-t border-line pt-4">
+                    @csrf
+                    <div class="flex min-w-0 grow flex-col gap-1.5">
+                        <label for="new-board-admin" class="text-xs font-medium text-ink">Add a board administrator</label>
+                        <select id="new-board-admin" name="user_id" class="h-9 rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                            @foreach ($candidateAdmins as $member)
+                                <option value="{{ $member->id }}">{{ $member->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <x-button type="submit" variant="primary">Add</x-button>
+                </form>
+            @endif
+            @error('user_id')
+                <p class="mt-2 text-xs text-danger">{{ $message }}</p>
+            @enderror
+        @endcan
+    </x-card>
+
+    @can('manageStructure', $board)
     <x-card id="labels" title="Labels" icon="check-badge" class="mt-4 max-w-xl">
         <p class="mb-4 text-xs">Labels belong to this board. Deleting one takes it off every card.</p>
 
@@ -71,4 +116,5 @@
             <p class="mt-2 text-xs text-danger">{{ $errors->label->first() }}</p>
         @endif
     </x-card>
+    @endcan
 </x-layouts.dashboard>

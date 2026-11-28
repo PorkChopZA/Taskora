@@ -19,7 +19,7 @@ class SwimlaneMoveControllerTest extends TestCase
 
     private Board $board;
 
-    private User $member;
+    private User $boardAdmin;
 
     /** @var array<string, Swimlane> */
     private array $lanes;
@@ -30,7 +30,8 @@ class SwimlaneMoveControllerTest extends TestCase
 
         $this->client = Client::factory()->create();
         $this->board = Board::factory()->for($this->client)->create();
-        $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->boardAdmin = Membership::factory()->for($this->client)->create()->user;
+        $this->board->admins()->attach($this->boardAdmin, ['client_id' => $this->client->id]);
 
         foreach (['To do' => 1024, 'Doing' => 2048, 'Done' => 3072] as $name => $position) {
             $this->lanes[$name] = Swimlane::factory()->for($this->board)->create(['name' => $name, 'position' => $position]);
@@ -47,7 +48,7 @@ class SwimlaneMoveControllerTest extends TestCase
 
     private function move(Swimlane $swimlane, ?Swimlane $previous, ?Swimlane $next): TestResponse
     {
-        return $this->actingAs($this->member)->patch(route('client.boards.swimlanes.move', [$this->client, $this->board, $swimlane]), array_filter([
+        return $this->actingAs($this->boardAdmin)->patch(route('client.boards.swimlanes.move', [$this->client, $this->board, $swimlane]), array_filter([
             'previous_swimlane_id' => $previous?->id,
             'next_swimlane_id' => $next?->id,
         ]));
@@ -91,7 +92,7 @@ class SwimlaneMoveControllerTest extends TestCase
 
     public function test_drag_and_drop_requests_get_json(): void
     {
-        $this->actingAs($this->member)
+        $this->actingAs($this->boardAdmin)
             ->patchJson(route('client.boards.swimlanes.move', [$this->client, $this->board, $this->lanes['Done']]), ['next_swimlane_id' => $this->lanes['To do']->id])
             ->assertOk()
             ->assertExactJson(['id' => $this->lanes['Done']->id, 'position' => 512]);

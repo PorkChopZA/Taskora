@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Enums\LabelColour;
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Client\BoardRequest;
 use App\Models\Board;
@@ -14,7 +15,8 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /**
- * A client's boards (plan Phases 3 and 4). New boards start with the To do, Doing and Done swimlanes.
+ * A client's boards (plan Phases 3 and 4). New boards start with the To do, Doing and Done swimlanes, and
+ * their creator as a board administrator (ADR-17).
  */
 class BoardController extends Controller
 {
@@ -38,6 +40,7 @@ class BoardController extends Controller
         $board = DB::transaction(function () use ($request, $client): Board {
             $board = new Board($request->validated());
             $board->forceFill(['client_id' => $client->getKey(), 'created_by' => $request->user()->getKey()])->save();
+            $board->admins()->attach($request->user()->getKey(), ['client_id' => $client->getKey()]);
 
             foreach (Swimlane::DEFAULT_NAMES as $index => $name) {
                 $board->swimlanes()->make(['name' => $name])
@@ -90,7 +93,23 @@ class BoardController extends Controller
     {
         Gate::authorize('update', $board);
 
-        return view('client.boards.edit', ['client' => $client, 'board' => $board, 'labels' => $board->labels()->get(), 'colours' => LabelColour::cases()]);
+        $admins = $board->admins()->get();
+
+        return view('client.boards.edit', [
+            'client' => $client,
+            'board' => $board,
+            'labels' => $board->labels()->get(),
+            'colours' => LabelColour::cases(),
+            'admins' => $admins,
+            'candidateAdmins' => $client->memberships()
+                ->where('role', Role::Member)
+                ->whereNotIn('user_id', $admins->modelKeys())
+                ->with('user')
+                ->get()
+                ->pluck('user')
+                ->sortBy(fn ($user): string => mb_strtolower($user->name))
+                ->values(),
+        ]);
     }
 
     public function update(BoardRequest $request, Client $client, Board $board): RedirectResponse

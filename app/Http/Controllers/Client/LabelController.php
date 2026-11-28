@@ -14,13 +14,14 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * A board's labels (ADR-13): add, rename, recolour and delete. Deleting a label takes it off every card.
+ * A board's labels (ADR-13): add, rename, recolour and delete. Board administrators only (ADR-17).
+ * Deleting a label takes it off every card.
  */
 class LabelController extends Controller
 {
     public function store(Request $request, Client $client, Board $board): RedirectResponse
     {
-        Gate::authorize('updateContents', $board);
+        Gate::authorize('manageStructure', $board);
 
         $label = (new Label($this->validated($request, $board)))->forceFill([
             'client_id' => $board->client_id,
@@ -33,7 +34,7 @@ class LabelController extends Controller
 
     public function update(Request $request, Client $client, Board $board, Label $label): RedirectResponse
     {
-        Gate::authorize('updateContents', $board);
+        Gate::authorize('manageStructure', $board);
 
         $label->update($this->validated($request, $board, $label));
 
@@ -42,7 +43,7 @@ class LabelController extends Controller
 
     public function destroy(Client $client, Board $board, Label $label): RedirectResponse
     {
-        Gate::authorize('updateContents', $board);
+        Gate::authorize('manageStructure', $board);
 
         $label->delete();
 

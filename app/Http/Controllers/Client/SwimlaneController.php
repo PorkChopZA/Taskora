@@ -12,13 +12,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Add and rename swimlanes (plan Phase 4). New swimlanes go to the right-hand end of the board.
+ * Add and rename swimlanes (plan Phase 4). Board administrators only (ADR-17). New swimlanes go to the
+ * right-hand end of the board.
  */
 class SwimlaneController extends Controller
 {
     public function store(SwimlaneRequest $request, Client $client, Board $board): RedirectResponse
     {
-        Gate::authorize('updateContents', $board);
+        Gate::authorize('manageStructure', $board);
 
         $swimlane = DB::transaction(function () use ($request, $board): Swimlane {
             $swimlane = new Swimlane($request->validated());
@@ -36,7 +37,7 @@ class SwimlaneController extends Controller
 
     public function update(SwimlaneRequest $request, Client $client, Board $board, Swimlane $swimlane): RedirectResponse
     {
-        Gate::authorize('updateContents', $board);
+        Gate::authorize('manageStructure', $board);
         abort_if($swimlane->isArchived(), 404);
 
         $swimlane->update($request->validated());

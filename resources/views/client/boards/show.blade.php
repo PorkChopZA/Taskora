@@ -19,6 +19,7 @@
     </x-slot:actions>
 
     @php($canEdit = Gate::allows('updateContents', $board))
+    @php($canManage = Gate::allows('manageStructure', $board))
     @php($today = auth()->user()->localToday())
 
     @if (session('status'))
@@ -60,8 +61,8 @@
     </p>
 
     {{-- The board: swimlanes left to right, cards top to bottom. Scrolls sideways when it's wider than the page.
-         Members can drag cards between swimlanes and drag swimlanes by their name; the Move to menu and the
-         swimlane menu do the same without a mouse. --}}
+         Members can drag cards between swimlanes; board administrators can also drag swimlanes by their name
+         (ADR-17). The Move to menu and the swimlane menu do the same without a mouse. --}}
     <div class="-mx-4 overflow-x-auto px-4 pb-4 md:-mx-6 md:px-6">
         <ol class="flex items-start gap-4" aria-label="Swimlanes" data-board @if ($canEdit) data-board-editable @endif>
             @foreach ($swimlanes as $swimlane)
@@ -72,13 +73,13 @@
                 >
                     <div class="flex items-center gap-2 px-3 pt-3 pb-2">
                         <h2
-                            @class(['min-w-0 grow truncate text-sm font-medium text-ink', 'cursor-grab active:cursor-grabbing' => $canEdit])
-                            @if ($canEdit) data-swimlane-handle title="Drag to move {{ $swimlane->name }}" @endif
+                            @class(['min-w-0 grow truncate text-sm font-medium text-ink', 'cursor-grab active:cursor-grabbing' => $canManage])
+                            @if ($canManage) data-swimlane-handle title="Drag to move {{ $swimlane->name }}" @endif
                             data-swimlane-name
                         >{{ $swimlane->name }}</h2>
                         <span class="rounded-full bg-white px-1.5 text-xxs font-medium" title="{{ $swimlane->cards->count() }} cards" data-card-count>{{ $swimlane->cards->count() }}</span>
 
-                        @if ($canEdit)
+                        @if ($canManage)
                             <details class="relative">
                                 <summary class="flex size-7 cursor-pointer list-none items-center justify-center rounded-lg hover:bg-white [&::-webkit-details-marker]:hidden">
                                     <x-icon name="ellipsis-vertical" class="size-4" />
@@ -195,7 +196,7 @@
                 </li>
             @endforeach
 
-            @if ($canEdit)
+            @if ($canManage)
                 <li class="w-72 shrink-0 rounded-card border border-dashed border-line p-3">
                     <form method="POST" action="{{ route('client.boards.swimlanes.store', ['board' => $board]) }}" class="flex flex-col gap-2">
                         @csrf
@@ -208,7 +209,7 @@
         </ol>
     </div>
 
-    @if ($swimlanes->isEmpty() && ! $canEdit)
+    @if ($swimlanes->isEmpty() && ! $canManage)
         <p class="text-sm">This board has no swimlanes.</p>
     @endif
 
@@ -220,7 +221,7 @@
                         @foreach ($archivedSwimlanes as $swimlane)
                             <li class="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
                                 <span class="min-w-0 truncate text-sm text-ink">{{ $swimlane->name }}</span>
-                                @if ($canEdit)
+                                @if ($canManage)
                                     <form method="POST" action="{{ route('client.boards.swimlanes.restore', ['board' => $board, 'swimlane' => $swimlane]) }}">
                                         @csrf
                                         @method('DELETE')

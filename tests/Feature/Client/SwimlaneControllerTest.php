@@ -18,7 +18,7 @@ class SwimlaneControllerTest extends TestCase
 
     private Board $board;
 
-    private User $member;
+    private User $boardAdmin;
 
     protected function setUp(): void
     {
@@ -26,12 +26,15 @@ class SwimlaneControllerTest extends TestCase
 
         $this->client = Client::factory()->create();
         $this->board = Board::factory()->for($this->client)->create();
-        $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->boardAdmin = Membership::factory()->for($this->client)->create()->user;
+        $this->board->admins()->attach($this->boardAdmin, ['client_id' => $this->client->id]);
     }
 
     public function test_a_new_board_starts_with_to_do_doing_and_done(): void
     {
-        $this->actingAs($this->member)->post(route('client.boards.store', $this->client), ['name' => 'Website']);
+        $clientAdmin = Membership::factory()->for($this->client)->admin()->create()->user;
+
+        $this->actingAs($clientAdmin)->post(route('client.boards.store', $this->client), ['name' => 'Website']);
 
         $board = Board::query()->where('name', 'Website')->sole();
         $this->assertSame(['To do', 'Doing', 'Done'], $board->swimlanes()->orderBy('position')->pluck('name')->all());
@@ -39,12 +42,12 @@ class SwimlaneControllerTest extends TestCase
         $this->assertSame([$this->client->id], $board->swimlanes()->pluck('client_id')->unique()->values()->all());
     }
 
-    public function test_a_member_adds_a_swimlane_at_the_right_hand_end(): void
+    public function test_a_board_administrator_adds_a_swimlane_at_the_right_hand_end(): void
     {
         Swimlane::factory()->for($this->board)->create(['position' => 2048]);
         Swimlane::factory()->for($this->board)->archived()->create(['position' => 9216]);
 
-        $this->actingAs($this->member)
+        $this->actingAs($this->boardAdmin)
             ->post(route('client.boards.swimlanes.store', [$this->client, $this->board]), ['name' => '  Review  '])
             ->assertRedirect(route('client.boards.show', [$this->client, $this->board]))
             ->assertSessionHas('status', 'Added Review.');
@@ -56,26 +59,26 @@ class SwimlaneControllerTest extends TestCase
 
     public function test_the_first_swimlane_on_an_empty_board_gets_position_1024(): void
     {
-        $this->actingAs($this->member)->post(route('client.boards.swimlanes.store', [$this->client, $this->board]), ['name' => 'To do']);
+        $this->actingAs($this->boardAdmin)->post(route('client.boards.swimlanes.store', [$this->client, $this->board]), ['name' => 'To do']);
 
         $this->assertSame(1024, Swimlane::sole()->position);
     }
 
     public function test_a_swimlane_needs_a_name_of_at_most_80_characters(): void
     {
-        $this->actingAs($this->member)->post(route('client.boards.swimlanes.store', [$this->client, $this->board]), ['name' => ' '])
+        $this->actingAs($this->boardAdmin)->post(route('client.boards.swimlanes.store', [$this->client, $this->board]), ['name' => ' '])
             ->assertSessionHasErrors(['name' => 'The name field is required.']);
-        $this->actingAs($this->member)->post(route('client.boards.swimlanes.store', [$this->client, $this->board]), ['name' => str_repeat('a', 81)])
+        $this->actingAs($this->boardAdmin)->post(route('client.boards.swimlanes.store', [$this->client, $this->board]), ['name' => str_repeat('a', 81)])
             ->assertSessionHasErrors('name');
 
         $this->assertSame(0, Swimlane::count());
     }
 
-    public function test_a_member_renames_a_swimlane(): void
+    public function test_a_board_administrator_renames_a_swimlane(): void
     {
         $swimlane = Swimlane::factory()->for($this->board)->create(['name' => 'Doing']);
 
-        $this->actingAs($this->member)
+        $this->actingAs($this->boardAdmin)
             ->patch(route('client.boards.swimlanes.update', [$this->client, $this->board, $swimlane]), ['name' => 'In progress'])
             ->assertSessionHas('status', 'Renamed the swimlane to In progress.');
 
@@ -87,8 +90,8 @@ class SwimlaneControllerTest extends TestCase
         $this->board->forceFill(['archived_at' => now()])->save();
         $swimlane = Swimlane::factory()->for($this->board)->create(['name' => 'Doing']);
 
-        $this->actingAs($this->member)->post(route('client.boards.swimlanes.store', [$this->client, $this->board]), ['name' => 'Review'])->assertForbidden();
-        $this->actingAs($this->member)->patch(route('client.boards.swimlanes.update', [$this->client, $this->board, $swimlane]), ['name' => 'X'])->assertForbidden();
+        $this->actingAs($this->boardAdmin)->post(route('client.boards.swimlanes.store', [$this->client, $this->board]), ['name' => 'Review'])->assertForbidden();
+        $this->actingAs($this->boardAdmin)->patch(route('client.boards.swimlanes.update', [$this->client, $this->board, $swimlane]), ['name' => 'X'])->assertForbidden();
 
         $this->assertSame(1, Swimlane::count());
         $this->assertSame('Doing', $swimlane->fresh()->name);
@@ -98,7 +101,7 @@ class SwimlaneControllerTest extends TestCase
     {
         $elsewhere = Swimlane::factory()->for(Board::factory()->for($this->client))->create(['name' => 'Other']);
 
-        $this->actingAs($this->member)
+        $this->actingAs($this->boardAdmin)
             ->patch(route('client.boards.swimlanes.update', [$this->client, $this->board, $elsewhere]), ['name' => 'Hacked'])
             ->assertNotFound();
 

@@ -13,7 +13,11 @@
                 <x-card>
                     <div class="flex flex-col items-center gap-2 py-8 text-center">
                         <p class="text-sm font-medium text-ink">No boards yet</p>
-                        <p class="text-xs">Create the first board for {{ $client->name }}.</p>
+                        @can('create', [App\Models\Board::class, $client])
+                            <p class="text-xs">Create the first board for {{ $client->name }}.</p>
+                        @else
+                            <p class="text-xs">An administrator of {{ $client->name }} can create one.</p>
+                        @endcan
                     </div>
                 </x-card>
             @else
@@ -54,6 +58,7 @@
             @endif
         </div>
 
+        @can('create', [App\Models\Board::class, $client])
         <x-card title="New board" icon="plus">
             <form method="POST" action="{{ route('client.boards.store') }}" class="flex flex-col gap-4">
                 @csrf
@@ -62,5 +67,6 @@
                 <x-button type="submit" variant="primary">Create board</x-button>
             </form>
         </x-card>
+        @endcan
     </div>
 </x-layouts.dashboard>

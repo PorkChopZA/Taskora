@@ -175,6 +175,8 @@ class CardPanelControllerTest extends TestCase
 
     public function test_archiving_from_the_drawer_returns_to_the_page_without_the_drawer(): void
     {
+        $this->board->admins()->attach($this->member, ['client_id' => $this->client->id]);
+
         $this->actingAs($this->member)
             ->post(route('client.boards.cards.archive', [$this->client, $this->board, $this->card]), ['return_to' => '/acme?card='.$this->card->id.'&tab=x'])
             ->assertRedirect(url('/acme?tab=x'));
