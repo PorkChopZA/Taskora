@@ -7,9 +7,11 @@ use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Client\BoardRequest;
 use App\Models\Board;
+use App\Models\Card;
 use App\Models\Client;
 use App\Models\Swimlane;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -56,11 +58,29 @@ class BoardController extends Controller
             ->with('status', "Created {$board->name}.");
     }
 
-    public function show(Client $client, Board $board): View
+    /**
+     * The board. ?archived=1 opens the archived cards drawer, and ?q= filters it by title (the drawer also
+     * filters as you type when JavaScript is on).
+     */
+    public function show(Request $request, Client $client, Board $board): View
     {
         Gate::authorize('view', $board);
 
-        return view('client.boards.show', self::boardViewData($client, $board) + ['openCard' => null, 'timeline' => collect()]);
+        $data = self::boardViewData($client, $board);
+        $search = trim((string) $request->query('q', ''));
+
+        if ($search !== '') {
+            $data['archivedCards'] = $data['archivedCards']
+                ->filter(fn (Card $card): bool => str_contains(mb_strtolower($card->title), mb_strtolower($search)))
+                ->values();
+        }
+
+        return view('client.boards.show', $data + [
+            'openCard' => null,
+            'timeline' => collect(),
+            'showArchivedCards' => $request->boolean('archived'),
+            'archivedSearch' => $search,
+        ]);
     }
 
     /**

@@ -68,6 +68,138 @@ document.addEventListener('keydown', (event) => {
     }
 });
 
+// Collapsible swimlanes on the board page: double-click a swimlane's header, or use its toggle button, to
+// shrink it to a narrow strip. Each viewer's collapsed swimlanes are remembered per board in this browser only.
+const boardList = document.querySelector('[data-board][data-board-id]');
+const collapsedKey = boardList ? `taskora:collapsed-swimlanes:${boardList.dataset.boardId}` : null;
+
+function readCollapsed() {
+    try {
+        const ids = JSON.parse(window.localStorage.getItem(collapsedKey) ?? '[]');
+
+        return Array.isArray(ids) ? ids : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveCollapsed() {
+    const ids = [...document.querySelectorAll('[data-swimlane][data-collapsed]')].map((lane) => lane.dataset.swimlane);
+
+    try {
+        window.localStorage.setItem(collapsedKey, JSON.stringify(ids));
+    } catch {
+        // Storage can be unavailable (private windows, blocked site data); collapsing still works for this visit.
+    }
+}
+
+function setSwimlaneCollapsed(lane, collapsed) {
+    const toggle = lane.querySelector('[data-swimlane-toggle]');
+    const label = collapsed ? toggle?.dataset.expandLabel : toggle?.dataset.collapseLabel;
+
+    lane.toggleAttribute('data-collapsed', collapsed);
+
+    if (toggle) {
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+        toggle.title = label;
+        toggle.querySelector('[data-swimlane-toggle-label]').textContent = label;
+    }
+}
+
+if (boardList) {
+    const collapsed = readCollapsed();
+
+    boardList.querySelectorAll('[data-swimlane]').forEach((lane) => {
+        if (collapsed.includes(lane.dataset.swimlane)) {
+            setSwimlaneCollapsed(lane, true);
+        }
+    });
+
+    boardList.addEventListener('click', (event) => {
+        const lane = event.target.closest('[data-swimlane-toggle]')?.closest('[data-swimlane]');
+
+        if (lane) {
+            setSwimlaneCollapsed(lane, !lane.hasAttribute('data-collapsed'));
+            saveCollapsed();
+        }
+    });
+
+    boardList.addEventListener('dblclick', (event) => {
+        const lane = event.target.closest('[data-swimlane]');
+        const onHeader = lane?.hasAttribute('data-collapsed') || event.target.closest('[data-swimlane-header]');
+
+        if (!lane || !onHeader || event.target.closest('button, a, input, select, textarea, details')) {
+            return;
+        }
+
+        window.getSelection()?.removeAllRanges();
+        setSwimlaneCollapsed(lane, !lane.hasAttribute('data-collapsed'));
+        saveCollapsed();
+    });
+}
+
+// Archived cards drawer on the board page: the button opens it in place, the search box filters as you type,
+// and the close button, the backdrop or Escape close it. Opening a card closes it, so the card drawer shows.
+const archivedDrawer = document.querySelector('[data-archived-cards]');
+const archivedSearch = archivedDrawer?.querySelector('[data-archived-cards-search]');
+
+function filterArchivedCards() {
+    const query = (archivedSearch?.value ?? '').trim().toLowerCase();
+    const items = [...archivedDrawer.querySelectorAll('[data-archived-card-title]')];
+    let shown = 0;
+
+    items.forEach((item) => {
+        const matches = item.dataset.archivedCardTitle.includes(query);
+
+        item.hidden = !matches;
+        shown += matches ? 1 : 0;
+    });
+
+    const empty = archivedDrawer.querySelector('[data-archived-cards-empty]');
+
+    if (empty) {
+        empty.hidden = shown > 0 || items.length === 0;
+    }
+}
+
+function setArchivedDrawerOpen(open) {
+    if (!archivedDrawer) {
+        return;
+    }
+
+    archivedDrawer.hidden = !open;
+
+    if (open) {
+        filterArchivedCards();
+        archivedSearch?.focus();
+    } else {
+        document.querySelector('[data-archived-cards-open]')?.focus();
+    }
+}
+
+if (archivedDrawer) {
+    document.addEventListener('click', (event) => {
+        if (event.target.closest('[data-archived-cards-open]')) {
+            event.preventDefault();
+            setArchivedDrawerOpen(true);
+        } else if (event.target.closest('[data-archived-cards-close]')) {
+            event.preventDefault();
+            setArchivedDrawerOpen(false);
+        } else if (event.target.closest('[data-archived-cards] a[data-card-id]')) {
+            archivedDrawer.hidden = true;
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !archivedDrawer.hidden && !document.querySelector('[data-card-panel]')) {
+            setArchivedDrawerOpen(false);
+        }
+    });
+
+    // 'search' also fires when the box is cleared with its x button or Escape.
+    ['input', 'search'].forEach((type) => archivedSearch?.addEventListener(type, filterArchivedCards));
+}
+
 // Drag and drop is only loaded where an editable board is shown (ADR-8).
 if (document.querySelector('[data-board][data-board-editable]')) {
     import('./board.js');

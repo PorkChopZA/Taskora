@@ -65,6 +65,22 @@ with sync_playwright() as p:
     check(lanes(page) == ["To do", "Doing", "Done"], "the board starts with To do, Doing and Done")
     check(titles(page, "To do") == ["First card", "Second card", "Third card"], "To do starts with three cards")
 
+    # 0. The copy that follows the pointer has no list marker (it is moved to <body>, outside its list).
+    card_box = column(page, "To do").locator("[data-card]").first.bounding_box()
+    start = (card_box["x"] + card_box["width"] / 2, card_box["y"] + card_box["height"] / 2)
+    page.mouse.move(*start)
+    page.mouse.down()
+    page.mouse.move(start[0] + 120, start[1] + 40, steps=10)
+    page.wait_for_timeout(200)
+    copy = page.locator("body > .board-drag-fallback")
+    check(copy.count() == 1, "dragging shows a copy of the card")
+    check(copy.evaluate("el => getComputedStyle(el).listStyleType") == "none", "the dragged copy has no list marker")
+    page.screenshot(path=f"{OUT_DIR}/dragging-card.png", clip={"x": 0, "y": 0, "width": 1440, "height": 400})
+    page.mouse.move(*start, steps=10)
+    page.mouse.up()
+    page.wait_for_timeout(200)
+    check(titles(page, "To do") == ["First card", "Second card", "Third card"], "dropping a card where it was changes nothing")
+
     # 1. A card dragged into another swimlane is saved and stays there.
     with page.expect_response(lambda r: r.url.endswith("/move")) as response:
         drag(page, column(page, "To do").locator("[data-card]").first, column(page, "Doing").locator("[data-cards]"))
@@ -151,6 +167,59 @@ with sync_playwright() as p:
     page.wait_for_timeout(200)
     check(page.locator("[data-card-panel]").count() == 0 and urlsplit(page.url).path == urlsplit(overview).path,
           "Escape closes the drawer and the Overview stays")
+
+    # Collapsing a swimlane: double-click its header; it stays collapsed after a reload; double-click to expand.
+    page.goto(BOARD_URL)
+    lane = column(page, "Doing")
+    lane.locator("[data-swimlane-name]").dblclick()
+    check(lane.get_attribute("data-collapsed") is not None and lane.bounding_box()["width"] < 60
+          and not lane.locator("[data-cards]").is_visible(), "double-clicking a swimlane's header collapses it")
+    page.screenshot(path=f"{OUT_DIR}/collapsed-swimlane.png", clip={"x": 0, "y": 0, "width": 1440, "height": 400})
+    page.reload()
+    lane = column(page, "Doing")
+    check(lane.get_attribute("data-collapsed") is not None
+          and lane.locator("[data-swimlane-toggle]").get_attribute("aria-expanded") == "false",
+          "a collapsed swimlane stays collapsed after a reload")
+    lane.dblclick(position={"x": 20, "y": lane.bounding_box()["height"] - 10})
+    check(lane.get_attribute("data-collapsed") is None and lane.locator("[data-cards]").is_visible(),
+          "double-clicking a collapsed swimlane expands it")
+    lane.locator("[data-swimlane-toggle]").focus()
+    page.keyboard.press("Enter")
+    check(lane.get_attribute("data-collapsed") is not None, "the toggle button collapses it from the keyboard")
+    page.keyboard.press("Enter")
+    check(lane.get_attribute("data-collapsed") is None, "and expands it again")
+
+    # Archived cards: archive one from its drawer, then find it in the Archived cards drawer and search for it.
+    page.goto(BOARD_URL)
+    card_link = page.locator("[data-board] a[data-card-id]").first
+    archived_title = card_link.locator("[data-card-title]").inner_text().strip()
+    card_link.click()
+    page.locator("[data-card-panel] button:has-text('Archive card')").click()
+    page.wait_for_load_state("networkidle")
+    check(archived_title not in [t.strip() for t in page.locator("[data-board] [data-card-title]").all_inner_texts()],
+          "an archived card leaves the board")
+    drawer = page.locator("[data-archived-cards] aside")
+    check(drawer.is_hidden(), "the archived cards drawer starts closed")
+    page.click("[data-archived-cards-open]")
+    search = drawer.locator("[data-archived-cards-search]")
+    check(drawer.is_visible() and search.evaluate("el => el === document.activeElement"),
+          "the Archived cards button opens the drawer with the search box focused")
+    search.fill(archived_title[:4].upper())
+    check(drawer.locator("li[data-archived-card-title]:visible").count() == 1, "searching keeps the matching card")
+    page.screenshot(path=f"{OUT_DIR}/archived-cards-drawer.png")
+    search.fill("no card is called this")
+    check(drawer.locator("li[data-archived-card-title]:visible").count() == 0
+          and drawer.locator("[data-archived-cards-empty]").is_visible(), "a search with no match says so")
+    page.keyboard.press("Escape")
+    check(drawer.is_hidden(), "Escape closes the archived cards drawer")
+    page.click("[data-archived-cards-open]")
+    check(drawer.locator("li[data-archived-card-title]:visible").count() == 1
+          and drawer.locator("li[data-archived-card-title]").count() == 1,
+          "reopening the drawer lists every archived card matching what is in the search box")
+    drawer.locator("a[data-card-id]").first.click()
+    page.locator("[data-card-panel-root] [data-card-panel]").wait_for()
+    check(drawer.is_hidden() and page.locator("[data-card-panel]").get_by_text("This card is archived.").is_visible(),
+          "clicking an archived card opens it in the card drawer")
 
     check(errors == [], "no JavaScript errors" + (": " + "; ".join(errors) if errors else ""))
     browser.close()

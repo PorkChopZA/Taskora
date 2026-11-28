@@ -41,7 +41,7 @@ class CardArchiveControllerTest extends TestCase
         $this->actingAs($this->boardAdmin)
             ->post(route('client.boards.cards.archive', [$this->client, $this->board, $card]))
             ->assertRedirect(route('client.boards.show', [$this->client, $this->board]))
-            ->assertSessionHas('status', 'Archived Old idea. Restore it from Archived cards below the board.');
+            ->assertSessionHas('status', 'Archived Old idea. Find it under Archived cards at the top of the board.');
 
         $this->assertTrue($card->fresh()->isArchived());
     }

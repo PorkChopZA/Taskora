@@ -32,6 +32,26 @@
     --spacing-sidebar: 240px;
 }
 
+/* Drag and drop (resources/js/board.js, ADR-8). The copy that follows the pointer is moved to <body>, outside
+   its list, so it needs its list marker removed. The picked-up item is outlined in the theme colour.
+   Outside @layer components, so these win over the card's own border and shadow utilities. */
+.board-drag-fallback {
+    list-style: none;
+
+    &[data-card] > a {
+        border-color: var(--color-primary);
+        box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    }
+}
+
+.board-drag-chosen {
+    &[data-card] > a,
+    &[data-swimlane] {
+        border-color: var(--color-primary);
+        box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-primary) 20%, transparent);
+    }
+}
+
 /* Rich text in card descriptions (ADR-15): the editor and the read-only view look the same. */
 @layer components {
     .rich-text {

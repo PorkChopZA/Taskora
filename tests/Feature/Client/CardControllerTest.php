@@ -8,6 +8,7 @@ use App\Models\Client;
 use App\Models\Membership;
 use App\Models\Swimlane;
 use App\Models\User;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Date;
 use Tests\TestCase;
@@ -78,7 +79,50 @@ class CardControllerTest extends TestCase
 
         $this->actingAs($this->member)->get(route('client.boards.show', [$this->client, $this->board]))
             ->assertOk()
-            ->assertSeeInOrder(['To do', 'First task', 'Second task', 'Done', 'Shipped', 'Archived cards', 'Old idea']);
+            ->assertSeeInOrder(['To do', 'First task', 'Second task', 'Done', 'Shipped']);
+    }
+
+    public function test_archived_cards_are_in_a_closed_drawer_opened_from_the_board(): void
+    {
+        Card::factory()->for($this->todo)->create(['title' => 'Active task']);
+        Card::factory()->for($this->todo)->archived()->create(['title' => 'Old idea']);
+
+        $response = $this->actingAs($this->member)->get(route('client.boards.show', [$this->client, $this->board]))->assertOk();
+        $page = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
+
+        $button = $page->querySelector('[data-archived-cards-open]');
+        $this->assertSame(route('client.boards.show', [$this->client, $this->board, 'archived' => 1]), $button->getAttribute('href'));
+        $drawer = $page->querySelector('[data-archived-cards]');
+        $this->assertTrue($drawer->hasAttribute('hidden'));
+        $this->assertStringContainsString('Old idea', $drawer->textContent);
+        $this->assertStringNotContainsString('Old idea', $page->querySelector('[data-board]')->textContent);
+    }
+
+    public function test_the_archived_cards_drawer_opens_from_its_address_and_filters_by_title(): void
+    {
+        Card::factory()->for($this->todo)->archived()->create(['title' => 'Old logo idea']);
+        Card::factory()->for($this->todo)->archived()->create(['title' => 'Draft newsletter']);
+
+        $response = $this->actingAs($this->member)
+            ->get(route('client.boards.show', [$this->client, $this->board, 'archived' => 1, 'q' => ' LOGO ']))
+            ->assertOk();
+        $drawer = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR)->querySelector('[data-archived-cards]');
+
+        $this->assertFalse($drawer->hasAttribute('hidden'));
+        $this->assertSame('LOGO', $drawer->querySelector('[data-archived-cards-search]')->getAttribute('value'));
+        $this->assertStringContainsString('Old logo idea', $drawer->textContent);
+        $this->assertStringNotContainsString('Draft newsletter', $drawer->textContent);
+
+        $this->actingAs($this->member)
+            ->get(route('client.boards.show', [$this->client, $this->board, 'archived' => 1, 'q' => 'nothing']))
+            ->assertSee('No archived cards match "nothing".', false);
+    }
+
+    public function test_a_board_without_archived_cards_has_no_archived_cards_button(): void
+    {
+        $this->actingAs($this->member)->get(route('client.boards.show', [$this->client, $this->board]))
+            ->assertOk()
+            ->assertDontSee('data-archived-cards-open', false);
     }
 
     public function test_opening_a_card_shows_its_panel_over_the_board(): void

@@ -31,7 +31,7 @@ class CardArchiveController extends Controller
 
         return redirect()
             ->to($this->safeReturnTo($request, withoutCard: true) ?? route('client.boards.show', ['board' => $board]))
-            ->with('status', "Archived {$card->title}. Restore it from Archived cards below the board.");
+            ->with('status', "Archived {$card->title}. Find it under Archived cards at the top of the board.");
     }
 
     public function destroy(Request $request, Client $client, Board $board, Card $card): RedirectResponse

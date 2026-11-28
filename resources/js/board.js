@@ -14,7 +14,8 @@ const sortableOptions = {
     delayOnTouchOnly: true,
     delay: 150,
     ghostClass: 'opacity-40',
-    chosenClass: 'ring-2',
+    chosenClass: 'board-drag-chosen',
+    fallbackClass: 'board-drag-fallback',
 };
 
 function announce(message) {

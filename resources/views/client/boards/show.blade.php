@@ -5,6 +5,9 @@
 
     <x-slot:actions>
         <x-button :href="route('client.boards.index')">All boards</x-button>
+        @if ($archivedCards->isNotEmpty() || ($archivedSearch ?? '') !== '')
+            <x-button :href="route('client.boards.show', ['board' => $board, 'archived' => 1])" data-archived-cards-open aria-haspopup="dialog">Archived cards</x-button>
+        @endif
         @can('update', $board)
             <x-button :href="route('client.boards.edit', ['board' => $board])">Settings</x-button>
         @endcan
@@ -64,23 +67,37 @@
          Members can drag cards between swimlanes; board administrators can also drag swimlanes by their name
          (ADR-17). The Move to menu and the swimlane menu do the same without a mouse. --}}
     <div class="-mx-4 overflow-x-auto px-4 pb-4 md:-mx-6 md:px-6">
-        <ol class="flex items-start gap-4" aria-label="Swimlanes" data-board @if ($canEdit) data-board-editable @endif>
+        <ol class="flex items-start gap-4" aria-label="Swimlanes" data-board data-board-id="{{ $board->id }}" @if ($canEdit) data-board-editable @endif>
             @foreach ($swimlanes as $swimlane)
                 <li
-                    class="flex w-72 shrink-0 flex-col rounded-card border border-line bg-surface-muted/60"
+                    class="group/lane flex w-72 shrink-0 flex-col rounded-card border border-line bg-surface-muted/60 data-collapsed:w-12"
                     data-swimlane="{{ $swimlane->id }}"
                     data-move-url="{{ route('client.boards.swimlanes.move', ['board' => $board, 'swimlane' => $swimlane]) }}"
                 >
-                    <div class="flex items-center gap-2 px-3 pt-3 pb-2">
+                    {{-- Double-click the header, or use the toggle, to collapse the swimlane to a narrow strip. Each viewer's
+                         choice is remembered in their browser (resources/js/app.js). --}}
+                    <div class="flex items-center gap-2 px-3 pt-3 pb-2 group-data-collapsed/lane:flex-col group-data-collapsed/lane:px-0 group-data-collapsed/lane:py-3" data-swimlane-header>
+                        <button
+                            type="button"
+                            class="sr-only flex size-5 shrink-0 items-center justify-center rounded-full hover:bg-white focus:not-sr-only group-data-collapsed/lane:not-sr-only"
+                            aria-expanded="true"
+                            data-swimlane-toggle
+                            data-collapse-label="Collapse {{ $swimlane->name }}"
+                            data-expand-label="Expand {{ $swimlane->name }}"
+                            title="Collapse {{ $swimlane->name }}"
+                        >
+                            <span class="size-3 rounded-full bg-ink-subtle/50" aria-hidden="true"></span>
+                            <span class="sr-only" data-swimlane-toggle-label>Collapse {{ $swimlane->name }}</span>
+                        </button>
                         <h2
-                            @class(['min-w-0 grow truncate text-sm font-medium text-ink', 'cursor-grab active:cursor-grabbing' => $canManage])
+                            @class(['min-w-0 grow truncate text-sm font-medium text-ink select-none group-data-collapsed/lane:grow-0 group-data-collapsed/lane:[writing-mode:vertical-rl]', 'cursor-grab active:cursor-grabbing' => $canManage])
                             @if ($canManage) data-swimlane-handle title="Drag to move {{ $swimlane->name }}" @endif
                             data-swimlane-name
                         >{{ $swimlane->name }}</h2>
                         <span class="rounded-full bg-white px-1.5 text-xxs font-medium" title="{{ $swimlane->cards->count() }} cards" data-card-count>{{ $swimlane->cards->count() }}</span>
 
                         @if ($canManage)
-                            <details class="relative">
+                            <details class="relative group-data-collapsed/lane:hidden">
                                 <summary class="flex size-7 cursor-pointer list-none items-center justify-center rounded-lg hover:bg-white [&::-webkit-details-marker]:hidden">
                                     <x-icon name="ellipsis-vertical" class="size-4" />
                                     <span class="sr-only">Options for {{ $swimlane->name }}</span>
@@ -128,7 +145,7 @@
                         @endif
                     </div>
 
-                    <ol class="flex min-h-10 flex-col gap-2 px-3" aria-label="Cards in {{ $swimlane->name }}" data-cards="{{ $swimlane->id }}">
+                    <ol class="flex min-h-10 flex-col gap-2 px-3 group-data-collapsed/lane:hidden" aria-label="Cards in {{ $swimlane->name }}" data-cards="{{ $swimlane->id }}">
                         @foreach ($swimlane->cards as $card)
                             <li data-card="{{ $card->id }}" @if ($canEdit) data-move-url="{{ route('client.boards.cards.move', ['board' => $board, 'card' => $card]) }}" @endif>
                                 <a
@@ -181,7 +198,7 @@
                     </ol>
 
                     @if ($canEdit)
-                        <form method="POST" action="{{ route('client.boards.swimlanes.cards.store', ['board' => $board, 'swimlane' => $swimlane]) }}" class="flex gap-2 p-3">
+                        <form method="POST" action="{{ route('client.boards.swimlanes.cards.store', ['board' => $board, 'swimlane' => $swimlane]) }}" class="flex gap-2 p-3 group-data-collapsed/lane:hidden">
                             @csrf
                             <label for="new-card-{{ $swimlane->id }}" class="sr-only">New card in {{ $swimlane->name }}</label>
                             <input id="new-card-{{ $swimlane->id }}" name="title" maxlength="200" required placeholder="Add a card" class="h-9 min-w-0 grow rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-primary/20">
@@ -191,7 +208,7 @@
                             </x-button>
                         </form>
                     @else
-                        <div class="h-3"></div>
+                        <div class="h-3 group-data-collapsed/lane:hidden"></div>
                     @endif
                 </li>
             @endforeach
@@ -213,41 +230,26 @@
         <p class="text-sm">This board has no swimlanes.</p>
     @endif
 
-    @if ($archivedSwimlanes->isNotEmpty() || $archivedCards->isNotEmpty())
-        <div class="mt-4 grid max-w-4xl gap-4 md:grid-cols-2">
-            @if ($archivedSwimlanes->isNotEmpty())
-                <x-card title="Archived swimlanes" icon="document-text">
-                    <ul class="divide-y divide-line">
-                        @foreach ($archivedSwimlanes as $swimlane)
-                            <li class="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
-                                <span class="min-w-0 truncate text-sm text-ink">{{ $swimlane->name }}</span>
-                                @if ($canManage)
-                                    <form method="POST" action="{{ route('client.boards.swimlanes.restore', ['board' => $board, 'swimlane' => $swimlane]) }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <x-button type="submit" size="sm">Restore<span class="sr-only"> {{ $swimlane->name }}</span></x-button>
-                                    </form>
-                                @endif
-                            </li>
-                        @endforeach
-                    </ul>
-                </x-card>
-            @endif
-
-            @if ($archivedCards->isNotEmpty())
-                <x-card title="Archived cards" icon="document-text">
-                    <ul class="divide-y divide-line">
-                        @foreach ($archivedCards as $card)
-                            <li class="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
-                                <a href="{{ route('client.boards.cards.show', ['board' => $board, 'card' => $card]) }}" data-card-id="{{ $card->id }}" class="min-w-0 truncate text-sm text-ink hover:underline">{{ $card->title }}</a>
-                                <span class="shrink-0 text-xxs">{{ $card->swimlane->name }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
-                </x-card>
-            @endif
-        </div>
+    @if ($archivedSwimlanes->isNotEmpty())
+        <x-card title="Archived swimlanes" icon="document-text" class="mt-4 max-w-md">
+            <ul class="divide-y divide-line">
+                @foreach ($archivedSwimlanes as $swimlane)
+                    <li class="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
+                        <span class="min-w-0 truncate text-sm text-ink">{{ $swimlane->name }}</span>
+                        @if ($canManage)
+                            <form method="POST" action="{{ route('client.boards.swimlanes.restore', ['board' => $board, 'swimlane' => $swimlane]) }}">
+                                @csrf
+                                @method('DELETE')
+                                <x-button type="submit" size="sm">Restore<span class="sr-only"> {{ $swimlane->name }}</span></x-button>
+                            </form>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </x-card>
     @endif
+
+    @include('client.boards.archived-cards', ['open' => $showArchivedCards ?? false, 'search' => $archivedSearch ?? ''])
 
     {{-- The open card, when this page was opened at the card's own URL. --}}
     @if ($openCard)
