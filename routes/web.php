@@ -12,6 +12,7 @@ use App\Http\Controllers\Client\BoardController;
 use App\Http\Controllers\Client\CalendarController;
 use App\Http\Controllers\Client\CardArchiveController;
 use App\Http\Controllers\Client\CardAssigneeController;
+use App\Http\Controllers\Client\CardChecklistTemplateController;
 use App\Http\Controllers\Client\CardCommentController;
 use App\Http\Controllers\Client\CardController;
 use App\Http\Controllers\Client\CardLabelController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Client\CardMoveController;
 use App\Http\Controllers\Client\CardPanelController;
 use App\Http\Controllers\Client\ChecklistItemController;
 use App\Http\Controllers\Client\ChecklistItemMoveController;
+use App\Http\Controllers\Client\ChecklistTemplateController;
 use App\Http\Controllers\Client\HomeController;
 use App\Http\Controllers\Client\InvitationController;
 use App\Http\Controllers\Client\LabelController;
@@ -74,7 +76,7 @@ Route::middleware(['auth', 'can:manage-clients'])->prefix('admin')->name('admin.
 Route::middleware(['auth', SetCurrentClient::class])
     ->prefix('{client:slug}')
     ->where(['client' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
-    ->whereUuid(['membership', 'invitation', 'board', 'admin', 'swimlane', 'assignee', 'comment', 'label', 'checklistItem'])
+    ->whereUuid(['membership', 'invitation', 'board', 'admin', 'swimlane', 'assignee', 'comment', 'label', 'checklistItem', 'checklistTemplate'])
     // A card is addressed by its 8-digit Card ID, or by its UUID in older links (ADR-18).
     ->where(['card' => '\d{8}|[\da-fA-F]{8}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{12}'])
     ->scopeBindings()
@@ -128,6 +130,12 @@ Route::middleware(['auth', SetCurrentClient::class])
         Route::patch('/boards/{board}/cards/{card}/checklist/{checklistItem}', [ChecklistItemController::class, 'update'])->name('boards.cards.checklist.update');
         Route::delete('/boards/{board}/cards/{card}/checklist/{checklistItem}', [ChecklistItemController::class, 'destroy'])->name('boards.cards.checklist.destroy');
         Route::patch('/boards/{board}/cards/{card}/checklist/{checklistItem}/move', ChecklistItemMoveController::class)->name('boards.cards.checklist.move');
+        // Checklist templates (ADR-19): anyone who can change the card adds one; client administrators manage them.
+        Route::post('/boards/{board}/cards/{card}/checklist-template', CardChecklistTemplateController::class)->name('boards.cards.checklist-template.store');
+        Route::resource('checklist-templates', ChecklistTemplateController::class)
+            ->except(['create', 'show'])
+            ->parameters(['checklist-templates' => 'checklistTemplate'])
+            ->middleware('can:manage-checklist-templates,client');
 
         Route::middleware('can:manage-members,client')->group(function () {
             Route::get('/members', [MemberController::class, 'index'])->name('members.index');

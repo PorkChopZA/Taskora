@@ -282,6 +282,42 @@ document.addEventListener('change', (event) => {
     event.target.closest?.('form[data-auto-submit]')?.requestSubmit();
 });
 
+// Checklist template picker in the card drawer (ADR-19): the search box (shown only with JavaScript) narrows
+// the dropdown to the templates whose names match, and picks the first match.
+document.addEventListener('input', (event) => {
+    const search = event.target.closest?.('[data-template-search]');
+
+    if (!search) {
+        return;
+    }
+
+    const form = search.closest('[data-template-picker]');
+    const select = form.querySelector('select');
+    const query = search.value.trim().toLowerCase();
+    const matches = [...select.options].filter((option) => {
+        const match = option.dataset.templateName.includes(query);
+        option.hidden = !match;
+
+        return match;
+    });
+
+    if (matches.length > 0 && !matches.includes(select.selectedOptions[0])) {
+        select.value = matches[0].value;
+    }
+
+    select.disabled = matches.length === 0;
+    form.querySelector('button[type="submit"]').disabled = matches.length === 0;
+    form.querySelector('[data-template-none]').hidden = matches.length > 0;
+});
+
+function revealTemplateSearch(root = document) {
+    root.querySelectorAll('[data-template-search][hidden]').forEach((search) => {
+        search.hidden = false;
+    });
+}
+
+revealTemplateSearch();
+
 // Changes in the card drawer saved in the background (labels and checklist): forms marked data-panel-ajax are
 // sent with fetch and answered with JSON. Then the drawer's labels, checklist and activity are fetched again
 // and swapped in, and so is the card on the board. The rest of the drawer is left alone, so a half-written
@@ -342,6 +378,8 @@ async function refreshPanel(panel) {
 
         current?.replaceWith(section);
     });
+
+    revealTemplateSearch(panel);
 
     const face = fresh.querySelector('template[data-card-face-template]');
     const boardLink = document.querySelector(`[data-board] [data-card="${CSS.escape(panel.dataset.cardUuid)}"] a[data-card-id]`);
@@ -483,6 +521,7 @@ async function openCardPanel(cardId, { updateHistory = true, fallbackUrl = null 
     }
 
     loadRichText(panelRoot);
+    revealTemplateSearch(panelRoot);
 
     const target = window.location.hash.length > 1 ? panelRoot.querySelector(`#${CSS.escape(decodeURIComponent(window.location.hash.slice(1)))}`) : null;
     showTabFor(target);

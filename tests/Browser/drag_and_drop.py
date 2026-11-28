@@ -250,6 +250,15 @@ with sync_playwright() as p:
     check("/calendar" in page.url and "card=" in page.url, "a card on the calendar opens in the card drawer there")
 
     # Labels and checklist save in the background: no page load, and the card on the board updates.
+    client_url = BOARD_URL.split("/boards/")[0]
+    for name, items in [("Release", "Tag the release\nDeploy\nAnnounce"), ("Onboarding", "Create accounts")]:
+        page.goto(client_url + "/checklist-templates")
+        page.fill("#name", name)
+        page.fill("#items", items)
+        page.click("button:has-text('Create template')")
+        page.wait_for_load_state("networkidle")
+    check(page.get_by_text("Created the template Onboarding.").is_visible() and page.get_by_text("3 items").is_visible(),
+          "an administrator creates checklist templates")
     page.goto(BOARD_URL.rstrip("/") + "/edit")
     page.fill("#new-label-name", "Urgent")
     page.click("button:has-text('Add label')")
@@ -280,6 +289,8 @@ with sync_playwright() as p:
     toast.wait_for()
     check(toast.inner_text() == f"Card ID {number} copied", "clicking the Card ID copies it and shows a toast")
     page.screenshot(path=f"{OUT_DIR}/card-id-toast.png")
+    toast.wait_for(state="detached", timeout=5000)
+    check(page.locator("[data-toasts] p").count() == 0, "the toast disappears after a few seconds")
     check(panel.locator(".h-nav button:has-text('Archive card')").is_visible(), "board administrators get Archive card in the drawer's header")
     check([t.strip() for t in panel.get_by_role("tab").all_inner_texts()] == ["Edit", "Comments", "Checklist", "Logs"]
           and panel.locator("#title").is_visible() and panel.locator("#new-checklist-item").is_hidden(),
@@ -303,6 +314,17 @@ with sync_playwright() as p:
     panel.get_by_role("button", name="Remove Check spelling").click()
     page.wait_for_function("() => document.querySelector('[data-card-panel-status]')?.textContent === 'Removed from the checklist.'")
     check(panel.locator("[data-panel-section='checklist'] li").count() == 0, "removing an item takes it off the list")
+    search = panel.locator("[data-template-search]")
+    search.fill("rel")
+    picker = panel.locator("#checklist-template")
+    check(search.is_visible() and picker.locator("option:not([hidden])").count() == 1
+          and picker.input_value() == picker.locator("option", has_text="Release").get_attribute("value"),
+          "searching templates narrows the dropdown and picks the match")
+    page.screenshot(path=f"{OUT_DIR}/checklist-template-picker.png")
+    panel.locator("[data-template-picker] button:has-text('Add')").click()
+    page.wait_for_function("() => document.querySelector('[data-card-panel-status]')?.textContent === 'Added Release (3 items) to the checklist.'")
+    check([t.strip() for t in panel.locator("[data-panel-section='checklist'] li span.grow").all_inner_texts()] == ["Tag the release", "Deploy", "Announce"]
+          and "0/3" in face.inner_text(), "adding a template copies its items and updates the board")
     check(page.evaluate("() => window.stillSamePage === true") and "card=" in page.url,
           "none of these reloaded the page")
     check(panel.get_by_role("tab", name="Checklist").get_attribute("aria-selected") == "true",

@@ -89,6 +89,16 @@ class Client extends Model
     }
 
     /**
+     * Checklist templates shared by all of this client's boards (ADR-19), by name.
+     *
+     * @return HasMany<ChecklistTemplate, $this>
+     */
+    public function checklistTemplates(): HasMany
+    {
+        return $this->hasMany(ChecklistTemplate::class)->orderBy('name');
+    }
+
+    /**
      * @return HasMany<Invitation, $this>
      */
     public function invitations(): HasMany

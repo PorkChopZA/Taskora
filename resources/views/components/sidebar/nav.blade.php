@@ -22,6 +22,10 @@
         if (Gate::allows('manage-members', $client)) {
             $mainItems[] = ['label' => 'Members', 'icon' => 'user-group', 'route' => 'client.members.index', 'active' => 'client.members.*'];
         }
+
+        if (Gate::allows('manage-checklist-templates', $client)) {
+            $mainItems[] = ['label' => 'Checklist templates', 'icon' => 'clipboard-document-check', 'route' => 'client.checklist-templates.index', 'active' => 'client.checklist-templates.*'];
+        }
     } else {
         $mainItems = [
             ['label' => 'Your clients', 'icon' => 'squares-2x2', 'route' => 'dashboard'],

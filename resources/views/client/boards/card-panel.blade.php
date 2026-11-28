@@ -1,7 +1,8 @@
 {{--
     The card drawer (plan Phases 4 to 10). Rendered inside the board page when a card's own URL is opened,
     and on its own by CardPanelController, which app.js loads into any client page without leaving it.
-    Needs: $board, $openCard, $timeline, $canEdit, $canManage, $today, $labels, $members, $swimlanes.
+    Needs: $board, $openCard, $timeline, $canEdit, $canManage, $today, $labels, $members, $swimlanes,
+    $checklistTemplates (with items_count).
 --}}
     <a href="{{ route('client.boards.show', ['board' => $board]) }}" class="fixed inset-0 z-40 bg-black/30" aria-hidden="true" tabindex="-1" data-card-panel-backdrop></a>
     <aside
@@ -288,6 +289,29 @@
                             </form>
                             @if ($errors->checklist->has('body'))
                                 <p class="text-xs text-danger">{{ $errors->checklist->first('body') }}</p>
+                            @endif
+
+                            {{-- Checklist templates (ADR-19): the search box filters the dropdown (resources/js/app.js). --}}
+                            @if ($checklistTemplates->isNotEmpty())
+                                <form method="POST" action="{{ route('client.boards.cards.checklist-template.store', ['board' => $board, 'card' => $openCard]) }}" class="flex flex-col gap-2 border-t border-line pt-3" data-panel-ajax data-template-picker>
+                                    @csrf
+                                    <p class="text-xs font-medium text-ink">Add from template</p>
+                                    <label for="template-search" class="sr-only">Search templates</label>
+                                    <input id="template-search" type="search" hidden autocomplete="off" placeholder="Search templates" data-template-search class="h-9 rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-primary/20">
+                                    <div class="flex gap-2">
+                                        <label for="checklist-template" class="sr-only">Template</label>
+                                        <select id="checklist-template" name="checklist_template_id" required class="h-9 min-w-0 grow rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                                            @foreach ($checklistTemplates as $template)
+                                                <option value="{{ $template->id }}" data-template-name="{{ mb_strtolower($template->name) }}">{{ $template->name }} ({{ $template->items_count }} {{ Str::plural('item', $template->items_count) }})</option>
+                                            @endforeach
+                                        </select>
+                                        <x-button type="submit" size="sm">Add</x-button>
+                                    </div>
+                                    <p class="text-xs" hidden data-template-none>No templates match.</p>
+                                    @if ($errors->checklist->has('checklist_template_id'))
+                                        <p class="text-xs text-danger">{{ $errors->checklist->first('checklist_template_id') }}</p>
+                                    @endif
+                                </form>
                             @endif
                         </div>
                     @elseif ($items->isEmpty())

@@ -6,6 +6,7 @@ use App\Models\Board;
 use App\Models\Card;
 use App\Models\CardComment;
 use App\Models\ChecklistItem;
+use App\Models\ChecklistTemplate;
 use App\Models\Client;
 use App\Models\Invitation;
 use App\Models\Label;
@@ -74,6 +75,12 @@ class SetCurrentClientTest extends TestCase
             'tick checklist item' => ['patch', 'client.boards.cards.checklist.update'],
             'delete checklist item' => ['delete', 'client.boards.cards.checklist.destroy'],
             'move checklist item' => ['patch', 'client.boards.cards.checklist.move'],
+            'apply checklist template' => ['post', 'client.boards.cards.checklist-template.store'],
+            'checklist templates' => ['get', 'client.checklist-templates.index'],
+            'create checklist template' => ['post', 'client.checklist-templates.store'],
+            'edit checklist template' => ['get', 'client.checklist-templates.edit'],
+            'update checklist template' => ['put', 'client.checklist-templates.update'],
+            'delete checklist template' => ['delete', 'client.checklist-templates.destroy'],
         ];
     }
 
@@ -113,6 +120,7 @@ class SetCurrentClientTest extends TestCase
             'comment' => $comment,
             'label' => in_array($route, ['client.boards.labels.update', 'client.boards.labels.destroy'], true) ? Label::factory()->for($board)->create() : null,
             'checklistItem' => str_contains($route, '.checklist.') && $route !== 'client.boards.cards.checklist.store' ? ChecklistItem::factory()->for($card)->create() : null,
+            'checklistTemplate' => in_array($route, ['client.checklist-templates.edit', 'client.checklist-templates.update', 'client.checklist-templates.destroy'], true) ? ChecklistTemplate::factory()->for($client)->create() : null,
         ]));
     }
 

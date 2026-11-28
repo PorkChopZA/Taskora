@@ -28,5 +28,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Client administration (ADR-6): the client's administrators, and platform administrators.
         Gate::define('manage-members', fn (User $user, Client $client): bool => $user->is_platform_admin || $user->roleIn($client) === Role::Admin);
+
+        // Checklist templates shared by the client's boards (ADR-19): the same people as manage-members.
+        Gate::define('manage-checklist-templates', fn (User $user, Client $client): bool => $user->is_platform_admin || $user->roleIn($client) === Role::Admin);
     }
 }
