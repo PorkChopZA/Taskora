@@ -1,5 +1,5 @@
 {{--
-    What a card shows on the board: labels, title, due date, description and checklist markers, and assignees.
+    What a card shows on the board: labels, a priority dot (not Medium, ADR-20) beside the title, due date, description and checklist markers, and assignees.
     Used inside the card's link on the board, and by the card drawer to send back an updated face after a
     change saved in the background. Needs: $card (with labels and assignees), $today. Checklist counts come
     from withCount on the board, or from the loaded checklist items in the drawer.
@@ -13,7 +13,10 @@
         @endforeach
     </span>
 @endif
-<span class="block break-words" data-card-title>{{ $card->title }}</span>
+<span class="flex items-start gap-1.5">
+    <x-priority-dot :priority="$card->priority" class="mt-1.5" />
+    <span class="min-w-0 break-words" data-card-title>{{ $card->title }}</span>
+</span>
 @if ($card->due_on || $card->description || $card->assignees->isNotEmpty() || $checklistTotal > 0)
     <span class="mt-2 flex items-center gap-2">
         @if ($card->due_on)

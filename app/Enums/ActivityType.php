@@ -25,6 +25,7 @@ enum ActivityType: string
     case ChecklistItemUnchecked = 'checklist_item_unchecked';
     case ChecklistItemDeleted = 'checklist_item_deleted';
     case ChecklistTemplateApplied = 'checklist_template_applied';
+    case PriorityChanged = 'priority_changed';
 
     /**
      * What happened, after the person's name: "moved this card from To do to Doing".
@@ -51,6 +52,7 @@ enum ActivityType: string
             self::ChecklistItemChecked => 'ticked "'.($data['body'] ?? '').'"',
             self::ChecklistItemUnchecked => 'unticked "'.($data['body'] ?? '').'"',
             self::ChecklistItemDeleted => 'removed "'.($data['body'] ?? '').'" from the checklist',
+            self::PriorityChanged => 'changed the priority from '.($data['from'] ?? '?').' to '.($data['to'] ?? '?'),
             self::ChecklistTemplateApplied => 'added the checklist template '.($data['name'] ?? '?').' ('.($data['count'] ?? 0).' '.(($data['count'] ?? 0) === 1 ? 'item' : 'items').')',
         };
     }

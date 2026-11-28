@@ -18,6 +18,7 @@ use App\Http\Controllers\Client\CardController;
 use App\Http\Controllers\Client\CardLabelController;
 use App\Http\Controllers\Client\CardMoveController;
 use App\Http\Controllers\Client\CardPanelController;
+use App\Http\Controllers\Client\CardPriorityController;
 use App\Http\Controllers\Client\ChecklistItemController;
 use App\Http\Controllers\Client\ChecklistItemMoveController;
 use App\Http\Controllers\Client\ChecklistTemplateController;
@@ -109,6 +110,7 @@ Route::middleware(['auth', SetCurrentClient::class])
         Route::get('/boards/{board}/cards/{card}', [CardController::class, 'show'])->name('boards.cards.show');
         Route::patch('/boards/{board}/cards/{card}', [CardController::class, 'update'])->name('boards.cards.update');
         Route::patch('/boards/{board}/cards/{card}/move', CardMoveController::class)->name('boards.cards.move');
+        Route::put('/boards/{board}/cards/{card}/priority', [CardPriorityController::class, 'update'])->name('boards.cards.priority.update');
         Route::post('/boards/{board}/cards/{card}/archive', [CardArchiveController::class, 'store'])->name('boards.cards.archive');
         Route::delete('/boards/{board}/cards/{card}/archive', [CardArchiveController::class, 'destroy'])->name('boards.cards.restore');
 

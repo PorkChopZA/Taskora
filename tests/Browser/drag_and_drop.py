@@ -140,12 +140,17 @@ with sync_playwright() as p:
     card_link.click()
     page.locator("[data-card-progress]").wait_for()
     page.screenshot(path=f"{OUT_DIR}/progress-line.png", clip={"x": 0, "y": 0, "width": 1440, "height": 220})
+    page.evaluate("() => { window.beforeNodeMove = true; }")
     page.locator("[data-card-progress] button[title='Move to Doing']").click()
-    page.wait_for_load_state("networkidle")
-    page.locator("[data-card-progress] [aria-current='step']").wait_for()
+    page.wait_for_function("() => document.querySelector('[data-card-panel-status]')?.textContent.startsWith('Moved ')")
     current = page.locator("[data-card-progress] [aria-current='step']").locator("xpath=ancestor::li[1]").inner_text().strip()
     check(current == "Doing" and moved in titles(page, "Doing") and urlsplit(page.url).path == board_path,
           "clicking a node on the progress line moves the card there and keeps the drawer open on the board")
+    check(page.evaluate("() => window.beforeNodeMove === true")
+          and column(page, "Doing").locator("[data-card-count]").inner_text().strip() == str(len(titles(page, "Doing")))
+          and page.locator("[data-card-panel] [data-panel-section='location']").inner_text().startswith("In Doing")
+          and page.locator("#move-swimlane").evaluate("el => el.selectedOptions[0].textContent.trim()") == "Doing",
+          "the move saves in the background and updates the board's counts, the drawer's heading and Move to")
     page.keyboard.press("Escape")
     page.wait_for_timeout(200)
 
@@ -292,12 +297,21 @@ with sync_playwright() as p:
     toast.wait_for(state="detached", timeout=5000)
     check(page.locator("[data-toasts] p").count() == 0, "the toast disappears after a few seconds")
     check(panel.locator(".h-nav button:has-text('Archive card')").is_visible(), "board administrators get Archive card in the drawer's header")
-    check([t.strip() for t in panel.get_by_role("tab").all_inner_texts()] == ["Edit", "Comments", "Checklist", "Logs"]
+    check(panel.get_by_role("tab").evaluate_all("tabs => tabs.map(tab => tab.firstChild.textContent.trim())") == ["Edit", "Comments", "Checklist", "Logs"]
           and panel.locator("#title").is_visible() and panel.locator("#new-checklist-item").is_hidden(),
           "the card drawer has Edit, Comments, Checklist and Logs tabs, starting on Edit")
     panel.get_by_role("tab", name="Checklist").click()
     check(panel.locator("#new-checklist-item").is_visible() and panel.locator("#title").is_hidden(),
           "the Checklist tab shows the checklist")
+    check(panel.locator("#card-priority").input_value() == "medium" and face.get_by_text("Priority:").count() == 0,
+          "a card starts at Medium priority, which the board doesn't mark")
+    with page.expect_response(lambda r: r.url.endswith("/priority")) as saved:
+        panel.locator("#card-priority").select_option("critical")
+    page.wait_for_function("() => document.querySelector('[data-card-panel-status]')?.textContent === 'Priority set to Critical.'")
+    check(saved.value.status == 200 and face.locator("[data-priority='critical'][title='Critical priority']").count() == 1
+          and "Critical" in panel.locator("[data-panel-section='priority']").inner_text(),
+          "changing the priority saves it straight away and the board shows a Critical chip")
+    page.screenshot(path=f"{OUT_DIR}/priority.png")
     panel.locator("#new-checklist-item").fill("Check spelling")
     with page.expect_response(lambda r: r.url.endswith("/checklist") and r.request.method == "POST"):
         page.keyboard.press("Enter")
@@ -311,6 +325,10 @@ with sync_playwright() as p:
     page.wait_for_function("() => document.querySelector('[data-card-panel-status]')?.textContent === 'Ticked.'")
     check(panel.get_by_role("checkbox", name="Untick Check spelling").get_attribute("aria-checked") == "true"
           and "1/1" in face.inner_text(), "ticking an item saves it and updates the board")
+    check(panel.locator("[data-tab-count='checklist'] [aria-hidden]").inner_text() == "1/1"
+          and int(panel.locator("[data-tab-count='logs'] [aria-hidden]").inner_text()) >= 3,
+          "the Checklist and Logs tabs show their fresh counts")
+    page.screenshot(path=f"{OUT_DIR}/tab-counts.png", clip={"x": 540, "y": 160, "width": 640, "height": 80})
     panel.get_by_role("button", name="Remove Check spelling").click()
     page.wait_for_function("() => document.querySelector('[data-card-panel-status]')?.textContent === 'Removed from the checklist.'")
     check(panel.locator("[data-panel-section='checklist'] li").count() == 0, "removing an item takes it off the list")
@@ -341,6 +359,17 @@ with sync_playwright() as p:
     check(comments_tab.get_attribute("aria-selected") == "true" and page.locator("#comments p").filter(has_text="Looks good").first.is_visible(),
           "after commenting, the drawer opens again on the Comments tab")
     page.screenshot(path=f"{OUT_DIR}/background-saves.png")
+
+    # The Edit tab marks a card with a due date (set in the calendar check above).
+    page.goto(BOARD_URL)
+    page.locator("[data-board] a[data-card-id]").filter(has=page.locator("[data-card-title]", has_text=calendar_title)).first.click()
+    edit_tab = page.locator("[data-card-panel-root] #card-tabs-tab-0")
+    edit_tab.wait_for()
+    check(edit_tab.locator("[data-tab-icon='due-date']").is_visible(), "the Edit tab shows a calendar icon for a card with a due date")
+    page.screenshot(path=f"{OUT_DIR}/edit-tab-icons.png", clip={"x": 540, "y": 160, "width": 640, "height": 80})
+
+    page.goto(BOARD_URL)
+    page.locator("[data-board] li[data-card]:has([data-priority='critical'])").first.screenshot(path=f"{OUT_DIR}/priority-dot.png")
 
     check(errors == [], "no JavaScript errors" + (": " + "; ".join(errors) if errors else ""))
     browser.close()

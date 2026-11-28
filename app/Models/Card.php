@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\SanitizedHtml;
 use App\Enums\ActivityType;
+use App\Enums\CardPriority;
 use App\Models\Concerns\BelongsToClient;
 use App\Models\Concerns\HasPosition;
 use Carbon\CarbonInterface;
@@ -34,6 +35,15 @@ class Card extends Model
     public const NUMBER_MIN = 10000000;
 
     public const NUMBER_MAX = 99999999;
+
+    /**
+     * New cards start at Medium priority (ADR-20).
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'priority' => 'medium',
+    ];
 
     private const UUID_PATTERN = '/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i';
 
@@ -97,6 +107,7 @@ class Card extends Model
     {
         return [
             'number' => 'integer',
+            'priority' => CardPriority::class,
             'position' => 'integer',
             'due_on' => 'date',
             'description' => SanitizedHtml::class,

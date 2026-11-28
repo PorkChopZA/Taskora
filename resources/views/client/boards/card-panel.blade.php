@@ -12,12 +12,13 @@
         data-card-panel
         data-card-panel-id="{{ $openCard->number }}"
         data-card-uuid="{{ $openCard->id }}"
+        data-card-swimlane="{{ $openCard->swimlane_id }}"
         class="fixed inset-y-0 right-0 z-50 flex w-full max-w-4xl flex-col overflow-y-auto border-l border-line bg-white"
     >
         <div class="flex h-nav shrink-0 items-center gap-3 border-b border-line px-6">
             <div class="min-w-0 grow">
                 <p id="card-panel-title" class="truncate text-sm font-semibold text-ink">{{ $openCard->title }}</p>
-                <p class="truncate text-xs">In {{ $openCard->swimlane->name }}@if ($openCard->creator) · added by {{ $openCard->creator->name }}@endif</p>
+                <p class="truncate text-xs" data-panel-section="location">In {{ $openCard->swimlane->name }}@if ($openCard->creator) · added by {{ $openCard->creator->name }}@endif</p>
             </div>
             {{-- The Card ID (ADR-18). Clicking it copies the number and shows a toast (resources/js/app.js). --}}
             <button
@@ -48,7 +49,7 @@
         @php($canMoveHere = $canEdit && ! $openCard->isArchived())
         @if ($swimlanes->count() > 1)
             @php($progress = $laneIndex === false ? 0 : $laneIndex / ($swimlanes->count() - 1))
-            <nav aria-label="Progress through the board's swimlanes" class="shrink-0 border-b border-line px-6 pt-4 pb-3" data-card-progress>
+            <nav aria-label="Progress through the board's swimlanes" class="shrink-0 border-b border-line px-6 pt-4 pb-3" data-card-progress data-panel-section="progress">
                 <div class="relative">
                     <div class="absolute inset-x-2 top-2 h-1 -translate-y-1/2 rounded-full bg-line" aria-hidden="true"></div>
                     <div class="absolute left-2 top-2 h-1 -translate-y-1/2 rounded-full bg-primary transition-all" style="width: calc((100% - 1rem) * {{ $progress }})" aria-hidden="true"></div>
@@ -72,7 +73,7 @@
                                 @if ($isCurrent || ! $canMoveHere)
                                     <span @class($nodeClasses) @if ($isCurrent) aria-current="step" @endif></span>
                                 @else
-                                    <form method="POST" action="{{ route('client.boards.cards.move', ['board' => $board, 'card' => $openCard]) }}" class="flex">
+                                    <form method="POST" action="{{ route('client.boards.cards.move', ['board' => $board, 'card' => $openCard]) }}" class="flex" data-panel-ajax>
                                         @csrf
                                         @method('PATCH')
                                         <input type="hidden" name="swimlane_id" value="{{ $lane->id }}">
@@ -122,7 +123,19 @@
                 @php($comments = $timeline->filter(fn ($entry) => $entry instanceof App\Models\CardComment)->values())
                 @php($logs = $timeline->reject(fn ($entry) => $entry instanceof App\Models\CardComment)->values())
                 {{-- Tabs (resources/js/app.js switches them). A link to #comments, #checklist or #logs opens that tab. --}}
-                <x-tabs id="card-tabs" label="Card sections" :tabs="[$editable ? 'Edit' : 'Details', 'Comments', 'Checklist', 'Logs']" />
+                {{-- Each tab shows its count; app.js copies the fresh counts in after a background save. --}}
+                @php($tabCount = fn (string $key, string $shown, string $spoken, bool $visible): Illuminate\Support\HtmlString => new Illuminate\Support\HtmlString(
+                    '<span data-tab-count="'.$key.'" class="ms-1 rounded-full bg-ink/5 px-1.5 py-0.5 text-xxs tabular-nums"'.($visible ? '' : ' hidden').'>'
+                    .'<span aria-hidden="true">'.e($shown).'</span><span class="sr-only">, '.e($spoken).'</span></span>'
+                ))
+                {{-- The Edit tab marks a card that has a description and one that has a due date (red when overdue). --}}
+                @php($editLabel = new Illuminate\Support\HtmlString(view('client.boards.edit-tab-label', ['card' => $openCard, 'editable' => $editable, 'today' => $today])->render()))
+                <x-tabs id="card-tabs" label="Card sections" :tabs="[
+                    $editLabel,
+                    new Illuminate\Support\HtmlString('Comments'.$tabCount('comments', (string) $comments->count(), $comments->count().' '.Str::plural('comment', $comments->count()), $comments->isNotEmpty())),
+                    new Illuminate\Support\HtmlString('Checklist'.$tabCount('checklist', $done.'/'.$items->count(), $done.' of '.$items->count().' done', $items->isNotEmpty())),
+                    new Illuminate\Support\HtmlString('Logs'.$tabCount('logs', (string) $logs->count(), $logs->count().' '.Str::plural('entry', $logs->count()), $logs->isNotEmpty())),
+                ]" />
 
                 <x-tab-panel id="card-tabs" :index="0" class="outline-none">
                     @if ($editable)
@@ -148,6 +161,10 @@
                                             No description.
                                         @endif
                                     </dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-medium text-ink">Priority</dt>
+                                <dd class="mt-1"><x-priority-chip :priority="$openCard->priority" always /></dd>
                             </div>
                             <div>
                                 <dt class="text-xs font-medium text-ink">Labels</dt>
@@ -354,6 +371,26 @@
 
                 @if ($canEdit && ! $openCard->isArchived())
                     <div class="flex flex-col gap-4">
+                {{-- Priority (ADR-20): saved as soon as it changes; the button is only needed without JavaScript. --}}
+                <div class="flex flex-col gap-3 rounded-lg border border-line p-3" data-panel-section="priority">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="card-priority" class="text-xs font-medium text-ink">Priority</label>
+                        <x-priority-chip :priority="$openCard->priority" always />
+                    </div>
+                    <form method="POST" action="{{ route('client.boards.cards.priority.update', ['board' => $board, 'card' => $openCard]) }}" class="flex flex-col gap-2" data-panel-ajax data-auto-submit>
+                        @csrf
+                        @method('PUT')
+                        <select id="card-priority" name="priority" class="h-9 w-full rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                            @foreach (App\Enums\CardPriority::cases() as $priority)
+                                <option value="{{ $priority->value }}" @selected($openCard->priority === $priority)>{{ $priority->label() }}</option>
+                            @endforeach
+                        </select>
+                        <noscript>
+                            <x-button type="submit" size="sm" class="w-full">Save priority</x-button>
+                        </noscript>
+                    </form>
+                </div>
+
                 <div class="flex flex-col gap-3 rounded-lg border border-line p-3">
                     <p class="text-xs font-medium text-ink">Assigned to</p>
                     @if ($openCard->assignees->isEmpty())
@@ -431,7 +468,7 @@
                     @enderror
                 </div>
 
-                <form method="POST" action="{{ route('client.boards.cards.move', ['board' => $board, 'card' => $openCard]) }}" class="flex flex-col gap-3 rounded-lg border border-line p-3">
+                <form method="POST" action="{{ route('client.boards.cards.move', ['board' => $board, 'card' => $openCard]) }}" class="flex flex-col gap-3 rounded-lg border border-line p-3" data-panel-ajax data-panel-section="move">
                     @csrf
                     @method('PATCH')
                     <p class="text-xs font-medium text-ink">Move to</p>

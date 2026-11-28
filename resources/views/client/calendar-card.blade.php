@@ -9,5 +9,5 @@
         'bg-primary/10 text-primary' => ! $card->isOverdue($today),
     ])
 >
-    {{ $card->title }}@if ($card->isOverdue($today))<span class="sr-only"> (overdue)</span>@endif
+    <x-priority-dot :priority="$card->priority" class="me-0.5 align-middle" />{{ $card->title }}@if ($card->isOverdue($today))<span class="sr-only"> (overdue)</span>@endif
 </a>

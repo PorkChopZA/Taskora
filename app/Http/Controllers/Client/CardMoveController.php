@@ -45,7 +45,12 @@ class CardMoveController extends Controller
         });
 
         if ($request->expectsJson()) {
-            return response()->json(['id' => $card->getKey(), 'swimlane_id' => $card->swimlane_id, 'position' => $card->position]);
+            return response()->json([
+                'id' => $card->getKey(),
+                'swimlane_id' => $card->swimlane_id,
+                'position' => $card->position,
+                'status' => "Moved {$card->title} to {$swimlane->name}.",
+            ]);
         }
 
         return $this->backToCard($request, $board, $card)

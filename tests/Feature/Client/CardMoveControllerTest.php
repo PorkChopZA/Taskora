@@ -116,7 +116,7 @@ class CardMoveControllerTest extends TestCase
                 'previous_card_id' => $this->cards['X']->id,
             ])
             ->assertOk()
-            ->assertExactJson(['id' => $this->cards['A']->id, 'swimlane_id' => $this->done->id, 'position' => 2048]);
+            ->assertExactJson(['id' => $this->cards['A']->id, 'swimlane_id' => $this->done->id, 'position' => 2048, 'status' => 'Moved A to Done.']);
     }
 
     public function test_a_card_cannot_move_to_a_swimlane_on_another_board(): void

@@ -11,6 +11,7 @@ use App\Models\Label;
 use App\Models\Membership;
 use App\Models\Swimlane;
 use App\Models\User;
+use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -104,6 +105,31 @@ class CardPanelBackgroundSaveTest extends TestCase
             ->assertSessionHas('status', 'Added to the checklist.');
     }
 
+    public function test_the_edit_tab_shows_icons_for_a_description_and_a_due_date(): void
+    {
+        $editTab = function (): Element {
+            $response = $this->actingAs($this->member)->get(route('client.cards.panel', [$this->client, $this->card]))->assertOk();
+
+            return HTMLDocument::createFromString('<!doctype html><body>'.$response->getContent(), LIBXML_NOERROR)->querySelector('#card-tabs-tab-0');
+        };
+
+        $this->card->forceFill(['description' => null, 'due_on' => null])->save();
+        $plain = $editTab();
+        $this->assertSame('Edit', trim($plain->textContent));
+        $this->assertNull($plain->querySelector('[data-tab-icon]'));
+
+        $this->travelTo('2026-11-27 10:00:00');
+        $this->card->forceFill(['description' => '<p>Two pages.</p>', 'due_on' => '2026-11-20'])->save();
+
+        $marked = $editTab();
+        $this->assertNotNull($marked->querySelector('[data-tab-icon="description"]'));
+        $this->assertStringContainsString('text-danger', $marked->querySelector('[data-tab-icon="due-date"]')->getAttribute('class'));
+        $this->assertSame('Edit , has a description , due 20 Nov 2026 (overdue)', preg_replace('/\s+/', ' ', trim($marked->textContent)));
+
+        $this->card->forceFill(['due_on' => '2026-12-01'])->save();
+        $this->assertStringNotContainsString('text-danger', $editTab()->querySelector('[data-tab-icon="due-date"]')->getAttribute('class'));
+    }
+
     public function test_the_drawer_marks_the_parts_to_refresh_and_carries_the_updated_card_face(): void
     {
         $label = Label::factory()->for($this->board)->create(['name' => 'Urgent']);
@@ -131,6 +157,10 @@ class CardPanelBackgroundSaveTest extends TestCase
         foreach ($checklistForms as $form) {
             $this->assertTrue($form->hasAttribute('data-panel-ajax'));
         }
+
+        $checklistCount = $page->querySelector('[role="tab"] [data-tab-count="checklist"]');
+        $this->assertFalse($checklistCount->hasAttribute('hidden'));
+        $this->assertSame('1/2, 1 of 2 done', trim($checklistCount->textContent));
 
         $face = $page->querySelector('template[data-card-face-template]')->innerHTML;
         $this->assertStringContainsString('Write brief', $face);

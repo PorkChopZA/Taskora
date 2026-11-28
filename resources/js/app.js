@@ -363,6 +363,15 @@ async function refreshPanel(panel) {
     const focusedId = panel.contains(document.activeElement) ? document.activeElement.id : null;
     const returnTo = panel.querySelector('input[name="return_to"]')?.value;
 
+    fresh.querySelectorAll('[data-tab-count]').forEach((count) => {
+        const current = panel.querySelector(`[data-tab-count="${count.dataset.tabCount}"]`);
+
+        if (current) {
+            current.innerHTML = count.innerHTML;
+            current.hidden = count.hidden;
+        }
+    });
+
     fresh.querySelectorAll('[data-panel-section]').forEach((section) => {
         const current = panel.querySelector(`[data-panel-section="${section.dataset.panelSection}"]`);
 
@@ -380,6 +389,29 @@ async function refreshPanel(panel) {
     });
 
     revealTemplateSearch(panel);
+
+    // A move from the drawer (progress line or Move to): put the card at the bottom of its new swimlane on
+    // the board, and update the swimlanes' card counts.
+    const swimlaneId = fresh.querySelector('[data-card-panel]')?.dataset.cardSwimlane;
+    const boardItem = document.querySelector(`[data-board] [data-card="${CSS.escape(panel.dataset.cardUuid)}"]`);
+    const targetList = swimlaneId ? document.querySelector(`[data-board] [data-cards="${CSS.escape(swimlaneId)}"]`) : null;
+
+    if (boardItem && targetList && boardItem.parentElement !== targetList) {
+        targetList.appendChild(boardItem);
+        document.querySelectorAll('[data-board] [data-swimlane]').forEach((lane) => {
+            const badge = lane.querySelector('[data-card-count]');
+
+            if (badge) {
+                const count = lane.querySelectorAll('[data-card]').length;
+                badge.textContent = String(count);
+                badge.title = `${count} cards`;
+            }
+        });
+    }
+
+    if (swimlaneId) {
+        panel.dataset.cardSwimlane = swimlaneId;
+    }
 
     const face = fresh.querySelector('template[data-card-face-template]');
     const boardLink = document.querySelector(`[data-board] [data-card="${CSS.escape(panel.dataset.cardUuid)}"] a[data-card-id]`);

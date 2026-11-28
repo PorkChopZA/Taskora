@@ -57,6 +57,7 @@ class SetCurrentClientTest extends TestCase
             'show card' => ['get', 'client.boards.cards.show'],
             'update card' => ['patch', 'client.boards.cards.update'],
             'move card' => ['patch', 'client.boards.cards.move'],
+            'set card priority' => ['put', 'client.boards.cards.priority.update'],
             'archive card' => ['post', 'client.boards.cards.archive'],
             'restore card' => ['delete', 'client.boards.cards.restore'],
             'assign' => ['post', 'client.boards.cards.assignees.store'],

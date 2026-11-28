@@ -91,8 +91,11 @@ class CardCommentControllerTest extends TestCase
         $response = $this->actingAs($this->colleague)->get(route('client.boards.cards.show', [$this->client, $this->board, $this->card]));
         $page = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
 
-        $tabs = array_map(fn ($tab): string => trim($tab->textContent), iterator_to_array($page->querySelectorAll('[data-card-panel] [role="tab"]')));
-        $this->assertSame(['Edit', 'Comments', 'Checklist', 'Logs'], $tabs);
+        $tabs = array_map(fn ($tab): string => preg_replace('/\s+/', ' ', trim($tab->textContent)), iterator_to_array($page->querySelectorAll('[data-card-panel] [role="tab"]')));
+        $this->assertStringStartsWith('Edit', $tabs[0]);
+        $this->assertSame(['Comments2, 2 comments', 'Checklist0/0, 0 of 0 done', 'Logs2, 2 entries'], array_slice($tabs, 1));
+        $this->assertTrue($page->querySelector('[data-tab-count="checklist"]')->hasAttribute('hidden'));
+        $this->assertFalse($page->querySelector('[data-tab-count="comments"]')->hasAttribute('hidden'));
 
         $comments = $page->querySelector('#comments')->textContent;
         $this->assertLessThan(strpos($comments, 'Older comment'), strpos($comments, 'Newer comment'));
