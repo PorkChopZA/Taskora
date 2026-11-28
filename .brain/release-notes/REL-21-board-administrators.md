@@ -28,3 +28,5 @@ Committed on branch feature/board-administrators, not merged. `php artisan test`
 **Board administrators**
 
 Your organisation's administrators now create boards and choose who runs each one. Board administrators look after a board's columns, labels and settings, and archive cards. Everyone else carries on adding, editing and moving cards, assigning people, commenting and ticking off checklists.
+
+Update 2026-11-28 20:12 Africa/Johannesburg: merged into `main` by fast-forward to ac8d26f and pushed to GitHub, at Charl's request. No pull request or review. On that commit `php artisan test` had 513 passed and 4 failed (`tests/Feature/SanitizedHtmlTest.php` three, `tests/Feature/ConvertCardDescriptionsMigrationTest.php` one); those 4 came in with the earlier styling commit c4f0ad7 and were not fixed before the merge.

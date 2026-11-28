@@ -29,3 +29,5 @@ Committed on branch feature/board-administrators, not merged. `php artisan test`
 See everything assigned to you on a new Calendar, by due date, and filter it by board.
 
 Every card now has a short Card ID. Click it to copy it, and share it with your team. Ticking labels and checklist items now saves instantly, and cards have tabs for editing, comments, the checklist and the card's history.
+
+Update 2026-11-28 20:12 Africa/Johannesburg: merged into `main` by fast-forward to ac8d26f and pushed to GitHub, at Charl's request. No pull request or review. On that commit `php artisan test` had 513 passed and 4 failed (`tests/Feature/SanitizedHtmlTest.php` three, `tests/Feature/ConvertCardDescriptionsMigrationTest.php` one); those 4 came in with the earlier styling commit c4f0ad7 and were not fixed before the merge.

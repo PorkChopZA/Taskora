@@ -25,3 +25,5 @@ Committed on branch feature/board-administrators. `php artisan test`: 513 passed
 **Checklist templates**
 
 Administrators can now save checklists your team uses again and again, such as onboarding or release steps. On any card, open the Checklist tab, search for a template and add all its steps in one click.
+
+Update 2026-11-28 20:12 Africa/Johannesburg: merged into `main` by fast-forward to ac8d26f and pushed to GitHub, at Charl's request. No pull request or review. On that commit `php artisan test` had 513 passed and 4 failed (`tests/Feature/SanitizedHtmlTest.php` three, `tests/Feature/ConvertCardDescriptionsMigrationTest.php` one); those 4 came in with the earlier styling commit c4f0ad7 and were not fixed before the merge.

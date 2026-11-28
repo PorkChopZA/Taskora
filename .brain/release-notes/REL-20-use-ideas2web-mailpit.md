@@ -21,3 +21,5 @@ Committed on branch CB/Styling-uptdates, not merged. No PHP code changed, so no 
 
 ## Customer release note (draft)
 None needed: this change affects only the development environment.
+
+Update 2026-11-28 20:12 Africa/Johannesburg: merged into `main` by fast-forward to ac8d26f and pushed to GitHub, at Charl's request. No pull request or review. On that commit `php artisan test` had 513 passed and 4 failed (`tests/Feature/SanitizedHtmlTest.php` three, `tests/Feature/ConvertCardDescriptionsMigrationTest.php` one); those 4 came in with the earlier styling commit c4f0ad7 and were not fixed before the merge.

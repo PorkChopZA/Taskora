@@ -28,3 +28,5 @@ Committed on branch feature/board-administrators, not merged. `php artisan test`
 You can now collapse a column by double-clicking its title, so the board shows only what you're working on. Taskora remembers which columns you collapsed on each board.
 
 Archived cards have moved off the board into their own panel. Open it with the Archived cards button and search by title to find the card you need.
+
+Update 2026-11-28 20:12 Africa/Johannesburg: merged into `main` by fast-forward to ac8d26f and pushed to GitHub, at Charl's request. No pull request or review. On that commit `php artisan test` had 513 passed and 4 failed (`tests/Feature/SanitizedHtmlTest.php` three, `tests/Feature/ConvertCardDescriptionsMigrationTest.php` one); those 4 came in with the earlier styling commit c4f0ad7 and were not fixed before the merge.
