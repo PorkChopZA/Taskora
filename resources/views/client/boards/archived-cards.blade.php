@@ -45,7 +45,7 @@
                 <ul class="divide-y divide-line" data-archived-cards-list>
                     @foreach ($archivedCards as $card)
                         <li class="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0" data-archived-card-title="{{ mb_strtolower($card->title) }}">
-                            <a href="{{ route('client.boards.cards.show', ['board' => $board, 'card' => $card]) }}" data-card-id="{{ $card->id }}" class="min-w-0 truncate text-sm text-ink hover:underline">{{ $card->title }}</a>
+                            <a href="{{ route('client.boards.cards.show', ['board' => $board, 'card' => $card]) }}" data-card-id="{{ $card->number }}" class="min-w-0 truncate text-sm text-ink hover:underline">{{ $card->title }}</a>
                             <span class="shrink-0 text-xxs">
                                 {{ $card->swimlane->name }} · <x-time :at="$card->archived_at" format="j M Y" />
                             </span>

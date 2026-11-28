@@ -8,6 +8,7 @@ use App\Models\Board;
 use App\Models\Card;
 use App\Models\ChecklistItem;
 use App\Models\Client;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\Gate;
  */
 class ChecklistItemController extends Controller
 {
-    public function store(Request $request, Client $client, Board $board, Card $card): RedirectResponse
+    public function store(Request $request, Client $client, Board $board, Card $card): JsonResponse|RedirectResponse
     {
         Gate::authorize('updateContents', $board);
         abort_if($card->isArchived(), 404);
@@ -37,7 +38,7 @@ class ChecklistItemController extends Controller
         return $this->back($request, $board, $card, 'Added to the checklist.');
     }
 
-    public function update(Request $request, Client $client, Board $board, Card $card, ChecklistItem $checklistItem): RedirectResponse
+    public function update(Request $request, Client $client, Board $board, Card $card, ChecklistItem $checklistItem): JsonResponse|RedirectResponse
     {
         Gate::authorize('updateContents', $board);
         abort_if($card->isArchived(), 404);
@@ -58,7 +59,7 @@ class ChecklistItemController extends Controller
         return $this->back($request, $board, $card, $completed ? 'Ticked.' : 'Unticked.');
     }
 
-    public function destroy(Request $request, Client $client, Board $board, Card $card, ChecklistItem $checklistItem): RedirectResponse
+    public function destroy(Request $request, Client $client, Board $board, Card $card, ChecklistItem $checklistItem): JsonResponse|RedirectResponse
     {
         Gate::authorize('updateContents', $board);
         abort_if($card->isArchived(), 404);
@@ -71,8 +72,8 @@ class ChecklistItemController extends Controller
         return $this->back($request, $board, $card, 'Removed from the checklist.');
     }
 
-    private function back(Request $request, Board $board, Card $card, string $status): RedirectResponse
+    private function back(Request $request, Board $board, Card $card, string $status): JsonResponse|RedirectResponse
     {
-        return $this->backToCard($request, $board, $card, '#checklist')->with('status', $status);
+        return $this->savedOnCard($request, $board, $card, $status, '#checklist');
     }
 }

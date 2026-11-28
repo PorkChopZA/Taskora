@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\Client;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -19,6 +20,21 @@ abstract class Controller
         $returnTo = $this->safeReturnTo($request);
 
         return redirect()->to(($returnTo ?? route('client.boards.cards.show', ['board' => $board, 'card' => $card])).$fragment);
+    }
+
+    /**
+     * The answer to a change saved from the card drawer: JSON with the status message when app.js saved it in
+     * the background, otherwise a redirect back to the card with the message flashed.
+     */
+    protected function savedOnCard(Request $request, Board $board, Card $card, ?string $status, string $fragment = ''): JsonResponse|RedirectResponse
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['status' => $status]);
+        }
+
+        $redirect = $this->backToCard($request, $board, $card, $fragment);
+
+        return $status === null ? $redirect : $redirect->with('status', $status);
     }
 
     /**

@@ -95,7 +95,7 @@ class ChecklistItemControllerTest extends TestCase
         $this->actingAs($this->member)->get(route('client.boards.show', [$this->client, $this->board]))
             ->assertSee('title="Checklist: 1 of 2 done"', false);
         $this->actingAs($this->member)->get(route('client.boards.cards.show', [$this->client, $this->board, $this->card]))
-            ->assertSee('1/2 done')
+            ->assertSee('1 of 2 done')
             ->assertSee('aria-valuenow="1"', false);
     }
 

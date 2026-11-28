@@ -59,6 +59,78 @@ document.addEventListener('keydown', (event) => {
     next.focus();
 });
 
+// Tabs whose panel holds the element an address points to (#comments, #checklist, #logs in the card drawer)
+// open that tab, so a redirect back to the card shows what was just changed.
+function showTabFor(target) {
+    const panel = target?.closest('[role="tabpanel"]');
+
+    if (panel?.hidden) {
+        const tab = document.getElementById(panel.getAttribute('aria-labelledby'));
+
+        if (tab) {
+            selectTab(tab);
+        }
+    }
+}
+
+if (window.location.hash.length > 1) {
+    showTabFor(document.getElementById(decodeURIComponent(window.location.hash.slice(1))));
+}
+
+// Toasts: a short message at the bottom of the screen that fades after a few seconds. Screen readers hear it
+// through the live region.
+function showToast(message) {
+    let region = document.querySelector('[data-toasts]');
+
+    if (!region) {
+        region = document.createElement('div');
+        region.dataset.toasts = '';
+        region.setAttribute('role', 'status');
+        region.className = 'pointer-events-none fixed inset-x-0 bottom-6 z-[60] flex flex-col items-center gap-2 px-4';
+        document.body.appendChild(region);
+    }
+
+    const toast = document.createElement('p');
+    toast.className = 'rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white shadow-lg transition-opacity duration-300';
+    toast.textContent = message;
+    region.appendChild(toast);
+
+    window.setTimeout(() => {
+        toast.classList.add('opacity-0');
+        window.setTimeout(() => toast.remove(), 300);
+    }, 2500);
+}
+
+// Card ID in the card drawer (ADR-18): a click copies the number to the clipboard.
+async function copyText(text) {
+    try {
+        await navigator.clipboard.writeText(text);
+
+        return true;
+    } catch {
+        const field = document.createElement('textarea');
+        field.value = text;
+        field.setAttribute('readonly', '');
+        field.className = 'fixed -left-full';
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand('copy');
+        field.remove();
+
+        return copied;
+    }
+}
+
+document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-copy-card-number]');
+
+    if (button) {
+        const number = button.dataset.copyCardNumber;
+
+        showToast((await copyText(number)) ? `Card ID ${number} copied` : `Couldn't copy. The Card ID is ${number}.`);
+    }
+});
+
 // Card panel on the board page: Escape closes it, like the close button (plan Phase 4).
 document.addEventListener('keydown', (event) => {
     const close = document.querySelector('[data-card-panel] [data-card-panel-close]');
@@ -200,6 +272,142 @@ if (archivedDrawer) {
     ['input', 'search'].forEach((type) => archivedSearch?.addEventListener(type, filterArchivedCards));
 }
 
+// Forms marked data-auto-submit (the calendar's board picker, the card drawer's labels) submit as soon as a
+// choice changes, so their submit button is only needed without JavaScript.
+document.querySelectorAll('form[data-auto-submit] [data-auto-submit-button]').forEach((button) => {
+    button.hidden = true;
+});
+
+document.addEventListener('change', (event) => {
+    event.target.closest?.('form[data-auto-submit]')?.requestSubmit();
+});
+
+// Changes in the card drawer saved in the background (labels and checklist): forms marked data-panel-ajax are
+// sent with fetch and answered with JSON. Then the drawer's labels, checklist and activity are fetched again
+// and swapped in, and so is the card on the board. The rest of the drawer is left alone, so a half-written
+// description or comment survives. Without JavaScript these forms post and redirect as before.
+const savingForms = new WeakMap();
+
+function panelMessage(panel, selector, text) {
+    const element = panel.querySelector(selector);
+
+    if (element) {
+        element.textContent = text ?? '';
+        element.hidden = !text && selector === '[data-card-panel-error]';
+    }
+}
+
+async function failureMessage(response) {
+    if (response?.status === 419) {
+        return 'Your session has expired. Reload the page and try again.';
+    }
+
+    if (response?.status === 422) {
+        const errors = (await response.json().catch(() => ({}))).errors ?? {};
+
+        return Object.values(errors).flat()[0] ?? 'That change could not be saved.';
+    }
+
+    return response ? 'That change could not be saved. Reload the page and try again.' : 'Could not reach Taskora. Check your connection and try again.';
+}
+
+async function refreshPanel(panel) {
+    const cardId = panel.dataset.cardPanelId;
+    const base = document.querySelector('[data-card-panel-root]')?.dataset.cardPanelBase;
+    const response = base ? await fetch(`${base}/${encodeURIComponent(cardId)}/panel`, {
+        credentials: 'same-origin',
+        headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+    }).catch(() => null) : null;
+
+    if (!response?.ok) {
+        return;
+    }
+
+    const fresh = document.createRange().createContextualFragment(await response.text());
+    const focusedId = panel.contains(document.activeElement) ? document.activeElement.id : null;
+    const returnTo = panel.querySelector('input[name="return_to"]')?.value;
+
+    fresh.querySelectorAll('[data-panel-section]').forEach((section) => {
+        const current = panel.querySelector(`[data-panel-section="${section.dataset.panelSection}"]`);
+
+        if (returnTo) {
+            section.querySelectorAll('form').forEach((form) => {
+                const field = document.createElement('input');
+                field.type = 'hidden';
+                field.name = 'return_to';
+                field.value = returnTo;
+                form.appendChild(field);
+            });
+        }
+
+        current?.replaceWith(section);
+    });
+
+    const face = fresh.querySelector('template[data-card-face-template]');
+    const boardLink = document.querySelector(`[data-board] [data-card="${CSS.escape(panel.dataset.cardUuid)}"] a[data-card-id]`);
+
+    if (face && boardLink) {
+        boardLink.innerHTML = face.innerHTML;
+    }
+
+    // Keep the keyboard where it was; when that control is gone (an item was removed), go to "Add an item".
+    if (focusedId) {
+        (document.getElementById(focusedId) ?? panel.querySelector('#new-checklist-item'))?.focus();
+    }
+}
+
+async function savePanelForm(form) {
+    if (savingForms.has(form)) {
+        // Labels can change again while a save is under way: send the latest ticks once that save is done.
+        savingForms.set(form, 'again');
+
+        return;
+    }
+
+    const panel = form.closest('[data-card-panel]');
+    let response;
+
+    form.setAttribute('aria-busy', 'true');
+
+    do {
+        savingForms.set(form, 'saving');
+        response = await fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        }).catch(() => null);
+    } while (response?.ok && savingForms.get(form) === 'again');
+
+    savingForms.delete(form);
+    form.removeAttribute('aria-busy');
+
+    if (response?.ok) {
+        const { status } = await response.json().catch(() => ({}));
+
+        panelMessage(panel, '[data-card-panel-error]', null);
+        await refreshPanel(panel);
+        panelMessage(panel, '[data-card-panel-status]', status);
+    } else {
+        panelMessage(panel, '[data-card-panel-error]', await failureMessage(response));
+
+        // Show what was really saved (for example, untick a label that didn't save), but keep a new checklist
+        // item's text so it can be fixed and sent again.
+        if (!form.querySelector('#new-checklist-item')) {
+            await refreshPanel(panel);
+        }
+    }
+}
+
+document.addEventListener('submit', (event) => {
+    const form = event.target.closest('[data-card-panel] form[data-panel-ajax]');
+
+    if (form) {
+        event.preventDefault();
+        savePanelForm(form);
+    }
+});
+
 // Drag and drop is only loaded where an editable board is shown (ADR-8).
 if (document.querySelector('[data-board][data-board-editable]')) {
     import('./board.js');
@@ -276,7 +484,8 @@ async function openCardPanel(cardId, { updateHistory = true, fallbackUrl = null 
 
     loadRichText(panelRoot);
 
-    const target = window.location.hash ? panelRoot.querySelector(window.location.hash) : null;
+    const target = window.location.hash.length > 1 ? panelRoot.querySelector(`#${CSS.escape(decodeURIComponent(window.location.hash.slice(1)))}`) : null;
+    showTabFor(target);
     (target ?? panelRoot.querySelector('[autofocus]') ?? panelRoot.querySelector('[data-card-panel]'))?.focus?.();
     target?.scrollIntoView({ block: 'start' });
 }

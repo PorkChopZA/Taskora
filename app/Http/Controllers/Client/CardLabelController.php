@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\Client;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,10 +16,11 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Choose a card's labels from its board's labels (ADR-13). Each label added or removed is recorded (ADR-12).
+ * The drawer saves as soon as a label is ticked or unticked, and gets JSON back.
  */
 class CardLabelController extends Controller
 {
-    public function update(Request $request, Client $client, Board $board, Card $card): RedirectResponse
+    public function update(Request $request, Client $client, Board $board, Card $card): JsonResponse|RedirectResponse
     {
         Gate::authorize('updateContents', $board);
         abort_if($card->isArchived(), 404);
@@ -43,7 +45,6 @@ class CardLabelController extends Controller
             }
         });
 
-        return $this->backToCard($request, $board, $card)
-            ->with('status', 'Saved the labels.');
+        return $this->savedOnCard($request, $board, $card, 'Saved the labels.');
     }
 }

@@ -36,7 +36,7 @@ class CardCommentController extends Controller
             $card->recordActivity(ActivityType::Commented, $request->user(), ['comment_id' => $comment->getKey()]);
         });
 
-        return $this->backToCard($request, $board, $card, '#activity')
+        return $this->backToCard($request, $board, $card, '#comments')
             ->with('status', 'Comment added.');
     }
 
@@ -47,7 +47,7 @@ class CardCommentController extends Controller
 
         $comment->forceFill(['body' => $this->validatedBody($request), 'edited_at' => now()])->save();
 
-        return $this->backToCard($request, $board, $card, '#activity')
+        return $this->backToCard($request, $board, $card, '#comments')
             ->with('status', 'Comment updated.');
     }
 
@@ -58,7 +58,7 @@ class CardCommentController extends Controller
 
         $comment->delete();
 
-        return $this->backToCard($request, $board, $card, '#activity')
+        return $this->backToCard($request, $board, $card, '#comments')
             ->with('status', 'Comment deleted.');
     }
 

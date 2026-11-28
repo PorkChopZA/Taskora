@@ -9,6 +9,7 @@ use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\Client\BoardAdminController;
 use App\Http\Controllers\Client\BoardArchiveController;
 use App\Http\Controllers\Client\BoardController;
+use App\Http\Controllers\Client\CalendarController;
 use App\Http\Controllers\Client\CardArchiveController;
 use App\Http\Controllers\Client\CardAssigneeController;
 use App\Http\Controllers\Client\CardCommentController;
@@ -73,12 +74,15 @@ Route::middleware(['auth', 'can:manage-clients'])->prefix('admin')->name('admin.
 Route::middleware(['auth', SetCurrentClient::class])
     ->prefix('{client:slug}')
     ->where(['client' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
-    ->whereUuid(['membership', 'invitation', 'board', 'admin', 'swimlane', 'card', 'assignee', 'comment', 'label', 'checklistItem'])
+    ->whereUuid(['membership', 'invitation', 'board', 'admin', 'swimlane', 'assignee', 'comment', 'label', 'checklistItem'])
+    // A card is addressed by its 8-digit Card ID, or by its UUID in older links (ADR-18).
+    ->where(['card' => '\d{8}|[\da-fA-F]{8}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{12}'])
     ->scopeBindings()
     ->name('client.')
     ->group(function () {
         Route::get('/', HomeController::class)->name('home');
         Route::get('/my-tasks', MyTasksController::class)->name('my-tasks');
+        Route::get('/calendar', CalendarController::class)->name('calendar');
         // The card drawer on its own, opened by app.js over the current page. {card} via the client's cards.
         Route::get('/cards/{card}/panel', CardPanelController::class)->name('cards.panel');
 

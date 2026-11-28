@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
  * One piece of work on a board (ADR-7). It sits in one swimlane at a time, ordered top to bottom by
@@ -28,6 +29,66 @@ class Card extends Model
     use BelongsToClient, HasFactory, HasPosition, HasUuids;
 
     /**
+     * Card IDs are random 8-digit numbers, unique across all cards (ADR-18).
+     */
+    public const NUMBER_MIN = 10000000;
+
+    public const NUMBER_MAX = 99999999;
+
+    private const UUID_PATTERN = '/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i';
+
+    /**
+     * A new card gets an unused Card ID. The unique index on cards.number stops a duplicate if two cards ever
+     * draw the same number at the same moment.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Card $card): void {
+            $card->number ??= self::unusedNumber();
+        });
+    }
+
+    public static function unusedNumber(): int
+    {
+        do {
+            $number = random_int(self::NUMBER_MIN, self::NUMBER_MAX);
+        } while (self::query()->withoutGlobalScopes()->where('number', $number)->exists());
+
+        return $number;
+    }
+
+    /**
+     * Card addresses use the Card ID (ADR-18).
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'number';
+    }
+
+    /**
+     * Find a card from its address: its Card ID, or its UUID so that older links (such as assignment emails)
+     * still work. Anything else matches nothing. The query is already limited to the client's board or
+     * cards by the route's scoped bindings.
+     *
+     * @param  Builder<self>|Relation<self, *, *>  $query
+     * @return Builder<self>|Relation<self, *, *>
+     */
+    public function resolveRouteBindingQuery($query, $value, $field = null)
+    {
+        $value = (string) $value;
+
+        if ($field !== null && ! str_ends_with($field, 'number')) {
+            return parent::resolveRouteBindingQuery($query, $value, $field);
+        }
+
+        return match (true) {
+            preg_match('/^\d{8}$/', $value) === 1 => $query->where($this->qualifyColumn('number'), (int) $value),
+            preg_match(self::UUID_PATTERN, $value) === 1 => $query->where($this->qualifyColumn('id'), $value),
+            default => $query->whereRaw('1 = 0'),
+        };
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -35,6 +96,7 @@ class Card extends Model
     protected function casts(): array
     {
         return [
+            'number' => 'integer',
             'position' => 'integer',
             'due_on' => 'date',
             'description' => SanitizedHtml::class,

@@ -10,6 +10,7 @@ use App\Models\Client;
 use App\Models\Membership;
 use App\Models\Swimlane;
 use App\Models\User;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,7 +48,7 @@ class CardCommentControllerTest extends TestCase
     {
         $this->actingAs($this->author)
             ->post(route('client.boards.cards.comments.store', [$this->client, $this->board, $this->card]), ['body' => "  Line one\nLine two  "])
-            ->assertRedirect(route('client.boards.cards.show', [$this->client, $this->board, $this->card]).'#activity')
+            ->assertRedirect(route('client.boards.cards.show', [$this->client, $this->board, $this->card]).'#comments')
             ->assertSessionHas('status', 'Comment added.');
 
         $comment = CardComment::sole();
@@ -77,17 +78,30 @@ class CardCommentControllerTest extends TestCase
             ->assertDontSee('<script>alert', false);
     }
 
-    public function test_the_timeline_shows_comments_and_activity_newest_first(): void
+    public function test_comments_and_logs_are_in_their_own_tabs_newest_first(): void
     {
         $this->travel(-2)->hours();
         $this->card->recordActivity(ActivityType::Created, $this->author, ['swimlane' => 'To do']);
+        $this->comment(body: 'Older comment');
         $this->travel(1)->hours();
-        $this->comment(body: 'Middle comment');
+        $this->comment(body: 'Newer comment');
         $this->travelBack();
         $this->card->recordActivity(ActivityType::Moved, $this->author, ['from' => 'To do', 'to' => 'Done']);
 
-        $this->actingAs($this->colleague)->get(route('client.boards.cards.show', [$this->client, $this->board, $this->card]))
-            ->assertSeeInOrder(['moved this card from To do to Done', 'Middle comment', 'added this card to To do']);
+        $response = $this->actingAs($this->colleague)->get(route('client.boards.cards.show', [$this->client, $this->board, $this->card]));
+        $page = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
+
+        $tabs = array_map(fn ($tab): string => trim($tab->textContent), iterator_to_array($page->querySelectorAll('[data-card-panel] [role="tab"]')));
+        $this->assertSame(['Edit', 'Comments', 'Checklist', 'Logs'], $tabs);
+
+        $comments = $page->querySelector('#comments')->textContent;
+        $this->assertLessThan(strpos($comments, 'Older comment'), strpos($comments, 'Newer comment'));
+        $this->assertStringNotContainsString('moved this card', $comments);
+        $this->assertTrue($page->querySelector('#comments')->closest('[role="tabpanel"]')->hasAttribute('hidden'));
+
+        $logs = $page->querySelector('#logs')->textContent;
+        $this->assertLessThan(strpos($logs, 'added this card to To do'), strpos($logs, 'moved this card from To do to Done'));
+        $this->assertStringNotContainsString('Newer comment', $logs);
     }
 
     public function test_the_author_edits_their_comment_and_it_is_marked_edited(): void

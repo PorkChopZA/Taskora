@@ -7,6 +7,7 @@ use App\Models\Board;
 use App\Models\Card;
 use App\Models\ChecklistItem;
 use App\Models\Client;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ use Illuminate\Validation\Rule;
  */
 class ChecklistItemMoveController extends Controller
 {
-    public function __invoke(Request $request, Client $client, Board $board, Card $card, ChecklistItem $checklistItem): RedirectResponse
+    public function __invoke(Request $request, Client $client, Board $board, Card $card, ChecklistItem $checklistItem): JsonResponse|RedirectResponse
     {
         Gate::authorize('updateContents', $board);
         abort_if($card->isArchived(), 404);
@@ -42,6 +43,6 @@ class ChecklistItemMoveController extends Controller
             $checklistItem->save();
         });
 
-        return $this->backToCard($request, $board, $card, '#checklist');
+        return $this->savedOnCard($request, $board, $card, $direction === 'up' ? 'Moved up.' : 'Moved down.', '#checklist');
     }
 }

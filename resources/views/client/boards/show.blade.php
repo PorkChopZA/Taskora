@@ -150,48 +150,14 @@
                             <li data-card="{{ $card->id }}" @if ($canEdit) data-move-url="{{ route('client.boards.cards.move', ['board' => $board, 'card' => $card]) }}" @endif>
                                 <a
                                     href="{{ route('client.boards.cards.show', ['board' => $board, 'card' => $card]) }}"
-                                    data-card-id="{{ $card->id }}"
+                                    data-card-id="{{ $card->number }}"
                                     @class([
                                         'block rounded-lg border bg-white p-2.5 text-sm text-ink shadow-xs transition-colors hover:border-primary/40',
                                         'border-primary ring-2 ring-primary/20' => $openCard?->is($card),
                                         'border-line' => ! $openCard?->is($card),
                                     ])
                                 >
-                                    @if ($card->labels->isNotEmpty())
-                                        <span class="mb-1.5 flex flex-wrap gap-1">
-                                            @foreach ($card->labels as $label)
-                                                <span class="rounded-full px-1.5 py-0.5 text-xxs font-medium {{ $label->colour->chipClasses() }}">{{ $label->name }}</span>
-                                            @endforeach
-                                        </span>
-                                    @endif
-                                    <span class="block break-words" data-card-title>{{ $card->title }}</span>
-                                    @if ($card->due_on || $card->description || $card->assignees->isNotEmpty() || $card->checklist_items_count > 0)
-                                        <span class="mt-2 flex items-center gap-2">
-                                            @if ($card->due_on)
-                                                <x-chip :tone="$card->isOverdue($today) ? 'danger' : 'neutral'" class="px-0">
-                                                    <x-icon name="calendar" class="size-3.5" />
-                                                    {{ $card->due_on->format('j M') }}
-                                                    @if ($card->isOverdue($today))<span class="sr-only">(overdue)</span>@endif
-                                                </x-chip>
-                                            @endif
-                                            @if ($card->description)
-                                                <x-icon name="document-text" class="size-3.5 text-ink-subtle" title="Has a description" />
-                                            @endif
-                                            @if ($card->checklist_items_count > 0)
-                                                <x-chip :tone="$card->completed_checklist_items_count === $card->checklist_items_count ? 'success' : 'neutral'" class="px-0" title="Checklist: {{ $card->completed_checklist_items_count }} of {{ $card->checklist_items_count }} done">
-                                                    <x-icon name="check-circle" class="size-3.5" />
-                                                    {{ $card->completed_checklist_items_count }}/{{ $card->checklist_items_count }}
-                                                </x-chip>
-                                            @endif
-                                            @if ($card->assignees->isNotEmpty())
-                                                <span class="ms-auto flex ps-0.5" title="Assigned to {{ $card->assignees->pluck('name')->join(', ', ' and ') }}">
-                                                    @foreach ($card->assignees->take(3) as $assignee)
-                                                        <x-avatar :name="$assignee->name" size="xs" stacked class="-ms-0.5" />
-                                                    @endforeach
-                                                </span>
-                                            @endif
-                                        </span>
-                                    @endif
+                                    @include('client.boards.card-face', ['card' => $card])
                                 </a>
                             </li>
                         @endforeach

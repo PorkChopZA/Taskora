@@ -142,7 +142,7 @@ class CardPanelControllerTest extends TestCase
     public function test_card_links_on_the_board_my_tasks_and_overview_carry_the_card_id(): void
     {
         $this->card->assignees()->attach($this->member->id, ['client_id' => $this->client->id]);
-        $marker = 'data-card-id="'.$this->card->id.'"';
+        $marker = 'data-card-id="'.$this->card->number.'"';
 
         $this->actingAs($this->member)->get(route('client.boards.show', [$this->client, $this->board]))->assertSee($marker, false);
         $this->actingAs($this->member)->get(route('client.my-tasks', $this->client))->assertSee($marker, false);
@@ -170,7 +170,7 @@ class CardPanelControllerTest extends TestCase
 
         $this->actingAs($this->member)
             ->post(route('client.boards.cards.comments.store', [$this->client, $this->board, $this->card]), ['body' => 'Hi', 'return_to' => $returnTo])
-            ->assertRedirect(url($returnTo).'#activity');
+            ->assertRedirect(url($returnTo).'#comments');
     }
 
     public function test_archiving_from_the_drawer_returns_to_the_page_without_the_drawer(): void

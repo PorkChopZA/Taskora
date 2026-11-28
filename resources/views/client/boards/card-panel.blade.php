@@ -9,17 +9,36 @@
         aria-modal="true"
         aria-labelledby="card-panel-title"
         data-card-panel
+        data-card-panel-id="{{ $openCard->number }}"
+        data-card-uuid="{{ $openCard->id }}"
         class="fixed inset-y-0 right-0 z-50 flex w-full max-w-4xl flex-col overflow-y-auto border-l border-line bg-white"
     >
-        <div class="flex h-nav shrink-0 items-center justify-between gap-2 border-b border-line px-6">
-            <div class="min-w-0">
+        <div class="flex h-nav shrink-0 items-center gap-3 border-b border-line px-6">
+            <div class="min-w-0 grow">
                 <p id="card-panel-title" class="truncate text-sm font-semibold text-ink">{{ $openCard->title }}</p>
                 <p class="truncate text-xs">In {{ $openCard->swimlane->name }}@if ($openCard->creator) · added by {{ $openCard->creator->name }}@endif</p>
             </div>
-            <x-button variant="icon" :href="route('client.boards.show', ['board' => $board])" data-card-panel-close>
-                <x-icon name="x-mark" class="size-4" />
-                <span class="sr-only">Close card</span>
-            </x-button>
+            {{-- The Card ID (ADR-18). Clicking it copies the number and shows a toast (resources/js/app.js). --}}
+            <button
+                type="button"
+                class="shrink-0 rounded-lg px-2 py-1 text-sm text-ink tabular-nums hover:bg-surface-muted"
+                title="Copy Card ID"
+                data-copy-card-number="{{ $openCard->number }}"
+            >
+                <span class="sr-only">Card ID </span>{{ $openCard->number }}<span class="sr-only">, copy</span>
+            </button>
+            <div class="flex shrink-0 items-center gap-2">
+                @if ($canManage && ! $openCard->isArchived())
+                    <form method="POST" action="{{ route('client.boards.cards.archive', ['board' => $board, 'card' => $openCard]) }}">
+                        @csrf
+                        <x-button type="submit" size="sm" class="text-danger">Archive card</x-button>
+                    </form>
+                @endif
+                <x-button variant="icon" :href="route('client.boards.show', ['board' => $board])" data-card-panel-close>
+                    <x-icon name="x-mark" class="size-4" />
+                    <span class="sr-only">Close card</span>
+                </x-button>
+            </div>
         </div>
 
         {{-- Where the card is on the board: one node per swimlane, filled up to the card's swimlane. Clicking a
@@ -75,6 +94,10 @@
         @endif
 
         <div class="flex flex-col gap-6 p-6">
+            {{-- Messages for changes saved in the background (labels and checklist, see resources/js/app.js). --}}
+            <p role="status" class="sr-only" data-card-panel-status></p>
+            <p role="alert" hidden class="flex items-center gap-2 rounded-lg bg-danger-soft px-3 py-2 text-xs font-medium text-danger" data-card-panel-error></p>
+
             @if ($openCard->isArchived())
                 <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-warning-soft px-3 py-2 text-xs text-ink">
                     <span>This card is archived.</span>
@@ -91,198 +114,218 @@
             {{-- Two columns on wide screens: the card's content on the left, people and actions on the right.
                  On small screens the content comes first. --}}
             <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start">
-                <div class="flex min-w-0 flex-col gap-6">
-            @if ($canEdit && ! $openCard->isArchived())
-                <form method="POST" action="{{ route('client.boards.cards.update', ['board' => $board, 'card' => $openCard]) }}" class="flex flex-col gap-4">
-                    @csrf
-                    @method('PATCH')
-                    <x-form.field name="title" label="Title" :value="$openCard->title" maxlength="200" required autofocus />
-                    <x-form.rich-text name="description" label="Description" :value="$openCard->description" />
-                    <x-form.field name="due_on" label="Due date" type="date" :value="$openCard->due_on?->format('Y-m-d')" />
-                    <div>
-                        <x-button type="submit" variant="primary">Save card</x-button>
-                    </div>
-                </form>
-
+                <div class="flex min-w-0 flex-col gap-4">
+                @php($editable = $canEdit && ! $openCard->isArchived())
                 @php($items = $openCard->checklistItems)
                 @php($done = $items->filter->isCompleted()->count())
-                <div id="checklist" class="flex flex-col gap-3 border-t border-line pt-6">
-                    <div class="flex items-center justify-between gap-2">
-                        <p class="text-xs font-medium text-ink">Checklist</p>
-                        @if ($items->isNotEmpty())
-                            <span class="text-xs">{{ $done }}/{{ $items->count() }} done</span>
+                @php($comments = $timeline->filter(fn ($entry) => $entry instanceof App\Models\CardComment)->values())
+                @php($logs = $timeline->reject(fn ($entry) => $entry instanceof App\Models\CardComment)->values())
+                {{-- Tabs (resources/js/app.js switches them). A link to #comments, #checklist or #logs opens that tab. --}}
+                <x-tabs id="card-tabs" label="Card sections" :tabs="[$editable ? 'Edit' : 'Details', 'Comments', 'Checklist', 'Logs']" />
+
+                <x-tab-panel id="card-tabs" :index="0" class="outline-none">
+                    @if ($editable)
+                        <form method="POST" action="{{ route('client.boards.cards.update', ['board' => $board, 'card' => $openCard]) }}" class="flex flex-col gap-4">
+                            @csrf
+                            @method('PATCH')
+                            <x-form.field name="title" label="Title" :value="$openCard->title" maxlength="200" required autofocus />
+                            <x-form.rich-text name="description" label="Description" :value="$openCard->description" />
+                            <x-form.field name="due_on" label="Due date" type="date" :value="$openCard->due_on?->format('Y-m-d')" />
+                            <div>
+                                <x-button type="submit" variant="primary">Save card</x-button>
+                            </div>
+                        </form>
+                    @else
+                        <dl class="flex flex-col gap-4 text-sm">
+                            <div>
+                                <dt class="text-xs font-medium text-ink">Description</dt>
+                                <dd class="rich-text mt-1">
+                                        @if ($openCard->description)
+                                            {{-- Cleaned on save by App\Casts\SanitizedHtml (ADR-15); the only unescaped output. --}}
+                                            {!! $openCard->description !!}
+                                        @else
+                                            No description.
+                                        @endif
+                                    </dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-medium text-ink">Labels</dt>
+                                <dd class="mt-1">{{ $openCard->labels->pluck('name')->join(', ') ?: 'None' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-medium text-ink">Assigned to</dt>
+                                <dd class="mt-1">{{ $openCard->assignees->pluck('name')->join(', ', ' and ') ?: 'Nobody' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs font-medium text-ink">Due date</dt>
+                                <dd class="mt-1">{{ $openCard->due_on?->format('j F Y') ?? 'None' }}</dd>
+                            </div>
+                        </dl>
+                    @endif
+                </x-tab-panel>
+
+                <x-tab-panel id="card-tabs" :index="1" class="outline-none">
+                    {{-- Comments (ADR-12), newest first. --}}
+                    <section id="comments" class="flex flex-col gap-4" aria-label="Comments">
+                        @if ($canEdit && ! $openCard->isArchived())
+                            <form method="POST" action="{{ route('client.boards.cards.comments.store', ['board' => $board, 'card' => $openCard]) }}" class="flex flex-col gap-2">
+                                @csrf
+                                <x-form.textarea name="body" label="Add a comment" rows="3" maxlength="{{ App\Models\CardComment::MAX_LENGTH }}" required />
+                                <div>
+                                    <x-button type="submit" size="sm" variant="primary">Comment</x-button>
+                                </div>
+                            </form>
                         @endif
-                    </div>
-                    @if ($items->isNotEmpty())
-                        <div class="h-1.5 overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="{{ $items->count() }}" aria-valuenow="{{ $done }}">
-                            <div @class(['h-full rounded-full', 'bg-success' => $done === $items->count(), 'bg-primary' => $done < $items->count()]) style="width: {{ round($done / $items->count() * 100) }}%"></div>
-                        </div>
-                        <ul class="flex flex-col gap-1">
-                            @foreach ($items as $item)
-                                <li class="group flex items-center gap-2 rounded-lg px-1 py-0.5 hover:bg-surface-muted">
-                                    <form method="POST" action="{{ route('client.boards.cards.checklist.update', ['board' => $board, 'card' => $openCard, 'checklistItem' => $item]) }}">
-                                        @csrf
-                                        @method('PATCH')
-                                        <input type="hidden" name="completed" value="{{ $item->isCompleted() ? 0 : 1 }}">
-                                        <button type="submit" role="checkbox" aria-checked="{{ $item->isCompleted() ? 'true' : 'false' }}" aria-label="{{ $item->isCompleted() ? 'Untick' : 'Tick' }} {{ $item->body }}"
-                                            @class(['flex size-4 items-center justify-center rounded border', 'border-success bg-success text-white' => $item->isCompleted(), 'border-line bg-white' => ! $item->isCompleted()])>
-                                            @if ($item->isCompleted())
-                                                <svg viewBox="0 0 16 16" class="size-3" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+                        @if ($comments->isEmpty())
+                            <p class="text-xs">No comments yet.</p>
+                        @else
+                            <ol class="flex flex-col gap-4">
+                                @foreach ($comments as $entry)
+                                    <li class="flex gap-2" id="comment-{{ $entry->id }}">
+                                        <x-avatar :name="$entry->author?->name ?? 'Former member'" />
+                                        <div class="min-w-0 grow">
+                                            <p class="text-xs">
+                                                <span class="font-medium text-ink">{{ $entry->author?->name ?? 'Former member' }}</span>
+                                                · <x-time :at="$entry->created_at" relative />
+                                                @if ($entry->edited_at) · edited @endif
+                                            </p>
+                                            <p class="mt-1 rounded-lg bg-surface-muted px-3 py-2 text-sm break-words whitespace-pre-line text-ink">{{ $entry->body }}</p>
+
+                                            @if ($canEdit && ! $openCard->isArchived())
+                                                <div class="mt-1 flex items-start gap-3 text-xs">
+                                                    @can('update', $entry)
+                                                        <details class="grow">
+                                                            <summary class="cursor-pointer font-medium text-primary">Edit</summary>
+                                                            <form method="POST" action="{{ route('client.boards.cards.comments.update', ['board' => $board, 'card' => $openCard, 'comment' => $entry]) }}" class="mt-2 flex flex-col gap-2">
+                                                                @csrf
+                                                                @method('PATCH')
+                                                                <label for="edit-{{ $entry->id }}" class="sr-only">Edit comment</label>
+                                                                <textarea id="edit-{{ $entry->id }}" name="body" rows="3" maxlength="{{ App\Models\CardComment::MAX_LENGTH }}" required class="w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">{{ $entry->body }}</textarea>
+                                                                <div>
+                                                                    <x-button type="submit" size="sm">Save comment</x-button>
+                                                                </div>
+                                                            </form>
+                                                        </details>
+                                                    @endcan
+                                                    @can('delete', $entry)
+                                                        <form method="POST" action="{{ route('client.boards.cards.comments.destroy', ['board' => $board, 'card' => $openCard, 'comment' => $entry]) }}">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button type="submit" class="font-medium text-danger hover:underline">Delete<span class="sr-only"> comment</span></button>
+                                                        </form>
+                                                    @endcan
+                                                </div>
                                             @endif
-                                        </button>
-                                    </form>
-                                    <span @class(['min-w-0 grow text-sm break-words', 'text-ink-subtle line-through' => $item->isCompleted(), 'text-ink' => ! $item->isCompleted()])>{{ $item->body }}</span>
-                                    <span class="flex shrink-0 items-center opacity-60 group-hover:opacity-100 focus-within:opacity-100">
-                                        @unless ($loop->first)
-                                            <form method="POST" action="{{ route('client.boards.cards.checklist.move', ['board' => $board, 'card' => $openCard, 'checklistItem' => $item]) }}">
+                                        </div>
+                                    </li>
+                                @endforeach
+                            </ol>
+                        @endif
+                    </section>
+                </x-tab-panel>
+
+                <x-tab-panel id="card-tabs" :index="2" class="outline-none">
+                    @if ($editable)
+                        <div id="checklist" class="flex flex-col gap-3" data-panel-section="checklist">
+                            @if ($items->isNotEmpty())
+                                <p class="text-xs">{{ $done }} of {{ $items->count() }} done</p>
+                            @endif
+                            @if ($items->isNotEmpty())
+                                <div class="h-1.5 overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="{{ $items->count() }}" aria-valuenow="{{ $done }}">
+                                    <div @class(['h-full rounded-full', 'bg-success' => $done === $items->count(), 'bg-primary' => $done < $items->count()]) style="width: {{ round($done / $items->count() * 100) }}%"></div>
+                                </div>
+                                <ul class="flex flex-col gap-1">
+                                    @foreach ($items as $item)
+                                        <li class="group flex items-center gap-2 rounded-lg px-1 py-0.5 hover:bg-surface-muted">
+                                            <form method="POST" action="{{ route('client.boards.cards.checklist.update', ['board' => $board, 'card' => $openCard, 'checklistItem' => $item]) }}" data-panel-ajax>
                                                 @csrf
                                                 @method('PATCH')
-                                                <input type="hidden" name="direction" value="up">
-                                                <button type="submit" class="rounded px-1 text-xs hover:bg-white" title="Move up">↑<span class="sr-only"> Move {{ $item->body }} up</span></button>
+                                                <input type="hidden" name="completed" value="{{ $item->isCompleted() ? 0 : 1 }}">
+                                                <button type="submit" id="tick-{{ $item->id }}" role="checkbox" aria-checked="{{ $item->isCompleted() ? 'true' : 'false' }}" aria-label="{{ $item->isCompleted() ? 'Untick' : 'Tick' }} {{ $item->body }}"
+                                                    @class(['flex size-4 items-center justify-center rounded border', 'border-success bg-success text-white' => $item->isCompleted(), 'border-line bg-white' => ! $item->isCompleted()])>
+                                                    @if ($item->isCompleted())
+                                                        <svg viewBox="0 0 16 16" class="size-3" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                                    @endif
+                                                </button>
                                             </form>
-                                        @endunless
-                                        @unless ($loop->last)
-                                            <form method="POST" action="{{ route('client.boards.cards.checklist.move', ['board' => $board, 'card' => $openCard, 'checklistItem' => $item]) }}">
-                                                @csrf
-                                                @method('PATCH')
-                                                <input type="hidden" name="direction" value="down">
-                                                <button type="submit" class="rounded px-1 text-xs hover:bg-white" title="Move down">↓<span class="sr-only"> Move {{ $item->body }} down</span></button>
-                                            </form>
-                                        @endunless
-                                        <form method="POST" action="{{ route('client.boards.cards.checklist.destroy', ['board' => $board, 'card' => $openCard, 'checklistItem' => $item]) }}">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="rounded px-1 text-danger hover:bg-white" title="Remove">
-                                                <x-icon name="x-mark" class="size-3.5" />
-                                                <span class="sr-only">Remove {{ $item->body }}</span>
-                                            </button>
-                                        </form>
-                                    </span>
+                                            <span @class(['min-w-0 grow text-sm break-words', 'text-ink-subtle line-through' => $item->isCompleted(), 'text-ink' => ! $item->isCompleted()])>{{ $item->body }}</span>
+                                            <span class="flex shrink-0 items-center opacity-60 group-hover:opacity-100 focus-within:opacity-100">
+                                                @unless ($loop->first)
+                                                    <form method="POST" action="{{ route('client.boards.cards.checklist.move', ['board' => $board, 'card' => $openCard, 'checklistItem' => $item]) }}" data-panel-ajax>
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <input type="hidden" name="direction" value="up">
+                                                        <button type="submit" id="up-{{ $item->id }}" class="rounded px-1 text-xs hover:bg-white" title="Move up">↑<span class="sr-only"> Move {{ $item->body }} up</span></button>
+                                                    </form>
+                                                @endunless
+                                                @unless ($loop->last)
+                                                    <form method="POST" action="{{ route('client.boards.cards.checklist.move', ['board' => $board, 'card' => $openCard, 'checklistItem' => $item]) }}" data-panel-ajax>
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <input type="hidden" name="direction" value="down">
+                                                        <button type="submit" id="down-{{ $item->id }}" class="rounded px-1 text-xs hover:bg-white" title="Move down">↓<span class="sr-only"> Move {{ $item->body }} down</span></button>
+                                                    </form>
+                                                @endunless
+                                                <form method="POST" action="{{ route('client.boards.cards.checklist.destroy', ['board' => $board, 'card' => $openCard, 'checklistItem' => $item]) }}" data-panel-ajax>
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="rounded px-1 text-danger hover:bg-white" title="Remove">
+                                                        <x-icon name="x-mark" class="size-3.5" />
+                                                        <span class="sr-only">Remove {{ $item->body }}</span>
+                                                    </button>
+                                                </form>
+                                            </span>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                            <form method="POST" action="{{ route('client.boards.cards.checklist.store', ['board' => $board, 'card' => $openCard]) }}" class="flex gap-2" data-panel-ajax>
+                                @csrf
+                                <label for="new-checklist-item" class="sr-only">New checklist item</label>
+                                <input id="new-checklist-item" name="body" maxlength="{{ App\Models\ChecklistItem::MAX_LENGTH }}" required placeholder="Add an item" class="h-9 min-w-0 grow rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-primary/20">
+                                <x-button type="submit" size="sm">Add</x-button>
+                            </form>
+                            @if ($errors->checklist->has('body'))
+                                <p class="text-xs text-danger">{{ $errors->checklist->first('body') }}</p>
+                            @endif
+                        </div>
+                    @elseif ($items->isEmpty())
+                        <p id="checklist" class="text-sm">No checklist.</p>
+                    @else
+                        <ul id="checklist" class="flex flex-col gap-1 text-sm">
+                            @foreach ($items as $item)
+                                <li @class(['text-ink-subtle line-through' => $item->isCompleted(), 'text-ink' => ! $item->isCompleted()])>
+                                    {{ $item->isCompleted() ? '☑' : '☐' }} {{ $item->body }}
                                 </li>
                             @endforeach
                         </ul>
                     @endif
-                    <form method="POST" action="{{ route('client.boards.cards.checklist.store', ['board' => $board, 'card' => $openCard]) }}" class="flex gap-2">
-                        @csrf
-                        <label for="new-checklist-item" class="sr-only">New checklist item</label>
-                        <input id="new-checklist-item" name="body" maxlength="{{ App\Models\ChecklistItem::MAX_LENGTH }}" required placeholder="Add an item" class="h-9 min-w-0 grow rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-primary/20">
-                        <x-button type="submit" size="sm">Add</x-button>
-                    </form>
-                    @if ($errors->checklist->has('body'))
-                        <p class="text-xs text-danger">{{ $errors->checklist->first('body') }}</p>
-                    @endif
-                </div>
+                </x-tab-panel>
 
-            @else
-                <dl class="flex flex-col gap-4 text-sm">
-                    <div>
-                        <dt class="text-xs font-medium text-ink">Description</dt>
-                        <dd class="rich-text mt-1">
-                                @if ($openCard->description)
-                                    {{-- Cleaned on save by App\Casts\SanitizedHtml (ADR-15); the only unescaped output. --}}
-                                    {!! $openCard->description !!}
-                                @else
-                                    No description.
-                                @endif
-                            </dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs font-medium text-ink">Labels</dt>
-                        <dd class="mt-1">{{ $openCard->labels->pluck('name')->join(', ') ?: 'None' }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs font-medium text-ink">Checklist</dt>
-                        <dd class="mt-1">
-                            @forelse ($openCard->checklistItems as $item)
-                                <span class="block">{{ $item->isCompleted() ? '☑' : '☐' }} {{ $item->body }}</span>
-                            @empty
-                                None
-                            @endforelse
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs font-medium text-ink">Assigned to</dt>
-                        <dd class="mt-1">{{ $openCard->assignees->pluck('name')->join(', ', ' and ') ?: 'Nobody' }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs font-medium text-ink">Due date</dt>
-                        <dd class="mt-1">{{ $openCard->due_on?->format('j F Y') ?? 'None' }}</dd>
-                    </div>
-                </dl>
-            @endif
-            {{-- Comments and history (ADR-12), newest first. --}}
-            <section id="activity" class="flex flex-col gap-4 border-t border-line pt-6" aria-labelledby="activity-heading">
-                <h3 id="activity-heading" class="text-xs font-medium text-ink">Activity</h3>
-
-                @if ($canEdit && ! $openCard->isArchived())
-                    <form method="POST" action="{{ route('client.boards.cards.comments.store', ['board' => $board, 'card' => $openCard]) }}" class="flex flex-col gap-2">
-                        @csrf
-                        <x-form.textarea name="body" label="Add a comment" rows="3" maxlength="{{ App\Models\CardComment::MAX_LENGTH }}" required />
-                        <div>
-                            <x-button type="submit" size="sm" variant="primary">Comment</x-button>
-                        </div>
-                    </form>
-                @endif
-
-                @if ($timeline->isEmpty())
-                    <p class="text-xs">No activity yet.</p>
-                @else
-                    <ol class="flex flex-col gap-4">
-                        @foreach ($timeline as $entry)
-                            @if ($entry instanceof App\Models\CardComment)
-                                <li class="flex gap-2" id="comment-{{ $entry->id }}">
-                                    <x-avatar :name="$entry->author?->name ?? 'Former member'" />
-                                    <div class="min-w-0 grow">
-                                        <p class="text-xs">
-                                            <span class="font-medium text-ink">{{ $entry->author?->name ?? 'Former member' }}</span>
+                <x-tab-panel id="card-tabs" :index="3" class="outline-none">
+                    {{-- The card's history (ADR-12), newest first. Refreshed after background saves. --}}
+                    <section id="logs" aria-label="Logs" data-panel-section="logs">
+                        @if ($logs->isEmpty())
+                            <p class="text-xs">Nothing has happened to this card yet.</p>
+                        @else
+                            <ol class="flex flex-col gap-3">
+                                @foreach ($logs as $entry)
+                                    <li class="flex items-start gap-2 text-xs">
+                                        <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-muted">
+                                            <x-icon name="clock" class="size-3" />
+                                        </span>
+                                        <p class="min-w-0">
+                                            <span class="font-medium text-ink">{{ $entry->user?->name ?? 'Someone' }}</span>
+                                            {{ $entry->description() }}
                                             · <x-time :at="$entry->created_at" relative />
-                                            @if ($entry->edited_at) · edited @endif
                                         </p>
-                                        <p class="mt-1 rounded-lg bg-surface-muted px-3 py-2 text-sm break-words whitespace-pre-line text-ink">{{ $entry->body }}</p>
-
-                                        @if ($canEdit && ! $openCard->isArchived())
-                                            <div class="mt-1 flex items-start gap-3 text-xs">
-                                                @can('update', $entry)
-                                                    <details class="grow">
-                                                        <summary class="cursor-pointer font-medium text-primary">Edit</summary>
-                                                        <form method="POST" action="{{ route('client.boards.cards.comments.update', ['board' => $board, 'card' => $openCard, 'comment' => $entry]) }}" class="mt-2 flex flex-col gap-2">
-                                                            @csrf
-                                                            @method('PATCH')
-                                                            <label for="edit-{{ $entry->id }}" class="sr-only">Edit comment</label>
-                                                            <textarea id="edit-{{ $entry->id }}" name="body" rows="3" maxlength="{{ App\Models\CardComment::MAX_LENGTH }}" required class="w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">{{ $entry->body }}</textarea>
-                                                            <div>
-                                                                <x-button type="submit" size="sm">Save comment</x-button>
-                                                            </div>
-                                                        </form>
-                                                    </details>
-                                                @endcan
-                                                @can('delete', $entry)
-                                                    <form method="POST" action="{{ route('client.boards.cards.comments.destroy', ['board' => $board, 'card' => $openCard, 'comment' => $entry]) }}">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button type="submit" class="font-medium text-danger hover:underline">Delete<span class="sr-only"> comment</span></button>
-                                                    </form>
-                                                @endcan
-                                            </div>
-                                        @endif
-                                    </div>
-                                </li>
-                            @else
-                                <li class="flex items-start gap-2 text-xs">
-                                    <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-muted">
-                                        <x-icon name="clock" class="size-3" />
-                                    </span>
-                                    <p class="min-w-0">
-                                        <span class="font-medium text-ink">{{ $entry->user?->name ?? 'Someone' }}</span>
-                                        {{ $entry->description() }}
-                                        · <x-time :at="$entry->created_at" relative />
-                                    </p>
-                                </li>
-                            @endif
-                        @endforeach
-                    </ol>
-                @endif
-            </section>
+                                    </li>
+                                @endforeach
+                            </ol>
+                        @endif
+                    </section>
+                </x-tab-panel>
                 </div>
 
                 @if ($canEdit && ! $openCard->isArchived())
@@ -330,7 +373,7 @@
                     @enderror
                 </div>
 
-                <div class="flex flex-col gap-3 rounded-lg border border-line p-3">
+                <div class="flex flex-col gap-3 rounded-lg border border-line p-3" data-panel-section="labels">
                     <div class="flex items-center justify-between gap-2">
                         <p class="text-xs font-medium text-ink">Labels</p>
                         @if ($canManage)
@@ -340,22 +383,23 @@
                     @if ($labels->isEmpty())
                         <p class="text-xs">This board has no labels yet.</p>
                     @else
-                        <form method="POST" action="{{ route('client.boards.cards.labels.update', ['board' => $board, 'card' => $openCard]) }}" class="flex flex-col gap-3">
+                        {{-- Saved as soon as a label is ticked or unticked; the button is only needed without JavaScript. --}}
+                        <form method="POST" action="{{ route('client.boards.cards.labels.update', ['board' => $board, 'card' => $openCard]) }}" class="flex flex-col gap-3" data-panel-ajax data-auto-submit>
                             @csrf
                             @method('PUT')
                             <fieldset class="flex flex-wrap gap-2">
                                 <legend class="sr-only">Labels on this card</legend>
                                 @foreach ($labels as $label)
                                     <label class="flex cursor-pointer items-center gap-1.5 rounded-full border border-line py-0.5 ps-1.5 pe-2 text-xs has-checked:border-primary">
-                                        <input type="checkbox" name="label_ids[]" value="{{ $label->id }}" class="size-3.5 accent-primary" @checked($openCard->labels->contains($label))>
+                                        <input type="checkbox" id="card-label-{{ $label->id }}" name="label_ids[]" value="{{ $label->id }}" class="size-3.5 accent-primary" @checked($openCard->labels->contains($label))>
                                         <span class="size-2.5 rounded-full {{ $label->colour->swatchClasses() }}" aria-hidden="true"></span>
                                         {{ $label->name }}
                                     </label>
                                 @endforeach
                             </fieldset>
-                            <div>
+                            <noscript>
                                 <x-button type="submit" size="sm" class="w-full">Save labels</x-button>
-                            </div>
+                            </noscript>
                         </form>
                     @endif
                     @error('label_ids')
@@ -388,14 +432,11 @@
                     </div>
                 </form>
 
-                @if ($canManage)
-                    <form method="POST" action="{{ route('client.boards.cards.archive', ['board' => $board, 'card' => $openCard]) }}">
-                        @csrf
-                        <x-button type="submit" size="sm" class="w-full text-danger">Archive card</x-button>
-                    </form>
-                @endif
                     </div>
                 @endif
             </div>
         </div>
+
+        {{-- The card as it now looks on the board, swapped in by app.js after a background save. --}}
+        <template data-card-face-template>@include('client.boards.card-face', ['card' => $openCard])</template>
     </aside>

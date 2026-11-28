@@ -221,5 +221,104 @@ with sync_playwright() as p:
     check(drawer.is_hidden() and page.locator("[data-card-panel]").get_by_text("This card is archived.").is_visible(),
           "clicking an archived card opens it in the card drawer")
 
+    # Calendar: a card assigned to me with a due date shows on that day, and opens in the card drawer.
+    page.goto(BOARD_URL)
+    card_link = page.locator("[data-board] a[data-card-id]").first
+    calendar_title = card_link.locator("[data-card-title]").inner_text().strip()
+    card_link.click()
+    panel = page.locator("[data-card-panel-root] [data-card-panel]")
+    panel.wait_for()
+    panel.locator("button:has-text('Assign')").click()
+    page.wait_for_load_state("networkidle")
+    panel.wait_for()
+    due = page.evaluate("() => new Date().toISOString().slice(0, 10)")
+    panel.locator("#due_on").fill(due)
+    panel.locator("button:has-text('Save card')").click()
+    page.wait_for_load_state("networkidle")
+    page.goto(BOARD_URL.split("/boards/")[0] + "/calendar")
+    day = page.locator(f'[data-calendar-day="{due}"]')
+    check(day.locator("a[data-card-id]").filter(has_text=calendar_title).count() == 1,
+          "the calendar shows my card on its due date")
+    with page.expect_navigation():
+        page.select_option("#calendar-board", label="Browser check board")
+    check("board=" in page.url and page.locator("[data-auto-submit-button]").is_hidden(),
+          "choosing a board filters the calendar straight away")
+    check(page.locator(f'[data-calendar-day="{due}"] a[data-card-id]').count() == 1, "the filtered calendar still shows the card")
+    page.screenshot(path=f"{OUT_DIR}/calendar.png")
+    page.locator(f'[data-calendar-day="{due}"] a[data-card-id]').first.click()
+    page.locator("[data-card-panel-root] [data-card-panel]").wait_for()
+    check("/calendar" in page.url and "card=" in page.url, "a card on the calendar opens in the card drawer there")
+
+    # Labels and checklist save in the background: no page load, and the card on the board updates.
+    page.goto(BOARD_URL.rstrip("/") + "/edit")
+    page.fill("#new-label-name", "Urgent")
+    page.click("button:has-text('Add label')")
+    page.wait_for_load_state("networkidle")
+    page.goto(BOARD_URL)
+    page.evaluate("() => { window.stillSamePage = true; }")
+    card_link = page.locator("[data-board] a[data-card-id]").first
+    card_id = card_link.get_attribute("data-card-id")
+    card_link.click()
+    panel = page.locator("[data-card-panel-root] [data-card-panel]")
+    panel.wait_for()
+    check(panel.locator("button:has-text('Save labels')").count() == 0 or not panel.locator("button:has-text('Save labels')").is_visible(),
+          "the labels have no Save button")
+    with page.expect_response(lambda r: r.url.endswith("/labels") and r.request.method == "POST") as saved:
+        panel.get_by_label("Urgent").check()
+    check(saved.value.status == 200, "ticking a label saves it straight away")
+    page.wait_for_function("() => document.querySelector('[data-card-panel-status]')?.textContent === 'Saved the labels.'")
+    face = page.locator(f'[data-board] li[data-card]:has(a[data-card-id="{card_id}"])')
+    check(face.get_by_text("Urgent").count() == 1, "the card on the board shows the new label")
+    check(panel.get_by_label("Urgent").is_checked() and panel.get_by_label("Urgent").evaluate("el => el === document.activeElement"),
+          "the label stays ticked and keeps the focus")
+
+    number = panel.locator("[data-copy-card-number]").get_attribute("data-copy-card-number")
+    check(len(number) == 8 and number.isdigit() and f"card={number}" in page.url,
+          "the drawer shows an 8-digit Card ID, and the address uses it")
+    panel.locator("[data-copy-card-number]").click()
+    toast = page.locator("[data-toasts] p").last
+    toast.wait_for()
+    check(toast.inner_text() == f"Card ID {number} copied", "clicking the Card ID copies it and shows a toast")
+    page.screenshot(path=f"{OUT_DIR}/card-id-toast.png")
+    check(panel.locator(".h-nav button:has-text('Archive card')").is_visible(), "board administrators get Archive card in the drawer's header")
+    check([t.strip() for t in panel.get_by_role("tab").all_inner_texts()] == ["Edit", "Comments", "Checklist", "Logs"]
+          and panel.locator("#title").is_visible() and panel.locator("#new-checklist-item").is_hidden(),
+          "the card drawer has Edit, Comments, Checklist and Logs tabs, starting on Edit")
+    panel.get_by_role("tab", name="Checklist").click()
+    check(panel.locator("#new-checklist-item").is_visible() and panel.locator("#title").is_hidden(),
+          "the Checklist tab shows the checklist")
+    panel.locator("#new-checklist-item").fill("Check spelling")
+    with page.expect_response(lambda r: r.url.endswith("/checklist") and r.request.method == "POST"):
+        page.keyboard.press("Enter")
+    page.wait_for_function("() => document.querySelector('[data-card-panel-status]')?.textContent === 'Added to the checklist.'")
+    check(panel.locator("[data-panel-section='checklist'] li").filter(has_text="Check spelling").count() == 1
+          and panel.locator("#new-checklist-item").input_value() == ""
+          and panel.locator("#new-checklist-item").evaluate("el => el === document.activeElement"),
+          "adding a checklist item shows it and keeps the cursor in an empty box")
+    check("0/1" in face.inner_text(), "the card on the board shows the checklist count")
+    panel.get_by_role("checkbox", name="Tick Check spelling").click()
+    page.wait_for_function("() => document.querySelector('[data-card-panel-status]')?.textContent === 'Ticked.'")
+    check(panel.get_by_role("checkbox", name="Untick Check spelling").get_attribute("aria-checked") == "true"
+          and "1/1" in face.inner_text(), "ticking an item saves it and updates the board")
+    panel.get_by_role("button", name="Remove Check spelling").click()
+    page.wait_for_function("() => document.querySelector('[data-card-panel-status]')?.textContent === 'Removed from the checklist.'")
+    check(panel.locator("[data-panel-section='checklist'] li").count() == 0, "removing an item takes it off the list")
+    check(page.evaluate("() => window.stillSamePage === true") and "card=" in page.url,
+          "none of these reloaded the page")
+    check(panel.get_by_role("tab", name="Checklist").get_attribute("aria-selected") == "true",
+          "the Checklist tab stays open after background saves")
+    panel.get_by_role("tab", name="Logs").click()
+    logs = panel.locator("#logs").inner_text()
+    check("added the label Urgent" in logs and "removed" in logs, "the Logs tab lists the label and checklist changes")
+    panel.get_by_role("tab", name="Comments").click()
+    panel.locator("#comments textarea[name=body]").fill("Looks good")
+    panel.locator("#comments button:has-text('Comment')").click()
+    page.wait_for_load_state("networkidle")
+    page.locator("[data-card-panel]").first.wait_for()
+    comments_tab = page.locator("[data-card-panel] [role=tab]", has_text="Comments")
+    check(comments_tab.get_attribute("aria-selected") == "true" and page.locator("#comments p").filter(has_text="Looks good").first.is_visible(),
+          "after commenting, the drawer opens again on the Comments tab")
+    page.screenshot(path=f"{OUT_DIR}/background-saves.png")
+
     check(errors == [], "no JavaScript errors" + (": " + "; ".join(errors) if errors else ""))
     browser.close()
