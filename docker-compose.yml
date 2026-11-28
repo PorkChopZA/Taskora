@@ -10,6 +10,7 @@ services:
     networks:
       - default
       - posbizcore
+      - ideas2web
 
   web:
     image: nginx:1.27-alpine
@@ -35,13 +36,7 @@ services:
     networks:
       - default
       - posbizcore
-
-  # Development mail (plan Q4): catches every email the app sends. Web UI on http://localhost:8026.
-  mailpit:
-    image: axllent/mailpit:v1.33.0
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:8026:8025"
+      - ideas2web
 
 networks:
   default:
@@ -51,3 +46,9 @@ networks:
   posbizcore:
     external: true
     name: posbizcore_default
+
+  # The ideas2web stack's default network, where its Mailpit catches development mail (Taskora ADR-16).
+  # Web UI on http://localhost:8025.
+  ideas2web:
+    external: true
+    name: ideas2web_default

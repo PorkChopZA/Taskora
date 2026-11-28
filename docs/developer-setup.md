@@ -100,6 +100,7 @@ Notes:
 
 - The Compose project is named `taskora` (set with `name: taskora` at the top of `docker-compose.yml`), so containers are prefixed `taskora-`. Do not change it to another project's name: two folders with the same Compose project name replace each other's containers.
 - `app` joins `posbizcore_default` to reach the shared Postgres (section 4). The network must exist, so start the posbizcore stack first. Otherwise `docker compose up` fails with "network posbizcore_default declared as external, but could not be found".
+- `app` and `queue` also join `ideas2web_default` to send development mail to the ideas2web stack's Mailpit (ADR-16). Start the ideas2web stack first as well, or `docker compose up` fails with the same "declared as external" error for `ideas2web_default`.
 - `web` is bound to `127.0.0.1` on port 8083, matching the port table in section 6.
 
 ## 6. Start the environment
@@ -109,7 +110,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Expected services: `app` (PHP-FPM), `web` (Nginx), `queue` (the queue worker, which sends queued email such as assignment notices) and `mailpit` (development mail). After changing PHP code, run `docker compose exec app php artisan queue:restart` so the worker loads it.
+Expected services: `app` (PHP-FPM), `web` (Nginx), and `queue` (the queue worker, which sends queued email such as assignment notices). Development mail goes to the ideas2web Mailpit, not a Taskora container. After changing PHP code, run `docker compose exec app php artisan queue:restart` so the worker loads it.
 
 Host ports already in use by the other projects on this machine:
 
@@ -126,7 +127,7 @@ Use these ports for Taskora:
 | Web (Nginx) | 8083 | Set in `docker-compose.yml` |
 | Vite dev server | 5175 | Only if the frontend uses Vite. 5173 is taken by ideas2web, and 5174 is reserved for posbiz |
 | PostgreSQL | 5432 | Published by the posbizcore stack, not by Taskora (section 4) |
-| Mailpit web UI | 8026 | Set in `docker-compose.yml`. Every email the app sends lands here. SMTP (1025) is reachable only inside Docker, as `mailpit:1025` |
+| Mailpit web UI | 8025 | Published by the ideas2web stack, not by Taskora (ADR-16). Every email the app sends lands here, from `noreply@taskora.test`. SMTP is reachable only inside Docker, as `ideas2web-mailpit-1:1025` |
 
 If you add a service not listed here, run `docker ps` first to check its port is free.
 
@@ -140,7 +141,7 @@ docker compose exec app php artisan db:seed
 docker compose exec app php artisan taskora:create-platform-admin
 ```
 
-The app should be reachable at `http://localhost:8083`, and Mailpit at `http://localhost:8026`.
+The app should be reachable at `http://localhost:8083`, and Mailpit at `http://localhost:8025`.
 
 `db:seed` creates two development accounts, both with the password `password`: `admin@example.com` (a platform administrator) and `test@example.com`. `taskora:create-platform-admin` creates a real platform administrator: it asks for a name, an email and a password of at least 12 characters. Given the email of an existing user, it promotes that user and leaves their password unchanged. Platform administrators can only be created this way (ADR-6).
 
