@@ -38,3 +38,4 @@ Teams can reuse standard checklists across boards in two clicks. Template change
 
 ## Approval and evidence
 Approved by Charl on 2026-11-28 (Claude Code session, answer "yes").
+Implemented in: commit 0f16d08 (branch feature/board-administrators, see REL-24). Tests: `tests/Feature/Client/ChecklistTemplateControllerTest.php`, `tests/Feature/Client/CardChecklistTemplateControllerTest.php`.
