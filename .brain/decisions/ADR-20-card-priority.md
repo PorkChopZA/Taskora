@@ -37,3 +37,5 @@ Every card has a clear priority, and the board highlights critical, high and low
 
 ## Approval and evidence
 Approved by Charl on 2026-11-28 (Claude Code session, answer "yes").
+Implemented in: commit 4a5b52c (branch main, see REL-26). Tests: `tests/Feature/Client/CardPriorityControllerTest.php`.
+Implementation note: at Charl's request after approval, lists show the priority as a solid pastel dot with a tooltip instead of a written chip; the drawer still shows a chip.
