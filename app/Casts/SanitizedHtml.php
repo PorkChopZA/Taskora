@@ -61,7 +61,7 @@ class SanitizedHtml implements CastsAttributes
         $paragraphs = preg_split('/\R{2,}/', trim(str_replace("\r\n", "\n", $text)));
 
         return collect($paragraphs)
-            ->map(fn (string $paragraph): string => '<p>'.nl2br(e($paragraph), false).'</p>')
+            ->map(fn (string $paragraph): string => '<p>'.preg_replace('/\R/', '<br>', e($paragraph)).'</p>')
             ->implode('');
     }
 

@@ -4,9 +4,11 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Card descriptions become rich text (ADR-15). Existing plain-text descriptions are escaped, with blank
- * lines becoming paragraphs and single line breaks becoming <br>. Descriptions that already contain tags
- * are left alone. The conversion is written out here, not borrowed from app code, so it never changes.
+ * Card descriptions become rich text (ADR-15). Before this migration every description was plain text, so
+ * every one is escaped, with blank lines becoming paragraphs and single line breaks becoming <br>. Text that
+ * merely looks like HTML (for example "a <b> c") is escaped too: descriptions are output unescaped after
+ * this, so leaving it alone would let old text run as HTML. The conversion is written out here, not
+ * borrowed from app code, so it never changes.
  */
 return new class extends Migration
 {
@@ -14,13 +16,9 @@ return new class extends Migration
     {
         DB::table('cards')->whereNotNull('description')->orderBy('id')->chunkById(500, function ($cards): void {
             foreach ($cards as $card) {
-                if (str_contains($card->description, '<')) {
-                    continue;
-                }
-
                 $paragraphs = preg_split('/\R{2,}/', trim(str_replace("\r\n", "\n", $card->description)));
                 $html = implode('', array_map(
-                    fn (string $paragraph): string => '<p>'.nl2br(htmlspecialchars($paragraph, ENT_QUOTES | ENT_HTML5, 'UTF-8'), false).'</p>',
+                    fn (string $paragraph): string => '<p>'.preg_replace('/\R/', '<br>', htmlspecialchars($paragraph, ENT_QUOTES | ENT_HTML5, 'UTF-8')).'</p>',
                     $paragraphs,
                 ));
 

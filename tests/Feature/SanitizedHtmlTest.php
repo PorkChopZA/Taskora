@@ -8,6 +8,7 @@ use App\Models\Card;
 use App\Models\Client;
 use App\Models\Membership;
 use App\Models\Swimlane;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -19,12 +20,15 @@ class SanitizedHtmlTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * The sanitiser (symfony/html-sanitizer 8) writes line breaks as <br />; browsers treat it like <br>.
+     */
     public function test_the_editors_formatting_is_kept(): void
     {
         $html = '<h2>Goals</h2><h3>Detail</h3><p><strong>Bold</strong> <em>italic</em> <s>gone</s> <code>x()</code><br>next line</p>'
             .'<ul><li>One</li></ul><ol><li>First</li></ol><blockquote><p>Quoted</p></blockquote><pre><code>code block</code></pre>';
 
-        $this->assertSame($html, SanitizedHtml::clean($html));
+        $this->assertSame(str_replace('<br>', '<br />', $html), SanitizedHtml::clean($html));
     }
 
     /**
@@ -51,12 +55,22 @@ class SanitizedHtmlTest extends TestCase
         $this->assertSame($expected, SanitizedHtml::clean($input));
     }
 
+    /**
+     * The sanitiser writes = and @ in addresses as character references (&#61; and &#64;); browsers read them
+     * back as the same address.
+     */
     public function test_links_keep_safe_addresses_and_open_safely(): void
     {
+        $clean = SanitizedHtml::clean('<p><a href="https://example.com/a?b=1">site</a> <a href="mailto:a@example.com">mail</a></p>');
+
         $this->assertSame(
-            '<p><a href="https://example.com/a?b=1" rel="noopener noreferrer nofollow" target="_blank">site</a> <a href="mailto:a@example.com" rel="noopener noreferrer nofollow" target="_blank">mail</a></p>',
-            SanitizedHtml::clean('<p><a href="https://example.com/a?b=1">site</a> <a href="mailto:a@example.com">mail</a></p>'),
+            '<p><a href="https://example.com/a?b&#61;1" rel="noopener noreferrer nofollow" target="_blank">site</a> <a href="mailto:a&#64;example.com" rel="noopener noreferrer nofollow" target="_blank">mail</a></p>',
+            $clean,
         );
+
+        $links = HTMLDocument::createFromString('<!doctype html><body>'.$clean, LIBXML_NOERROR)->querySelectorAll('a');
+        $this->assertSame('https://example.com/a?b=1', $links[0]->getAttribute('href'));
+        $this->assertSame('mailto:a@example.com', $links[1]->getAttribute('href'));
     }
 
     public function test_pasted_wrappers_go_but_their_text_stays(): void
@@ -64,12 +78,20 @@ class SanitizedHtmlTest extends TestCase
         $this->assertSame('<p>Hello world</p>', SanitizedHtml::clean('<div><p><span style="font-weight:bold">Hello</span> <u>world</u></p></div>'));
     }
 
+    /**
+     * Plain text means text without tags (ADR-15). Text with a tag in it is treated as HTML and cleaned instead.
+     */
     public function test_plain_text_becomes_escaped_paragraphs(): void
     {
         $this->assertSame(
-            '<p>First line<br>second &lt;b&gt;line&lt;/b&gt;</p><p>New paragraph</p>',
-            SanitizedHtml::clean("First line\nsecond <b>line</b>\n\nNew paragraph"),
+            '<p>First line<br />second line &amp; more &gt; less</p><p>New paragraph</p>',
+            SanitizedHtml::clean("First line\nsecond line & more > less\n\nNew paragraph"),
         );
+    }
+
+    public function test_text_with_a_tag_is_cleaned_as_html(): void
+    {
+        $this->assertSame('Hi <b>there</b>', SanitizedHtml::clean('Hi <b>there</b><script>x</script>'));
     }
 
     public function test_empty_content_is_stored_as_null(): void
