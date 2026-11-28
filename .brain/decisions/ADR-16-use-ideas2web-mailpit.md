@@ -35,3 +35,4 @@ One inbox for development mail, and port 8026 is free. Taskora now depends on tw
 
 ## Approval and evidence
 Approved by Charl on 2026-11-28 (Claude Code session, answer "yes").
+Implemented in: commit 4ff8bc0 (branch CB/Styling-uptdates, see REL-20). Tests: none (configuration only); checked with a test email to the ideas2web Mailpit.
