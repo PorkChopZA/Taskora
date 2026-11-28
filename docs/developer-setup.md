@@ -159,7 +159,8 @@ Set the Database field to `taskora_dev`. If it is left empty, some clients conne
 
 ## 9. Daily workflow
 
-- Tests: `docker compose exec app php artisan test`
+- Tests: `docker compose exec -u www-data -e HOME=/tmp app php artisan test`
+- Run Artisan commands that write files (tests, `view:cache`, `make:*`, `tinker`) as `www-data`, as above. `docker compose exec app …` runs as root, and root-owned files in `storage/` break the app with `touch(): Utime failed: Operation not permitted` (KN-13). To repair: `docker compose exec app chown -R www-data:www-data storage bootstrap/cache`.
 - Branches: `feature/<short-name>` or `fix/<short-name>`, one per change.
 - Pull requests: every change goes into `main` through a PR with at least one review, and tests must pass before merge.
 - Project brain: follow `docs/brain-setup.md`. Write a release note after every commit, and an ADR before any architectural decision.
