@@ -43,3 +43,5 @@ Card addresses are short and shareable, and the number is easy to quote. Members
 
 ## Approval and evidence
 Approved by Charl on 2026-11-28 (Claude Code session, answer "yes").
+Implemented in: commit 9ea72cf (branch feature/board-administrators, see REL-23). Tests: `tests/Feature/Client/CardNumberTest.php`, `tests/Feature/CardNumbersMigrationTest.php`.
+Implementation note: a clashing insert is not retried. PostgreSQL aborts the surrounding transaction after a failed insert, so a retry inside it can't work. A new number is checked as unused before it is used (`Card::unusedNumber()`); if two cards still drew the same number at the same instant, the unique index makes that save fail rather than store a duplicate.
