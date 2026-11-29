@@ -43,4 +43,4 @@ Scripts or notes that call `taskora:*` commands must use `i2wt:*`. Viewers lose 
 
 ## Approval and evidence
 Approval: pending.
-Implemented in: not yet committed. Tests: `tests/Feature/CreatePlatformAdminTest.php`, `tests/Feature/BrowserFixtureTest.php` and `tests/Feature/Admin/ClientControllerTest.php` were updated, but not run (no PHP on the host and Docker was not reachable on 2026-11-29).
+Implemented in 0860f07 (main). Tests: `tests/Feature/CreatePlatformAdminTest.php`, `tests/Feature/BrowserFixtureTest.php` and `tests/Feature/Admin/ClientControllerTest.php` were updated; the full suite passed (540 tests) on 2026-11-29 before the commit.

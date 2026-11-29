@@ -53,4 +53,4 @@ The old `taskora_dev` database and `taskora` role on the posbizcore Postgres ser
 
 ## Approval and evidence
 Approved by Charl on 2026-11-28 (Claude Code session).
-Implemented in: not yet committed. Tests: the existing suite (runs on SQLite).
+Implemented in 0860f07 (main). Tests: the existing suite (runs on SQLite), 540 passed on 2026-11-29.

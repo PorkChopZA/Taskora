@@ -51,4 +51,4 @@ Options 1 and 4, as Charl chose on 2026-11-29 in a Claude Code session.
 
 ## Approval and evidence
 Approval: pending. Charl chose the routing and build options; the ADR as written awaits approval.
-Implemented in: not yet committed. Checked locally on 2026-11-29: both image targets built; with the dev database, `/up` and `/` answered 200 through a test copy of the i2w-web proxy block, URLs used `https://taskboard.i2w.co.za`, cookies were `secure`, nginx logged the IP from `CF-Connecting-IP`, and the proxy kept running (502) with i2wT stopped. Not deployed.
+Implemented in e396b77 (main). Checked locally on 2026-11-29: both image targets built; with the dev database, `/up` and `/` answered 200 through a test copy of the i2w-web proxy block, URLs used `https://taskboard.i2w.co.za`, cookies were `secure`, nginx logged the IP from `CF-Connecting-IP`, and the proxy kept running (502) with i2wT stopped. Not deployed.

@@ -38,4 +38,4 @@ After changing `MAIL_HOST`, clear the config cache and run `php artisan queue:re
 
 ## Approval and evidence
 Approval: pending.
-Implemented in: not yet committed. Tests: none (configuration only); SMTP greeting from `shared-mailpit:1025` checked from the `app` container.
+Implemented in 0860f07 (main). Tests: none (configuration only); SMTP greeting from `shared-mailpit:1025` checked from the `app` container.
