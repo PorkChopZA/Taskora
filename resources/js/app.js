@@ -282,6 +282,49 @@ document.addEventListener('change', (event) => {
     event.target.closest?.('form[data-auto-submit]')?.requestSubmit();
 });
 
+// Incoming cards chart on the Overview (ADR-24): a filter change fetches just the chart and swaps it in place,
+// keeping the old one dimmed until the new one arrives. The address bar keeps the filters, so a reload shows
+// the same chart. Without JavaScript the form reloads the Overview instead.
+document.addEventListener('submit', async (event) => {
+    const form = event.target.closest?.('form[data-incoming-cards-form]');
+
+    if (!form) {
+        return;
+    }
+
+    event.preventDefault();
+
+    const wrapper = form.closest('[data-incoming-cards]');
+    const query = new URLSearchParams(new FormData(form)).toString();
+
+    wrapper.setAttribute('aria-busy', 'true');
+
+    const response = await fetch(`${form.dataset.incomingCardsUrl}?${query}`, {
+        credentials: 'same-origin',
+        headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+    }).catch(() => null);
+
+    if (!response?.ok) {
+        wrapper.removeAttribute('aria-busy');
+        showToast('Could not load the chart. Reload the page and try again.');
+
+        return;
+    }
+
+    const fresh = document.createRange().createContextualFragment(await response.text()).querySelector('[data-incoming-cards]');
+    const focusedName = form.contains(document.activeElement) ? document.activeElement.name : null;
+
+    fresh.querySelectorAll('[data-auto-submit-button]').forEach((button) => {
+        button.hidden = true;
+    });
+    wrapper.replaceWith(fresh);
+    window.history.replaceState(null, '', `${form.action}?${query}`);
+
+    if (focusedName) {
+        fresh.querySelector(`[name="${focusedName}"]:checked, select[name="${focusedName}"]`)?.focus();
+    }
+});
+
 // Checklist template picker in the card drawer (ADR-19): the search box (shown only with JavaScript) narrows
 // the dropdown to the templates whose names match, and picks the first match.
 document.addEventListener('input', (event) => {

@@ -63,6 +63,7 @@ class SetCurrentClientTest extends TestCase
             'assign' => ['post', 'client.boards.cards.assignees.store'],
             'unassign' => ['delete', 'client.boards.cards.assignees.destroy'],
             'my tasks' => ['get', 'client.my-tasks'],
+            'incoming cards' => ['get', 'client.incoming-cards'],
             'calendar' => ['get', 'client.calendar'],
             'card drawer' => ['get', 'client.cards.panel'],
             'add comment' => ['post', 'client.boards.cards.comments.store'],

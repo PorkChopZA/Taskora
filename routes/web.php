@@ -23,6 +23,7 @@ use App\Http\Controllers\Client\ChecklistItemController;
 use App\Http\Controllers\Client\ChecklistItemMoveController;
 use App\Http\Controllers\Client\ChecklistTemplateController;
 use App\Http\Controllers\Client\HomeController;
+use App\Http\Controllers\Client\IncomingCardsController;
 use App\Http\Controllers\Client\InvitationController;
 use App\Http\Controllers\Client\LabelController;
 use App\Http\Controllers\Client\MemberController;
@@ -84,6 +85,8 @@ Route::middleware(['auth', SetCurrentClient::class])
     ->name('client.')
     ->group(function () {
         Route::get('/', HomeController::class)->name('home');
+        // The Overview's incoming cards chart on its own, for app.js to swap in when a filter changes (ADR-24).
+        Route::get('/incoming-cards', IncomingCardsController::class)->name('incoming-cards');
         Route::get('/my-tasks', MyTasksController::class)->name('my-tasks');
         Route::get('/calendar', CalendarController::class)->name('calendar');
         // The card drawer on its own, opened by app.js over the current page. {card} via the client's cards.

@@ -14,7 +14,7 @@ use Illuminate\View\View;
 
 /**
  * A client's home page (plan Phase 6): cards that need attention, recent changes, boards and the team,
- * all from real data. Only active cards count: not archived, on an active swimlane of an active board.
+ * and a chart of incoming cards (ADR-24), all from real data. Only active cards count: not archived, on an active swimlane of an active board.
  */
 class HomeController extends Controller
 {
@@ -28,6 +28,7 @@ class HomeController extends Controller
         $today = $request->user()->localToday()->toDateString();
 
         return view('client.home', [
+            'incomingCards' => IncomingCardsController::chart($request, $client),
             'client' => $client,
             'today' => $request->user()->localToday(),
             'assignedToMe' => $this->activeCards($client)

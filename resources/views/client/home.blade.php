@@ -33,6 +33,8 @@
                 </x-button>
             </div>
         </x-card>
+    @else
+        @include('client.incoming-cards', $incomingCards)
     @endif
 
     <div class="columns-1 gap-4 sm:columns-2 lg:columns-3">
