@@ -1,0 +1,75 @@
+# Live server stack for https://taskboard.i2w.co.za (ADR-25). Built on the server from this checkout
+# in /opt/i2wt. Full steps: docs/Installation_on_server.md.
+#
+# One-time setup on the server:
+#   docker network create edge        # shared with Ideas2Web's i2w-web, which proxies to us
+#   cp .env.production.example .env   # then fill in the secrets (never commit them)
+#   (create the i2wt database and user on shared-mysql, as in docs/developer-setup.md section 4)
+#
+# Each deploy:
+#   git pull
+#   docker compose -f docker-compose.prod.yml build
+#   docker compose -f docker-compose.prod.yml run --rm app php artisan migrate --force
+#   docker compose -f docker-compose.prod.yml up -d --remove-orphans
+#
+# Nothing here publishes a host port. Ideas2Web's i2w-web owns 80/443 and forwards
+# taskboard.i2w.co.za to the alias taskboard-web on the edge network.
+
+name: i2wt
+
+x-app: &app
+    build:
+        context: .
+        dockerfile: docker/production/Dockerfile
+        target: app
+    image: i2wt-app:latest
+    env_file: .env
+    restart: unless-stopped
+    volumes:
+        # Local files survive container replacement
+        - storage:/var/www/html/storage/app
+    networks:
+        - default
+        - shared-db
+
+services:
+    app:
+        <<: *app
+
+    # Queue worker (ADR-11). It keeps code in memory; `up -d` after a build recreates it.
+    queue:
+        <<: *app
+        command: ['php', 'artisan', 'queue:work', '--tries=3', '--backoff=10', '--sleep=3', '--max-time=3600']
+        stop_grace_period: 70s
+
+    web:
+        build:
+            context: .
+            dockerfile: docker/production/Dockerfile
+            target: web
+        image: i2wt-web:latest
+        restart: unless-stopped
+        depends_on:
+            - app
+        networks:
+            default:
+            edge:
+                aliases:
+                    - taskboard-web
+
+volumes:
+    storage:
+
+networks:
+    default:
+        driver: bridge
+
+    # The shared-db stack's network, where shared-mysql lives (ADR-21)
+    shared-db:
+        external: true
+        name: shared-db
+
+    # Shared with Ideas2Web's i2w-web, the server's TLS front door (ADR-25)
+    edge:
+        external: true
+        name: edge
