@@ -37,3 +37,4 @@ The Overview shows how much new work arrives and when, per board or just for the
 
 ## Approval and evidence
 Approved by Charl on 2026-11-29 (Claude Code session, answer "Approve").
+Implemented in: commit 6d349a6 (branch main, see REL-28). Tests: `tests/Feature/Client/IncomingCardsControllerTest.php`, `tests/Feature/SetCurrentClientTest.php`.
