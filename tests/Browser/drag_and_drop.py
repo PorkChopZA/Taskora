@@ -1,7 +1,7 @@
 """Real-browser check of board drag and drop (ADR-8, ADR-14) and of opening cards in a drawer without
 leaving the page.
 
-Runs against throwaway data from `php artisan taskora:browser-fixture create`, passed in through the
+Runs against throwaway data from `php artisan i2wt:browser-fixture create`, passed in through the
 BOARD_URL, EMAIL and PASSWORD environment variables. Use tests/Browser/run.sh rather than running this
 file directly. Exits non-zero on the first failed check.
 """

@@ -1,11 +1,11 @@
-# Taskora
+# i2wT
 
-Taskora is a Laravel application. It runs in Docker (PHP-FPM and Nginx) and uses a PostgreSQL database on the shared posbizcore server.
+i2wT is a Laravel application. It runs in Docker (PHP-FPM and Nginx) and uses a MySQL database on the shared MySQL server (`shared-mysql`).
 
 - Developer setup: [docs/developer-setup.md](docs/developer-setup.md)
 - Project brain (decisions, release notes, knowledge): [.brain/README.md](.brain/README.md), rules in [docs/brain-setup.md](docs/brain-setup.md)
 
-Quick start, once the posbizcore stack is running and `.env` is set up:
+Quick start, once the `shared-db` stack is running and `.env` is set up:
 
 ```bash
 docker compose up -d --build

@@ -1,7 +1,7 @@
 
-Use the console command from Phase 0. Run it from the Taskora folder with -it, so you can type the password at a hidden prompt:
+Use the console command from Phase 0. Run it from the i2wT folder with -it, so you can type the password at a hidden prompt:
 
-docker compose exec -it -u www-data app php artisan taskora:create-platform-admin
+docker compose exec -it -u www-data app php artisan i2wt:create-platform-admin
 
 It asks for:
 1. Email address. This is what you sign in with.
@@ -10,7 +10,7 @@ It asks for:
 
 You can also pass the name and email up front, and it will then only ask for the password:
 
-docker compose exec -it -u www-data app php artisan taskora:create-platform-admin --name="Charl" --email="you@yourdomain.com"
+docker compose exec -it -u www-data app php artisan i2wt:create-platform-admin --name="Charl" --email="you@yourdomain.com"
 
 Then sign in at http://localhost:8083. You'll see Platform → Clients in the sidebar, where you create clients and invite their administrators.
 

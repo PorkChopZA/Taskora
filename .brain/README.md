@@ -1,6 +1,6 @@
-# Taskora project brain
+# i2wT project brain
 
-This folder records Taskora's decisions, release notes and knowledge. The full rules are in `docs/brain-setup.md`.
+This folder records i2wT's decisions, release notes and knowledge. The full rules are in `docs/brain-setup.md`.
 
 - decisions/: ADRs. Format: ADR-<n>-<slug>.md. Status: Draft, Accepted, or Superseded.
 - release-notes/: one note per commit. Format: REL-<n>-<slug>.md.

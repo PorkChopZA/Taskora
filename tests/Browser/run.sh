@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Real-browser check of board drag and drop (ADR-8, ADR-14). Run from anywhere:
 #   tests/Browser/run.sh
-# Needs the Taskora containers running and the front-end built. Creates throwaway data, runs Chromium
+# Needs the i2wT containers running and the front-end built. Creates throwaway data, runs Chromium
 # through Playwright in Docker against http://localhost:8083, and always deletes the data afterwards.
 set -euo pipefail
 
@@ -12,7 +12,7 @@ OUT_DIR="${OUT_DIR:-$(mktemp -d)}"
 SLUG=""
 cleanup() {
     if [[ -n "$SLUG" ]]; then
-        docker compose exec -T -u www-data app php artisan taskora:browser-fixture delete --slug="$SLUG" >/dev/null
+        docker compose exec -T -u www-data app php artisan i2wt:browser-fixture delete --slug="$SLUG" >/dev/null
     fi
 }
 trap cleanup EXIT
@@ -24,7 +24,7 @@ while IFS='=' read -r key value; do
         PASSWORD) PASSWORD="$value" ;;
         BOARD_URL) BOARD_URL="$value" ;;
     esac
-done < <(docker compose exec -T -u www-data app php artisan taskora:browser-fixture create)
+done < <(docker compose exec -T -u www-data app php artisan i2wt:browser-fixture create)
 
 echo "Fixture: $SLUG. Screenshots: $OUT_DIR"
 

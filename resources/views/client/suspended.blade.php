@@ -1,6 +1,6 @@
 <x-layouts.guest title="Client suspended">
     <h1 class="text-xl font-semibold text-ink">{{ $client->name }} is suspended</h1>
-    <p class="mt-2 text-sm">This client's pages are unavailable for now. Nothing has been deleted. Contact the Taskora team if you think this is a mistake.</p>
+    <p class="mt-2 text-sm">This client's pages are unavailable for now. Nothing has been deleted. Contact the i2wT team if you think this is a mistake.</p>
 
     <div class="mt-6 flex flex-wrap gap-2">
         <x-button :href="route('dashboard')">Your other clients</x-button>

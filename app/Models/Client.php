@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * A tenant (ADR-5): a company or team using Taskora. Platform administrators create and suspend clients.
+ * A tenant (ADR-5): a company or team using i2wT. Platform administrators create and suspend clients.
  */
 #[Fillable(['name', 'slug'])]
 class Client extends Model
@@ -34,7 +34,7 @@ class Client extends Model
     /**
      * Container key for the client whose page is being handled (set by SetCurrentClient).
      */
-    public const CURRENT = 'taskora.current-client';
+    public const CURRENT = 'i2wt.current-client';
 
     /**
      * The client whose page is being handled, or null outside client pages (admin pages, console, jobs).

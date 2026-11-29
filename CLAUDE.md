@@ -146,7 +146,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 </laravel-boost-guidelines>
 
-# Taskora project brain
+# i2wT project brain
 
 This project keeps a `.brain/` folder for decisions (ADRs), release notes (one per commit) and knowledge notes. Follow `docs/brain-setup.md` for every commit and every decision:
 

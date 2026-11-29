@@ -77,11 +77,11 @@ async function saveMove(url, body) {
 
 function rememberOrigin(event) {
     event.item.dataset.originIndex = String(Array.prototype.indexOf.call(event.from.children, event.item));
-    event.item.taskoraOrigin = { parent: event.from, next: event.item.nextElementSibling };
+    event.item.i2wtOrigin = { parent: event.from, next: event.item.nextElementSibling };
 }
 
 function putBack(item) {
-    const origin = item.taskoraOrigin;
+    const origin = item.i2wtOrigin;
 
     if (origin) {
         origin.parent.insertBefore(item, origin.next);

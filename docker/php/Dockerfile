@@ -3,8 +3,8 @@ FROM php:8.4-fpm
 ARG UID=1000
 ARG GID=1000
 
-RUN apt-get update && apt-get install -y libpq-dev libicu-dev libzip-dev git unzip \
-    && docker-php-ext-install pdo_pgsql bcmath intl zip pcntl \
+RUN apt-get update && apt-get install -y libicu-dev libzip-dev git unzip \
+    && docker-php-ext-install pdo_mysql bcmath intl zip pcntl \
     && rm -rf /var/lib/apt/lists/*
 
 # Match www-data to the host user so the bind-mounted storage/ and bootstrap/cache are writable

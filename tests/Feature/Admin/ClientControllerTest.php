@@ -121,7 +121,7 @@ class ClientControllerTest extends TestCase
             'spaces' => ['acme design', 'The slug may only use lowercase letters, numbers and single hyphens.'],
             'double hyphen' => ['acme--design', 'The slug may only use lowercase letters, numbers and single hyphens.'],
             'leading hyphen' => ['-acme', 'The slug may only use lowercase letters, numbers and single hyphens.'],
-            'reserved' => ['admin', 'That slug is reserved by Taskora. Choose another.'],
+            'reserved' => ['admin', 'That slug is reserved by i2wT. Choose another.'],
         ];
     }
 

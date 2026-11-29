@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
  * cards. "create" prints KEY=value lines for tests/Browser/run.sh; "delete" removes everything again.
  * Refuses to run outside the local and testing environments.
  */
-#[Signature('taskora:browser-fixture {action : create or delete} {--slug= : The fixture client slug to delete}')]
+#[Signature('i2wt:browser-fixture {action : create or delete} {--slug= : The fixture client slug to delete}')]
 #[Description('Create or delete throwaway data for the browser check in tests/Browser')]
 class BrowserFixture extends Command
 {

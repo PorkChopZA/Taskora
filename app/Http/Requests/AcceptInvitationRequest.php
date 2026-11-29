@@ -6,7 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 
 /**
- * Accept an invitation (ADR-6). Someone new to Taskora also chooses a name and password; a signed-in
+ * Accept an invitation (ADR-6). Someone new to i2wT also chooses a name and password; a signed-in
  * user only confirms.
  */
 class AcceptInvitationRequest extends FormRequest

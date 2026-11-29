@@ -1,6 +1,6 @@
-# Set up the Taskora project brain (.brain)
+# Set up the i2wT project brain (.brain)
 
-Taskora keeps a `.brain/` folder at the root of the repository. It records three things over the life of the project: decisions made during development, release notes for each change, and knowledge notes for later reference. Once it exists, follow the rules in this document for every commit and every decision.
+i2wT keeps a `.brain/` folder at the root of the repository. It records three things over the life of the project: decisions made during development, release notes for each change, and knowledge notes for later reference. Once it exists, follow the rules in this document for every commit and every decision.
 
 ## Purpose
 
@@ -27,7 +27,7 @@ Taskora keeps a `.brain/` folder at the root of the repository. It records three
 
 ## Step 3: Timestamps, authors and privacy
 
-- Timestamps use the form `YYYY-MM-DD HH:MM <IANA timezone>`, for example `2026-11-03 13:42 Africa/Johannesburg`. Taskora's default is `Africa/Johannesburg`; use the person's own timezone if it differs. Get the current time from the system clock, not from memory.
+- Timestamps use the form `YYYY-MM-DD HH:MM <IANA timezone>`, for example `2026-11-03 13:42 Africa/Johannesburg`. i2wT's default is `Africa/Johannesburg`; use the person's own timezone if it differs. Get the current time from the system clock, not from memory.
 - Author is the name of the person the work is for. Add `(recorded with Claude Code)` when you wrote the entry. Do not write email addresses into entries.
 
 ## Step 4: Decisions (ADRs)
@@ -160,9 +160,9 @@ Files, line numbers, docs, PRs or tests. Use paths relative to the repository.
 ## README template for .brain/README.md
 
 ```
-# Taskora project brain
+# i2wT project brain
 
-This folder records Taskora's decisions, release notes and knowledge. The full rules are in `docs/brain-setup.md`.
+This folder records i2wT's decisions, release notes and knowledge. The full rules are in `docs/brain-setup.md`.
 
 - decisions/: ADRs. Format: ADR-<n>-<slug>.md. Status: Draft, Accepted, or Superseded.
 - release-notes/: one note per commit. Format: REL-<n>-<slug>.md.

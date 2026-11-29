@@ -1,13 +1,13 @@
-# Taskora plan v0.1: multi-tenant Kanban
+# i2wT plan v0.1: multi-tenant Kanban
 
 Date: 2026-11-27
 Status: Approved by Charl on 2026-11-27. The decisions it relies on are ADR-5 to ADR-8 in `.brain/decisions/`, all Accepted.
 
-## 1. What Taskora is
+## 1. What i2wT is
 
-Taskora is a multi-tenant Kanban application, in the spirit of Trello.
+i2wT is a multi-tenant Kanban application, in the spirit of Trello.
 
-- A **platform administrator** (the Taskora operator) creates **clients**. A client is a tenant: a company or team using Taskora.
+- A **platform administrator** (the i2wT operator) creates **clients**. A client is a tenant: a company or team using i2wT.
 - The platform administrator invites a person from the client to be that client's **client administrator**.
 - The client administrator invites the rest of their people as **members**.
 - Inside a client, people create **boards**. A board has **swimlanes**, and each swimlane holds **cards**. Cards move between swimlanes and are reordered by drag and drop.
@@ -15,7 +15,7 @@ Taskora is a multi-tenant Kanban application, in the spirit of Trello.
 
 ## 2. Where we are today
 
-- Laravel 13, PHP 8.4, PostgreSQL 17 on the shared posbizcore server, with a dedicated `taskora` role (ADR-1).
+- Laravel 13, PHP 8.4, PostgreSQL 17 on the shared posbizcore server, with a dedicated `i2wt` role (ADR-1).
 - Email and password sign-in at `/`, with rate limiting (ADR-2). No registration and no password reset yet.
 - Laravel Boost for AI-assisted development (ADR-3).
 - The dashboard-ui theme and component kit, with a dashboard showing **sample data** (ADR-4).
@@ -26,7 +26,7 @@ Taskora is a multi-tenant Kanban application, in the spirit of Trello.
 
 | Term | Meaning |
 |---|---|
-| Platform administrator | Runs Taskora itself. Creates and suspends clients and invites their first administrator. Not a member of any client by default. |
+| Platform administrator | Runs i2wT itself. Creates and suspends clients and invites their first administrator. Not a member of any client by default. |
 | Client | A tenant. Owns its boards, swimlanes and cards. Identified in URLs by a slug, for example `/acme/boards`. |
 | Client administrator | A member of a client with the `Admin` role. Invites and removes members, and manages all of the client's boards. |
 | Member | A member of a client with the `Member` role. Works on the client's boards. |
@@ -76,7 +76,7 @@ Status: done on 2026-11-27 (branch `feature/phase-0-foundations`, see REL-8).
 
 - Accept ADR-5 to ADR-8.
 - Change the default `users` migration to UUIDv7 and add `is_platform_admin`. Nothing outside development uses the database yet, so we edit the migration and run `migrate:fresh`.
-- `php artisan taskora:create-platform-admin` creates the first platform administrator from the console. Update the seeder.
+- `php artisan i2wt:create-platform-admin` creates the first platform administrator from the console. Update the seeder.
 - Add a Mailpit container to `docker-compose.yml` for development mail, with its web UI on host port 8026 (Q4).
 - Keep the sample dashboard until Phase 2, when it becomes the "your clients" page.
 
@@ -149,5 +149,5 @@ Answered by Charl on 2026-11-27: Q1, Q2 and Q4. Q3 and Q5 follow the plan's defa
 - **Q1. Swimlanes or columns?** Answered: columns, like Trello lists. Cards move left and right between swimlanes. True swimlanes (rows and columns) are out of scope.
 - **Q2. Can one person belong to more than one client?** Answered: yes, with a role in each (ADR-6). The UI needs a client switcher.
 - **Q3. Board visibility.** The plan lets every member of a client see every board in it. Private boards come later.
-- **Q4. Development mail.** Answered: a Mailpit container in Taskora's `docker-compose.yml`, web UI on port 8026.
-- **Q5. Client URLs.** The plan puts the client slug in the path (`/acme/boards`). Subdomains (`acme.taskora.app`) are possible later but need wildcard DNS and TLS.
+- **Q4. Development mail.** Answered: a Mailpit container in i2wT's `docker-compose.yml`, web UI on port 8026.
+- **Q5. Client URLs.** The plan puts the client slug in the path (`/acme/boards`). Subdomains (`acme.i2wt.app`) are possible later but need wildcard DNS and TLS.

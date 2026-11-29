@@ -2,7 +2,7 @@
 
 - Created: 2026-11-27 18:52 Africa/Johannesburg
 - Author: Charl (recorded with Claude Code)
-- Status: Accepted
+- Status: Superseded by ADR-21
 - Supersedes: None
 
 ## Context

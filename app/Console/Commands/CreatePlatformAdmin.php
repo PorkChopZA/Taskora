@@ -12,7 +12,7 @@ use Illuminate\Validation\Rules\Password;
 /**
  * Platform administrators are created only from the console, never through the web (ADR-6).
  */
-#[Signature('taskora:create-platform-admin {--name= : Full name} {--email= : Email address used to sign in}')]
+#[Signature('i2wt:create-platform-admin {--name= : Full name} {--email= : Email address used to sign in}')]
 #[Description('Create a platform administrator, or promote an existing user to one')]
 class CreatePlatformAdmin extends Command
 {

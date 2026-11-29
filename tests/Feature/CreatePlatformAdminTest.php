@@ -16,7 +16,7 @@ class CreatePlatformAdminTest extends TestCase
 
     public function test_creates_a_platform_administrator_with_a_uuid_v7_id(): void
     {
-        $this->artisan('taskora:create-platform-admin', ['--name' => 'Nomvula Khumalo', '--email' => 'Nomvula@Example.com'])
+        $this->artisan('i2wt:create-platform-admin', ['--name' => 'Nomvula Khumalo', '--email' => 'Nomvula@Example.com'])
             ->expectsQuestion('Password (at least 12 characters)', self::PASSWORD)
             ->expectsQuestion('Confirm the password', self::PASSWORD)
             ->expectsOutput('Created platform administrator nomvula@example.com.')
@@ -32,7 +32,7 @@ class CreatePlatformAdminTest extends TestCase
 
     public function test_asks_for_the_name_and_email_when_they_are_not_given(): void
     {
-        $this->artisan('taskora:create-platform-admin')
+        $this->artisan('i2wt:create-platform-admin')
             ->expectsQuestion('Email address', 'admin@example.com')
             ->expectsQuestion('Full name', 'Platform Admin')
             ->expectsQuestion('Password (at least 12 characters)', self::PASSWORD)
@@ -47,7 +47,7 @@ class CreatePlatformAdminTest extends TestCase
         $user = User::factory()->create(['email' => 'lerato@example.com']);
         $passwordHash = $user->password;
 
-        $this->artisan('taskora:create-platform-admin', ['--email' => 'lerato@example.com'])
+        $this->artisan('i2wt:create-platform-admin', ['--email' => 'lerato@example.com'])
             ->expectsOutput('lerato@example.com already has an account. It is now a platform administrator, and its password is unchanged.')
             ->assertSuccessful();
 
@@ -59,7 +59,7 @@ class CreatePlatformAdminTest extends TestCase
 
     public function test_rejects_an_invalid_email_address(): void
     {
-        $this->artisan('taskora:create-platform-admin', ['--name' => 'Nomvula Khumalo', '--email' => 'not-an-email'])
+        $this->artisan('i2wt:create-platform-admin', ['--name' => 'Nomvula Khumalo', '--email' => 'not-an-email'])
             ->expectsOutput('Enter a valid email address.')
             ->assertFailed();
 
@@ -68,7 +68,7 @@ class CreatePlatformAdminTest extends TestCase
 
     public function test_rejects_a_password_shorter_than_12_characters(): void
     {
-        $this->artisan('taskora:create-platform-admin', ['--name' => 'Nomvula Khumalo', '--email' => 'nomvula@example.com'])
+        $this->artisan('i2wt:create-platform-admin', ['--name' => 'Nomvula Khumalo', '--email' => 'nomvula@example.com'])
             ->expectsQuestion('Password (at least 12 characters)', 'short')
             ->expectsQuestion('Confirm the password', 'short')
             ->expectsOutput('The password field must be at least 12 characters.')
@@ -79,7 +79,7 @@ class CreatePlatformAdminTest extends TestCase
 
     public function test_rejects_a_password_that_does_not_match_its_confirmation(): void
     {
-        $this->artisan('taskora:create-platform-admin', ['--name' => 'Nomvula Khumalo', '--email' => 'nomvula@example.com'])
+        $this->artisan('i2wt:create-platform-admin', ['--name' => 'Nomvula Khumalo', '--email' => 'nomvula@example.com'])
             ->expectsQuestion('Password (at least 12 characters)', self::PASSWORD)
             ->expectsQuestion('Confirm the password', 'something-else-entirely')
             ->expectsOutput('The password field confirmation does not match.')

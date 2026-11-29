@@ -64,7 +64,7 @@ class ClientRequest extends FormRequest
     {
         return [
             'slug.regex' => 'The slug may only use lowercase letters, numbers and single hyphens.',
-            'slug.not_in' => 'That slug is reserved by Taskora. Choose another.',
+            'slug.not_in' => 'That slug is reserved by i2wT. Choose another.',
             'slug.unique' => 'Another client already uses that slug.',
         ];
     }

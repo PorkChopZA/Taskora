@@ -1,4 +1,4 @@
-name: taskora
+name: i2wt
 
 services:
   app:
@@ -9,8 +9,7 @@ services:
       - ./:/var/www/html
     networks:
       - default
-      - posbizcore
-      - ideas2web
+      - shared-db
 
   web:
     image: nginx:1.27-alpine
@@ -35,20 +34,15 @@ services:
       - ./:/var/www/html
     networks:
       - default
-      - posbizcore
-      - ideas2web
+      - shared-db
 
 networks:
   default:
     driver: bridge
 
-  # The posbizcore stack's default network, where the shared postgres service lives (Taskora ADR-1)
-  posbizcore:
+  # The shared-db stack's network, where the shared MySQL server (shared-mysql, ADR-21)
+  # and the shared Mailpit (shared-mailpit, ADR-22; web UI on http://localhost:8025) live
+  shared-db:
     external: true
-    name: posbizcore_default
+    name: shared-db
 
-  # The ideas2web stack's default network, where its Mailpit catches development mail (Taskora ADR-16).
-  # Web UI on http://localhost:8025.
-  ideas2web:
-    external: true
-    name: ideas2web_default

@@ -4,7 +4,7 @@ Feature tests can't drag or run JavaScript, so board drag and drop and the card 
 
 ## Run it
 
-With the Taskora containers running and the front-end built (`npm run build`):
+With the i2wT containers running and the front-end built (`npm run build`):
 
 ```bash
 tests/Browser/run.sh
@@ -12,7 +12,7 @@ tests/Browser/run.sh
 
 It:
 
-1. creates a throwaway client, member and board with `php artisan taskora:browser-fixture create` (local and testing environments only);
+1. creates a throwaway client, member and board with `php artisan i2wt:browser-fixture create` (local and testing environments only);
 2. runs `drag_and_drop.py` in Chromium through the `mcr.microsoft.com/playwright/python:v1.49.0-noble` image, against http://localhost:8083;
 3. deletes the throwaway data again, even if a check fails.
 

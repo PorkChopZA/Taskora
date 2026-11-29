@@ -143,7 +143,7 @@ document.addEventListener('keydown', (event) => {
 // Collapsible swimlanes on the board page: double-click a swimlane's header, or use its toggle button, to
 // shrink it to a narrow strip. Each viewer's collapsed swimlanes are remembered per board in this browser only.
 const boardList = document.querySelector('[data-board][data-board-id]');
-const collapsedKey = boardList ? `taskora:collapsed-swimlanes:${boardList.dataset.boardId}` : null;
+const collapsedKey = boardList ? `i2wt:collapsed-swimlanes:${boardList.dataset.boardId}` : null;
 
 function readCollapsed() {
     try {
@@ -387,7 +387,7 @@ async function failureMessage(response) {
         return Object.values(errors).flat()[0] ?? 'That change could not be saved.';
     }
 
-    return response ? 'That change could not be saved. Reload the page and try again.' : 'Could not reach Taskora. Check your connection and try again.';
+    return response ? 'That change could not be saved. Reload the page and try again.' : 'Could not reach i2wT. Check your connection and try again.';
 }
 
 async function refreshPanel(panel) {

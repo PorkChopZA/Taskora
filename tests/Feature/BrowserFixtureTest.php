@@ -20,7 +20,7 @@ class BrowserFixtureTest extends TestCase
      */
     private function createFixture(): array
     {
-        $this->assertSame(0, Artisan::call('taskora:browser-fixture', ['action' => 'create']));
+        $this->assertSame(0, Artisan::call('i2wt:browser-fixture', ['action' => 'create']));
 
         return collect(explode("\n", trim(Artisan::output())))
             ->mapWithKeys(fn (string $line): array => [strstr($line, '=', true) => substr(strstr($line, '='), 1)])
@@ -46,7 +46,7 @@ class BrowserFixtureTest extends TestCase
         $other = User::factory()->create();
         $fixture = $this->createFixture();
 
-        $this->artisan('taskora:browser-fixture', ['action' => 'delete', '--slug' => $fixture['SLUG']])->assertSuccessful();
+        $this->artisan('i2wt:browser-fixture', ['action' => 'delete', '--slug' => $fixture['SLUG']])->assertSuccessful();
 
         $this->assertSame(0, Client::withTrashed()->count());
         $this->assertSame(0, Card::count());
@@ -57,7 +57,7 @@ class BrowserFixtureTest extends TestCase
     {
         $client = Client::factory()->create(['slug' => 'acme']);
 
-        $this->artisan('taskora:browser-fixture', ['action' => 'delete', '--slug' => 'acme'])->assertFailed();
+        $this->artisan('i2wt:browser-fixture', ['action' => 'delete', '--slug' => 'acme'])->assertFailed();
 
         $this->assertModelExists($client);
     }
@@ -66,7 +66,7 @@ class BrowserFixtureTest extends TestCase
     {
         $this->app['env'] = 'production';
 
-        $this->artisan('taskora:browser-fixture', ['action' => 'create'])
+        $this->artisan('i2wt:browser-fixture', ['action' => 'create'])
             ->expectsOutput('The browser fixture only runs in the local or testing environment.')
             ->assertFailed();
 

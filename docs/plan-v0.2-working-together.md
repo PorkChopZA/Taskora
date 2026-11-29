@@ -1,4 +1,4 @@
-# Taskora plan v0.2: working together
+# i2wT plan v0.2: working together
 
 Date: 2026-11-27
 Status: Approved by Charl on 2026-11-27; all four phases done on 2026-11-27. The decisions it relies on are ADR-9 to ADR-14 in `.brain/decisions/`, all Accepted and implemented.
@@ -24,7 +24,7 @@ Everything in v0.1 stays: ADR-1 to ADR-8, the tenancy rules (ADR-5: `client_id` 
 | ADR-9 | **Password reset and account settings with Laravel's built-in password broker**: "Forgot your password?" on the sign-in page, an emailed link valid 60 minutes, and an **Account** page to change name, password and time zone. No new package. | Laravel Fortify for these flows |
 | ADR-10 | **Store UTC, show local**: each user has an IANA time zone (default `Africa/Johannesburg`). Times display in it, and "today", "overdue" and "due this week" use the user's own date. Due dates stay plain dates. | One time zone per client |
 | ADR-11 | **Assignees**: a card can have several assignees, all current members of its client. A **My tasks** page lists your assigned cards across the client's boards, and the Overview gets "Assigned to me". Removing someone from a client unassigns them. Being assigned by someone else sends an email. | One assignee per card |
-| ADR-12 | **Comments and a card activity log in Taskora's own tables**: comments by members (editable and deletable by their author), and an append-only activity log written in the same transaction as each change (created, moved, renamed, assigned, due date changed, archived, restored, commented). Shown on the card panel; drives "recently moved" on the Overview. | The `spatie/laravel-activitylog` package |
+| ADR-12 | **Comments and a card activity log in i2wT's own tables**: comments by members (editable and deletable by their author), and an append-only activity log written in the same transaction as each change (created, moved, renamed, assigned, due date changed, archived, restored, commented). Shown on the card panel; drives "recently moved" on the Overview. | The `spatie/laravel-activitylog` package |
 | ADR-13 | **Labels and checklists**: labels per board, with a fixed set of eight theme colours; each card can have several labels, and one checklist with ordered items that can be ticked. Card faces show labels and checklist progress (for example 2/5). | Labels shared across the whole client |
 | ADR-14 | **Keep the browser check in the repo**: the Playwright drag-and-drop check (KN-8) moves to `tests/Browser/`, run with one documented `docker run` command. It's not part of `php artisan test`. | Laravel Dusk, or keep it out of the repo |
 
@@ -33,7 +33,7 @@ Everything in v0.1 stays: ADR-1 to ADR-8, the tenancy rules (ADR-5: `client_id` 
 Each phase ends with feature tests passing, Pint clean, a release note, and a working screen checked in the running app. Every new client route is added to the tenant isolation test. A phase starts only after its ADRs are accepted.
 
 ### Phase 7: Accounts and time zones (ADR-9, ADR-10, ADR-14)
-Status: done on 2026-11-27 (branch `feature/phase-7-accounts`, see REL-16). The browser check creates and deletes its own data with `php artisan taskora:browser-fixture` (local and testing only).
+Status: done on 2026-11-27 (branch `feature/phase-7-accounts`, see REL-16). The browser check creates and deletes its own data with `php artisan i2wt:browser-fixture` (local and testing only).
 
 - "Forgot your password?" on the sign-in page; email with a reset link (60 minutes, single use); a reset form. Same message whether or not the email has an account. Rate-limited.
 - **Account** page (`/account`, linked from the user block in the sidebar): change name; change password (current password required); choose a time zone from a list.
