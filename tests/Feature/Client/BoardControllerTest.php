@@ -3,9 +3,12 @@
 namespace Tests\Feature\Client;
 
 use App\Models\Board;
+use App\Models\Card;
 use App\Models\Client;
 use App\Models\Membership;
+use App\Models\Swimlane;
 use App\Models\User;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -39,6 +42,32 @@ class BoardControllerTest extends TestCase
             ->assertOk()
             ->assertSeeInOrder(['Annual report', 'Website relaunch', 'Archived boards', 'Old campaign'])
             ->assertDontSee('Another client board');
+    }
+
+    public function test_index_shows_how_many_cards_each_board_has_outside_its_last_swimlane(): void
+    {
+        $website = Board::factory()->for($this->client)->create(['name' => 'Website relaunch']);
+        $todo = Swimlane::factory()->for($website)->create(['name' => 'To do', 'position' => 1024]);
+        $doing = Swimlane::factory()->for($website)->create(['name' => 'Doing', 'position' => 2048]);
+        $done = Swimlane::factory()->for($website)->create(['name' => 'Done', 'position' => 3072]);
+        $parked = Swimlane::factory()->for($website)->create(['name' => 'Parked', 'position' => 4096, 'archived_at' => now()]);
+        Card::factory()->for($todo)->count(2)->create();
+        Card::factory()->for($doing)->create();
+        Card::factory()->for($doing)->archived()->create();
+        Card::factory()->for($done)->count(3)->create();
+        Card::factory()->for($parked)->create();
+        $report = Board::factory()->for($this->client)->create(['name' => 'Annual report']);
+        Card::factory()->for(Swimlane::factory()->for($report)->state(['name' => 'Published']))->create();
+
+        $page = HTMLDocument::createFromString(
+            $this->actingAs($this->member)->get(route('client.boards.index', $this->client))->assertOk()->getContent(),
+            LIBXML_NOERROR,
+        );
+
+        $chips = collect($page->querySelectorAll('[data-unfinished-count]'))
+            ->map(fn ($chip): array => [$chip->getAttribute('data-unfinished-count'), $chip->getAttribute('title')])
+            ->all();
+        $this->assertSame([['0', '0 cards not in Published'], ['3', '3 cards not in Done']], $chips);
     }
 
     public function test_index_shows_an_empty_state_when_there_are_no_boards(): void

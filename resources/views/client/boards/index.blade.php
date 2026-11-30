@@ -30,6 +30,13 @@
                                         <x-icon name="folder" class="size-4" />
                                     </span>
                                     <span class="min-w-0 grow truncate text-sm font-medium text-ink">{{ $board->name }}</span>
+                                    {{-- Cards still to finish: every active card that isn't in the board's last swimlane. --}}
+                                    @php($unfinished = $unfinishedCards[$board->id] ?? ['count' => 0, 'lastSwimlane' => null])
+                                    @php($unfinishedLabel = $unfinished['count'].' '.($unfinished['count'] === 1 ? 'card' : 'cards').' not in '.($unfinished['lastSwimlane'] ?? 'the last swimlane'))
+                                    <x-chip :tone="$unfinished['count'] > 0 ? 'primary' : 'neutral'" class="tabular-nums" title="{{ $unfinishedLabel }}" data-unfinished-count="{{ $unfinished['count'] }}">
+                                        <span aria-hidden="true">{{ $unfinished['count'] }}</span>
+                                        <span class="sr-only">{{ $unfinishedLabel }}</span>
+                                    </x-chip>
                                     <x-icon name="chevron-right" class="size-4 transition-transform group-hover:translate-x-0.5" />
                                 </span>
                                 @if ($board->description)

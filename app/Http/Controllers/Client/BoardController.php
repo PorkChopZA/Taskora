@@ -12,6 +12,7 @@ use App\Models\Client;
 use App\Models\Swimlane;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -27,12 +28,44 @@ class BoardController extends Controller
         Gate::authorize('viewAny', [Board::class, $client]);
 
         $boards = $client->boards()->with('creator')->orderBy('name')->get();
+        $activeBoards = $boards->reject->isArchived()->values();
 
         return view('client.boards.index', [
             'client' => $client,
-            'activeBoards' => $boards->reject->isArchived()->values(),
+            'activeBoards' => $activeBoards,
             'archivedBoards' => $boards->filter->isArchived()->values(),
+            'unfinishedCards' => self::unfinishedCardCounts($activeBoards),
         ]);
+    }
+
+    /**
+     * For each board, how many active cards are not yet in its last swimlane (usually Done), and that
+     * swimlane's name. Archived swimlanes don't count as the last one, and their cards aren't counted. Two
+     * queries for all the boards together.
+     *
+     * @param  Collection<int, Board>  $boards
+     * @return array<string, array{count: int, lastSwimlane: string|null}>
+     */
+    private static function unfinishedCardCounts(Collection $boards): array
+    {
+        $swimlanesByBoard = Swimlane::query()
+            ->active()
+            ->whereIn('board_id', $boards->modelKeys())
+            ->orderBy('position')
+            ->get(['id', 'board_id', 'name'])
+            ->groupBy('board_id');
+
+        $counts = Card::query()
+            ->active()
+            ->whereIn('swimlane_id', $swimlanesByBoard->flatMap(fn (Collection $swimlanes) => $swimlanes->slice(0, -1)->pluck('id')))
+            ->selectRaw('board_id, count(*) as aggregate')
+            ->groupBy('board_id')
+            ->pluck('aggregate', 'board_id');
+
+        return $boards->mapWithKeys(fn (Board $board): array => [$board->getKey() => [
+            'count' => (int) ($counts[$board->getKey()] ?? 0),
+            'lastSwimlane' => $swimlanesByBoard->get($board->getKey())?->last()?->name,
+        ]])->all();
     }
 
     public function store(BoardRequest $request, Client $client): RedirectResponse
