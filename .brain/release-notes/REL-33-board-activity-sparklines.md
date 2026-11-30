@@ -17,7 +17,7 @@ On the Boards page, each active board shows a small line of its activity over th
 - API clients or integrations: none.
 
 ## Validation
-Committed to feature/board-activity-sparklines as 2fef46f; not pushed, merged or deployed. Full suite (`php artisan test`) passed, 575 tests, before the commit. New test: `test_index_shows_each_boards_activity_over_the_last_30_days_by_local_day` in `tests/Feature/Client/BoardControllerTest.php`. Checked in Chromium (Playwright) on throwaway fixture data at 1440px and 390px wide: no horizontal scroll, no JavaScript errors, and one tooltip per hovered day after the fix in KN-16. The migration ran on the development database.
+Committed to feature/board-activity-sparklines as 2fef46f and fast-forward merged to main on 2026-11-30 (main at 2385c78); not pushed or deployed. Full suite (`php artisan test`) passed, 575 tests, before the commit. New test: `test_index_shows_each_boards_activity_over_the_last_30_days_by_local_day` in `tests/Feature/Client/BoardControllerTest.php`. Checked in Chromium (Playwright) on throwaway fixture data at 1440px and 390px wide: no horizontal scroll, no JavaScript errors, and one tooltip per hovered day after the fix in KN-16. The migration ran on the development database.
 
 ## Customer release note (draft)
 **See how busy each board is**
