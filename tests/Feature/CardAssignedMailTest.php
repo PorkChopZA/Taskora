@@ -31,6 +31,15 @@ class CardAssignedMailTest extends TestCase
         $mail->assertSeeInHtml(route('client.boards.cards.show', ['client' => $client, 'board' => $board, 'card' => $card]));
     }
 
+    public function test_the_email_header_shows_the_taskboard_logo_and_the_button_is_teal(): void
+    {
+        $card = Card::factory()->for(Swimlane::factory()->for(Board::factory()))->create();
+        $mail = new CardAssignedMail($card, User::factory()->make());
+
+        $mail->assertSeeInHtml(asset('images/taskboard-logo-email.png'), false);
+        $mail->assertSeeInHtml('#0f766e', false);
+    }
+
     public function test_the_email_is_queued_and_waits_for_the_transaction(): void
     {
         $mail = new CardAssignedMail(Card::factory()->create(), User::factory()->create());

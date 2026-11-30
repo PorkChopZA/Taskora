@@ -2,7 +2,7 @@
 
 - Created: 2026-11-27 19:10 Africa/Johannesburg
 - Author: Charl (recorded with Claude Code)
-- Status: Accepted
+- Status: Accepted (Primary colour and logo superseded by ADR-28)
 - Supersedes: None
 
 ## Context
