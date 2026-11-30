@@ -35,3 +35,4 @@ Anyone can share or type `i2wt/<Card ID>`. The redirect lands on the normal card
 
 ## Approval and evidence
 Approved by Charl on 2026-11-30 (Claude Code session, answer "Approve as written").
+Implemented in: commit dc4c0e3 (branch main, see REL-39). Tests: `tests/Feature/CardShortcutTest.php`, `tests/Feature/Admin/ClientControllerTest.php` (all-digit slug case).
