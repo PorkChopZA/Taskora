@@ -17,7 +17,7 @@ No user-visible change. Adds `docker/production/backup.sh`, which backs up the l
 - API clients or integrations: Amazon S3.
 
 ## Validation
-Committed to feature/s3-backups as 7056937. `bash -n` passed. shellcheck was not available. The script has not been run against the live server or S3 yet, and the cron schedule has not been set up. No approval recorded.
+Committed to feature/s3-backups as 7056937 and fast-forward merged to main on 2026-11-30 (main at 504ace1); pushed, not deployed. `bash -n` passed. shellcheck was not available. The script has not been run against the live server or S3 yet, and the cron schedule has not been set up. No approval recorded.
 
 ## Customer release note (draft)
 No customer release note; this is an internal operations change.
