@@ -122,6 +122,7 @@ class ClientControllerTest extends TestCase
             'double hyphen' => ['acme--design', 'The slug may only use lowercase letters, numbers and single hyphens.'],
             'leading hyphen' => ['-acme', 'The slug may only use lowercase letters, numbers and single hyphens.'],
             'reserved' => ['admin', 'That slug is reserved by i2wT. Choose another.'],
+            'all digits, like a Card ID' => ['13343150', 'The slug needs at least one letter, so it can\'t be mistaken for a Card ID.'],
         ];
     }
 

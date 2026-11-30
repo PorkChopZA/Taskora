@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ClientController;
 use App\Http\Controllers\Admin\ClientInvitationController;
 use App\Http\Controllers\Admin\ClientSuspensionController;
 use App\Http\Controllers\AuthenticatedSessionController;
+use App\Http\Controllers\CardShortcutController;
 use App\Http\Controllers\Client\BoardAdminController;
 use App\Http\Controllers\Client\BoardArchiveController;
 use App\Http\Controllers\Client\BoardController;
@@ -73,6 +74,10 @@ Route::middleware(['auth', 'can:manage-clients'])->prefix('admin')->name('admin.
     Route::post('/clients/{client}/invitations', [ClientInvitationController::class, 'store'])->whereUuid('client')->name('clients.invitations.store');
     Route::delete('/clients/{client}/invitations/{invitation}', [ClientInvitationController::class, 'destroy'])->whereUuid(['client', 'invitation'])->scopeBindings()->name('clients.invitations.destroy');
 });
+
+// Card ID shortcut (ADR-27): /{8-digit Card ID} goes to the card's page. Before the client pages, which
+// can't clash because client slugs may not be all digits.
+Route::get('/{card}', CardShortcutController::class)->middleware('auth')->where('card', '\d{8}')->name('cards.go');
 
 // Client pages (ADR-5): /{client-slug}/... Registered last, so fixed paths above always win.
 // SetCurrentClient answers 404 to non-members and shows the suspended page to a suspended client's members.

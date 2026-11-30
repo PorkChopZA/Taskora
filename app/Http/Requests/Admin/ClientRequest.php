@@ -51,6 +51,7 @@ class ClientRequest extends FormRequest
                 'min:3',
                 'max:40',
                 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+                'not_regex:/^\d+$/',
                 Rule::notIn(Client::RESERVED_SLUGS),
                 Rule::unique(Client::class)->ignore($client?->getKey()),
             ],
@@ -64,6 +65,7 @@ class ClientRequest extends FormRequest
     {
         return [
             'slug.regex' => 'The slug may only use lowercase letters, numbers and single hyphens.',
+            'slug.not_regex' => 'The slug needs at least one letter, so it can\'t be mistaken for a Card ID.',
             'slug.not_in' => 'That slug is reserved by i2wT. Choose another.',
             'slug.unique' => 'Another client already uses that slug.',
         ];
