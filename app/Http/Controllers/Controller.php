@@ -38,12 +38,13 @@ abstract class Controller
     }
 
     /**
-     * return_to, if it is a path inside the current client (for example /acme/my-tasks?card=...). Anything
-     * else, such as another site, another client or a protocol-relative URL, is ignored.
+     * return_to (or another field, such as the card page's ?from=), if it is a path inside the current client
+     * (for example /acme/my-tasks?card=...). Anything else, such as another site, another client or a
+     * protocol-relative URL, is ignored.
      */
-    protected function safeReturnTo(Request $request, bool $withoutCard = false): ?string
+    protected function safeReturnTo(Request $request, bool $withoutCard = false, string $field = 'return_to'): ?string
     {
-        $path = strtok($request->string('return_to')->toString(), '#');
+        $path = strtok($request->string($field)->toString(), '#');
         $client = Client::current();
 
         if ($client === null || $path === false || $path === '' || ! preg_match('#^/'.preg_quote($client->slug, '#').'(/|\?|$)#', $path)

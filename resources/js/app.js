@@ -538,7 +538,28 @@ loadRichText();
 // Card drawer without leaving the page: a click on any card link (data-card-id) on a client page loads just
 // the drawer and opens it over the current page. The address gains ?card=…, so refresh keeps it open,
 // Back closes it, and forms in the drawer return here. Without JavaScript the link opens the card's page.
+// On phones the link opens the card's own page instead (see isPhone).
 const panelRoot = document.querySelector('[data-card-panel-root]');
+
+// A phone: a narrow screen, or a touch screen that is short because the phone is on its side.
+function isPhone() {
+    return window.matchMedia('(max-width: 639px), (pointer: coarse) and (max-height: 500px)').matches;
+}
+
+// On the card's own page opened with ?from= (a phone, see above), saving a change comes back to this page,
+// keeping ?from=, and archiving the card goes back to the page it was opened from.
+const cardPage = new URL(window.location.href);
+const cardPageFrom = cardPage.searchParams.get('from');
+
+if (cardPageFrom) {
+    document.querySelectorAll('[data-card-panel] form').forEach((form) => {
+        const field = document.createElement('input');
+        field.type = 'hidden';
+        field.name = 'return_to';
+        field.value = form.matches('[data-card-archive-form]') ? cardPageFrom : cardPage.pathname + cardPage.search;
+        form.appendChild(field);
+    });
+}
 
 function currentUrlWith(cardId) {
     const url = new URL(window.location.href);
@@ -621,7 +642,13 @@ if (panelRoot) {
 
         const link = event.target.closest('a[data-card-id]');
 
-        if (link) {
+        if (link && isPhone()) {
+            // Phones open the card's own page instead of a drawer; ?from= lets its close button come back here.
+            event.preventDefault();
+            const url = new URL(link.href, window.location.href);
+            url.searchParams.set('from', currentUrlWith(null));
+            window.location.href = url.toString();
+        } else if (link) {
             event.preventDefault();
             openCardPanel(link.dataset.cardId, { fallbackUrl: link.href });
         }

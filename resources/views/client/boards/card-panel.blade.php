@@ -2,9 +2,11 @@
     The card drawer (plan Phases 4 to 10). Rendered inside the board page when a card's own URL is opened,
     and on its own by CardPanelController, which app.js loads into any client page without leaving it.
     Needs: $board, $openCard (with followers), $timeline, $canEdit, $canManage, $today, $labels, $members,
-    $swimlanes, $checklistTemplates (with items_count).
+    $swimlanes, $checklistTemplates (with items_count). Optional: $closeUrl, where closing goes on the card's own
+    page (the page a phone opened it from); otherwise closing goes to the board.
 --}}
-    <a href="{{ route('client.boards.show', ['board' => $board]) }}" class="fixed inset-0 z-40 bg-black/30" aria-hidden="true" tabindex="-1" data-card-panel-backdrop></a>
+@php($closeHref = ($closeUrl ?? null) ?: route('client.boards.show', ['board' => $board]))
+    <a href="{{ $closeHref }}" class="fixed inset-0 z-40 bg-black/30" aria-hidden="true" tabindex="-1" data-card-panel-backdrop></a>
     <aside
         role="dialog"
         aria-modal="true"
@@ -15,9 +17,11 @@
         data-card-swimlane="{{ $openCard->swimlane_id }}"
         class="fixed inset-y-0 right-0 z-50 flex w-full max-w-4xl flex-col overflow-y-auto border-l border-line bg-white"
     >
-        <div class="flex h-nav shrink-0 items-center gap-3 border-b border-line px-6">
-            <div class="min-w-0 grow">
-                <p id="card-panel-title" class="truncate text-sm font-semibold text-ink">{{ $openCard->title }}</p>
+        {{-- On phones the header wraps: the title gets its own line (up to three lines, so a long title never
+             widens the page), with the Card ID and buttons below it. From sm up it is one row again. --}}
+        <div class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-3 sm:h-nav sm:flex-nowrap sm:px-6 sm:py-0" data-card-panel-header>
+            <div class="min-w-0 basis-full sm:basis-auto sm:grow">
+                <p id="card-panel-title" class="text-sm font-semibold text-ink break-words max-sm:line-clamp-3 sm:truncate">{{ $openCard->title }}</p>
                 <p class="truncate text-xs" data-panel-section="location">In {{ $openCard->swimlane->name }}@if ($openCard->creator) · added by {{ $openCard->creator->name }}@endif</p>
             </div>
             {{-- The Card ID (ADR-18). Clicking it copies the number and shows a toast (resources/js/app.js). --}}
@@ -29,7 +33,7 @@
             >
                 <span class="sr-only">Card ID </span>{{ $openCard->number }}<span class="sr-only">, copy</span>
             </button>
-            <div class="flex shrink-0 items-center gap-2">
+            <div class="ms-auto flex shrink-0 items-center gap-2">
                 {{-- Follow toggle (ADR-26): followers get emails about moves, comments and other changes. --}}
                 @php($isFollowing = $openCard->followers->contains(auth()->user()))
                 @if ($isFollowing)
@@ -51,12 +55,12 @@
                     </form>
                 @endif
                 @if ($canManage && ! $openCard->isArchived())
-                    <form method="POST" action="{{ route('client.boards.cards.archive', ['board' => $board, 'card' => $openCard]) }}">
+                    <form method="POST" action="{{ route('client.boards.cards.archive', ['board' => $board, 'card' => $openCard]) }}" data-card-archive-form>
                         @csrf
                         <x-button type="submit" size="sm" class="text-danger">Archive card</x-button>
                     </form>
                 @endif
-                <x-button variant="icon" :href="route('client.boards.show', ['board' => $board])" data-card-panel-close>
+                <x-button variant="icon" :href="$closeHref" data-card-panel-close>
                     <x-icon name="x-mark" class="size-4" />
                     <span class="sr-only">Close card</span>
                 </x-button>

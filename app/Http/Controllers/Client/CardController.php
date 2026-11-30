@@ -12,6 +12,7 @@ use App\Models\CardComment;
 use App\Models\Client;
 use App\Models\Swimlane;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -49,11 +50,16 @@ class CardController extends Controller
             ->with('status', "Added {$card->title} to {$swimlane->name}.");
     }
 
-    public function show(Client $client, Board $board, Card $card): View
+    /**
+     * The card's own page: the board with the card open over it. Phones open cards here instead of in a drawer,
+     * with ?from= set to the page they came from, so closing the card goes back there.
+     */
+    public function show(Request $request, Client $client, Board $board, Card $card): View
     {
         Gate::authorize('view', $board);
 
         return view('client.boards.show', BoardController::boardViewData($client, $board) + [
+            'closeUrl' => $this->safeReturnTo($request, withoutCard: true, field: 'from'),
             'openCard' => $card->load('swimlane', 'creator', 'assignees', 'followers', 'labels', 'checklistItems'),
             'timeline' => self::timeline($card),
             'checklistTemplates' => $client->checklistTemplates()->withCount('items')->get(),

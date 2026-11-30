@@ -209,4 +209,26 @@ class CardControllerTest extends TestCase
 
         $this->assertSame('Other', $elsewhere->fresh()->title);
     }
+
+    public function test_the_card_page_closes_to_the_page_it_was_opened_from_inside_the_client(): void
+    {
+        $card = Card::factory()->for($this->todo)->create();
+        $closeHref = function (?string $from) use ($card): ?string {
+            $html = $this->actingAs($this->member)
+                ->get(route('client.boards.cards.show', [$this->client, $this->board, $card] + ($from === null ? [] : ['from' => $from])))
+                ->assertOk()
+                ->getContent();
+
+            return HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-card-panel-close]')?->getAttribute('href');
+        };
+        $boardUrl = route('client.boards.show', [$this->client, $this->board]);
+        $myTasks = '/'.$this->client->slug.'/my-tasks';
+
+        $this->assertSame(url($myTasks), $closeHref($myTasks));
+        $this->assertSame(url($myTasks), $closeHref($myTasks.'?card='.$card->number));
+        $this->assertSame($boardUrl, $closeHref(null));
+        $this->assertSame($boardUrl, $closeHref('https://example.com/'.$this->client->slug));
+        $this->assertSame($boardUrl, $closeHref('//example.com/x'));
+        $this->assertSame($boardUrl, $closeHref('/another-client/my-tasks'));
+    }
 }

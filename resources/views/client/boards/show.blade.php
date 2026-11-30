@@ -66,7 +66,9 @@
     {{-- The board: swimlanes left to right, cards top to bottom. Scrolls sideways when it's wider than the page.
          Members can drag cards between swimlanes; board administrators can also drag swimlanes by their name
          (ADR-17). The Move to menu and the swimlane menu do the same without a mouse. --}}
-    <div class="-mx-4 overflow-x-auto px-4 pb-4 md:-mx-6 md:px-6">
+    {{-- relative: the scroller must contain its absolutely positioned children (such as sr-only labels), or they
+         stretch the page sideways and phones zoom the whole page out (KN-17). --}}
+    <div class="relative -mx-4 overflow-x-auto px-4 pb-4 md:-mx-6 md:px-6">
         <ol class="flex items-start gap-4" aria-label="Swimlanes" data-board data-board-id="{{ $board->id }}" @if ($canEdit) data-board-editable @endif>
             @foreach ($swimlanes as $swimlane)
                 <li
