@@ -1,7 +1,8 @@
 {{--
     Signed-in shell (dashboard-ui theme, ADR-4): white sidebar on the left, a top bar and the page
     content on the right. Below the md breakpoint the sidebar is a drawer over a backdrop.
-    Slots: $leading (left of the top bar) and $actions (right of the top bar).
+    Slots: $leading (left of the top bar) and $actions (right of the top bar). On phones the menu button
+    comes first and the leading content fills the rest of the bar.
 --}}
 @props(['title' => null])
 
@@ -13,7 +14,7 @@
     <div class="md:pl-sidebar">
         <div class="mx-auto w-full max-w-[1440px]">
             <header class="flex h-nav items-center justify-between gap-4 p-4 md:p-6">
-                <div class="flex min-w-0 items-center gap-2">
+                <div class="flex min-w-0 grow items-center gap-2 md:grow-0">
                     {{ $leading ?? '' }}
                 </div>
 
@@ -23,7 +24,7 @@
 
                 <x-button
                     variant="icon"
-                    class="md:hidden"
+                    class="order-first md:hidden"
                     data-sidebar-open
                     aria-controls="app-sidebar"
                     aria-expanded="false"
