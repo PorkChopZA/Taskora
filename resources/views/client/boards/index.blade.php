@@ -42,7 +42,17 @@
                                 @if ($board->description)
                                     <span class="line-clamp-2 text-xs">{{ $board->description }}</span>
                                 @endif
-                                <span class="mt-auto text-xxs text-ink-subtle">
+                                {{-- Activity on the board's cards, by day, over the last 30 days. --}}
+                                @php($trend = $activityTrends[$board->id] ?? [])
+                                @php($activityTotal = array_sum(array_column($trend, 'count')))
+                                <span class="mt-auto flex flex-col gap-1" data-board-activity="{{ $activityTotal }}">
+                                    <span class="flex items-baseline justify-between gap-2 text-xxs">
+                                        <span class="text-ink-muted">Activity, last 30 days</span>
+                                        <span class="font-medium text-ink tabular-nums">{{ $activityTotal }} {{ $activityTotal === 1 ? 'change' : 'changes' }}</span>
+                                    </span>
+                                    <x-sparkline :points="$trend" label="Changes" />
+                                </span>
+                                <span class="text-xxs text-ink-subtle">
                                     Created <x-time :at="$board->created_at" format="j M Y" />@if ($board->creator) by {{ $board->creator->name }}@endif
                                 </span>
                             </a>

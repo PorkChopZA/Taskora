@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Client;
 
+use App\Enums\ActivityType;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\Client;
 use App\Models\Membership;
 use App\Models\Swimlane;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -68,6 +70,40 @@ class BoardControllerTest extends TestCase
             ->map(fn ($chip): array => [$chip->getAttribute('data-unfinished-count'), $chip->getAttribute('title')])
             ->all();
         $this->assertSame([['0', '0 cards not in Published'], ['3', '3 cards not in Done']], $chips);
+    }
+
+    public function test_index_shows_each_boards_activity_over_the_last_30_days_by_local_day(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-11-30 12:00', 'UTC'));
+        $this->member->forceFill(['timezone' => 'Africa/Johannesburg'])->save();
+        $board = Board::factory()->for($this->client)->create(['name' => 'Website relaunch']);
+        $quiet = Board::factory()->for($this->client)->create(['name' => 'Annual report']);
+        $card = Card::factory()->for(Swimlane::factory()->for($board))->create();
+        $logAt = function (string $utc, ActivityType $type) use ($card): void {
+            $this->travelTo(CarbonImmutable::parse($utc, 'UTC'));
+            $card->recordActivity($type, $this->member);
+        };
+        $logAt('2026-10-31 21:59', ActivityType::Renamed);
+        $logAt('2026-10-31 22:00', ActivityType::DescriptionChanged);
+        $logAt('2026-11-29 22:30', ActivityType::Archived);
+        $logAt('2026-11-30 09:00', ActivityType::Restored);
+        $logAt('2026-11-30 10:00', ActivityType::Commented);
+        $this->travelTo(CarbonImmutable::parse('2026-11-30 12:00', 'UTC'));
+
+        $page = HTMLDocument::createFromString(
+            $this->actingAs($this->member)->get(route('client.boards.index', $this->client))->assertOk()->getContent(),
+            LIBXML_NOERROR,
+        );
+
+        // 31 Oct 23:59 Johannesburg is before the window; 1 Nov 00:00 is its first day; 30 Nov 00:30 local is today.
+        $this->assertSame(['0', '4'], collect($page->querySelectorAll('[data-board-activity]'))->map->getAttribute('data-board-activity')->all());
+        $rows = collect($page->querySelectorAll('[data-board-activity="4"] table tbody tr'))
+            ->map(fn ($row): array => [$row->querySelector('th')->textContent, $row->querySelector('td')->textContent]);
+        $this->assertCount(30, $rows);
+        $this->assertSame(['Sun 1 Nov', '1'], $rows->first());
+        $this->assertSame(['Mon 30 Nov', '3'], $rows->last());
+        $this->assertSame(4, $rows->sum(fn (array $row): int => (int) $row[1]));
+        $this->assertCount(30, $page->querySelectorAll('[data-board-activity="0"] [data-sparkline-point]'));
     }
 
     public function test_index_shows_an_empty_state_when_there_are_no_boards(): void

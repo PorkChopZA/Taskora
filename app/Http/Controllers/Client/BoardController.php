@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Enums\IncomingRange;
 use App\Enums\LabelColour;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Client\BoardRequest;
 use App\Models\Board;
 use App\Models\Card;
+use App\Models\CardActivity;
 use App\Models\Client;
 use App\Models\Swimlane;
+use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -23,7 +27,7 @@ use Illuminate\View\View;
  */
 class BoardController extends Controller
 {
-    public function index(Client $client): View
+    public function index(Request $request, Client $client): View
     {
         Gate::authorize('viewAny', [Board::class, $client]);
 
@@ -35,7 +39,35 @@ class BoardController extends Controller
             'activeBoards' => $activeBoards,
             'archivedBoards' => $boards->filter->isArchived()->values(),
             'unfinishedCards' => self::unfinishedCardCounts($activeBoards),
+            'activityTrends' => self::activityTrends($activeBoards, $request->user()),
         ]);
+    }
+
+    /**
+     * For each board, how many changes were logged on its cards on each of the last 30 days (ADR-12's activity
+     * log, every type), by day in the viewer's time zone (ADR-10). One query for all the boards together.
+     *
+     * @param  Collection<int, Board>  $boards
+     * @return array<string, list<array{label: string, count: int}>>
+     */
+    private static function activityTrends(Collection $boards, User $viewer): array
+    {
+        $range = IncomingRange::Month;
+        $starts = $range->bucketStarts(CarbonImmutable::now($viewer->timezone));
+
+        $counts = CardActivity::query()
+            ->whereIn('board_id', $boards->modelKeys())
+            ->where('created_at', '>=', $starts[0]->utc())
+            ->toBase()
+            ->get(['board_id', 'created_at'])
+            ->groupBy('board_id')
+            ->map(fn (Collection $activities) => $activities
+                ->countBy(fn (object $activity): string => $range->bucketStart($viewer->localTime(CarbonImmutable::parse($activity->created_at, 'UTC')))->toDateString()));
+
+        return $boards->mapWithKeys(fn (Board $board): array => [$board->getKey() => array_map(fn (CarbonImmutable $start): array => [
+            'label' => $range->bucketLabel($start),
+            'count' => (int) ($counts->get($board->getKey())?->get($start->toDateString()) ?? 0),
+        ], $starts)])->all();
     }
 
     /**
