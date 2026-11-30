@@ -1,6 +1,6 @@
 # Knowledge: Text inside a mail panel is parsed as Markdown twice, so escaped links come back
 
-- Date/time: 2026-11-30 11:05 Africa/Johannesburg
+- Date/time: 2026-11-30 10:47 Africa/Johannesburg
 - Author: Charl (recorded with Claude Code)
 - Validation status: Tested
 

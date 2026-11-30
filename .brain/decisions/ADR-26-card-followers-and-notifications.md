@@ -49,5 +49,5 @@ Option 1, approved by Charl.
 
 ## Approval and evidence
 Approved by Charl on 2026-11-30 (Claude Code session, answer "Approve as written"; no email when someone is added as a follower).
-Implemented on branch feature/card-followers, not yet committed. The routing described as `CardFollowerNotifier` is the private method `Card::notifyFollowersOf`, called from `Card::recordActivity`, to avoid a new folder under `app/`. The comment email shows the comment as a quote rather than a panel (see KN-15).
-Tests: `tests/Feature/Client/CardFollowerControllerTest.php`, `tests/Feature/CardFollowerNotificationsTest.php`, `tests/Feature/CardFollowerMailTest.php`, `tests/Feature/CardFollowersMigrationTest.php`; full suite 572 passed on 2026-11-30 in the dev container.
+Implemented in commit 77ea62f (branch feature/card-followers, see REL-31). The routing described as `CardFollowerNotifier` is the private method `Card::notifyFollowersOf`, called from `Card::recordActivity`, to avoid a new folder under `app/`. The comment email shows the comment as a quote rather than a panel (see KN-15).
+Tests: `tests/Feature/Client/CardFollowerControllerTest.php`, `tests/Feature/CardFollowerNotificationsTest.php`, `tests/Feature/CardFollowerMailTest.php`, `tests/Feature/CardFollowersMigrationTest.php`; full suite 572 passed on 2026-11-30 in the dev container, and 574 passed before the commit after the drawer was reordered (Priority, Assigned to, Followers).
