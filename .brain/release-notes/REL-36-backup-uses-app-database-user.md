@@ -17,7 +17,7 @@ No user-visible change. Fixes `docker/production/backup.sh` (REL-35), which fail
 - API clients or integrations: none.
 
 ## Validation
-Committed directly to main as 6aebf3e. `bash -n` passed. The `.env` parsing was tested locally against a sample file with a quoted password containing `$`, `=`, spaces and a CRLF line ending. The script has not been run on the live server after this fix.
+Committed directly to main as 6aebf3e. `bash -n` passed. The `.env` parsing was tested locally against a sample file with a quoted password containing `$`, `=`, spaces and a CRLF line ending. On 2026-11-30 Charl ran the script by hand on the live server after `git pull` and reported that it worked, with the files listed under `s3://i2w-taskboard/production/`. The cron schedule had not been set up at that point.
 
 ## Customer release note (draft)
 No customer release note; this is an internal operations change.
