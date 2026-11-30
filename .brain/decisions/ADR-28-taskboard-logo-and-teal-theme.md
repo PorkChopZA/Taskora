@@ -32,3 +32,4 @@ The whole app turns teal. The "T" in the source logo is live text in the Segoe S
 
 ## Approval and evidence
 Approved by Charl on 2026-11-30 (Claude Code session, answers "Sidebar and sign-in page, Browser tab icon, Emails" and "Switch to the logo's teal").
+Implemented in: commit c96ed2e (branch main, see REL-40). Tests: `tests/Feature/CardAssignedMailTest.php`. The email PNG is a stopgap without the "T" until the source logo's text is converted to a path.
