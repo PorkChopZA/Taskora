@@ -13,7 +13,7 @@
     @else
         <p class="mb-4 text-xs">{{ $count }} {{ Str::plural('card', $count) }} assigned to you in {{ $client->name }}.</p>
 
-        <div class="grid max-w-5xl gap-4 md:grid-cols-2">
+        <div class="grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-2">
             @foreach ($groups as $label => $cards)
                 <x-card :title="$label.' ('.$cards->count().')'" :icon="$label === 'No due date' ? 'clipboard-document-check' : 'calendar'">
                     <ul class="divide-y divide-line">
