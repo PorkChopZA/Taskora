@@ -13,6 +13,20 @@
             @method('PUT')
             <x-form.field name="name" label="Name" :value="$board->name" maxlength="120" required autofocus />
             <x-form.textarea name="description" label="Description (optional)" :value="$board->description" maxlength="2000" />
+            <div class="flex flex-col gap-1.5">
+                <label for="done_swimlane_id" class="text-xs font-medium text-ink">Done swimlane</label>
+                @php($selectedDone = $errors->any() ? old('done_swimlane_id', $board->done_swimlane_id) : $board->done_swimlane_id)
+                <select id="done_swimlane_id" name="done_swimlane_id" aria-describedby="done_swimlane_id-hint" class="h-9 rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                    <option value="" @selected($selectedDone === null || $selectedDone === '')>None</option>
+                    @foreach ($swimlanes as $swimlane)
+                        <option value="{{ $swimlane->id }}" @selected($selectedDone === $swimlane->id)>{{ $swimlane->name }}@if ($swimlane->isArchived()) (archived)@endif</option>
+                    @endforeach
+                </select>
+                <p id="done_swimlane_id-hint" class="text-xs">Cards in this swimlane count as finished: they don't show on the Overview, My tasks or the Calendar.</p>
+                @error('done_swimlane_id')
+                    <p class="text-xs text-danger">{{ $message }}</p>
+                @enderror
+            </div>
             <fieldset>
                 <legend class="mb-1.5 text-xs font-medium text-ink">Icon</legend>
                 <div class="grid grid-cols-6 gap-1.5 sm:grid-cols-9">

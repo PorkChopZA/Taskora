@@ -48,13 +48,14 @@ class BoardControllerTest extends TestCase
             ->assertDontSee('Another client board');
     }
 
-    public function test_index_shows_how_many_cards_each_board_has_outside_its_last_swimlane(): void
+    public function test_index_shows_how_many_cards_each_board_has_outside_its_done_swimlane(): void
     {
         $website = Board::factory()->for($this->client)->create(['name' => 'Website relaunch']);
         $todo = Swimlane::factory()->for($website)->create(['name' => 'To do', 'position' => 1024]);
         $doing = Swimlane::factory()->for($website)->create(['name' => 'Doing', 'position' => 2048]);
         $done = Swimlane::factory()->for($website)->create(['name' => 'Done', 'position' => 3072]);
         $parked = Swimlane::factory()->for($website)->create(['name' => 'Parked', 'position' => 4096, 'archived_at' => now()]);
+        $website->forceFill(['done_swimlane_id' => $done->id])->save();
         Card::factory()->for($todo)->count(2)->create();
         Card::factory()->for($doing)->create();
         Card::factory()->for($doing)->archived()->create();
@@ -71,7 +72,7 @@ class BoardControllerTest extends TestCase
         $chips = collect($page->querySelectorAll('[data-unfinished-count]'))
             ->map(fn ($chip): array => [$chip->getAttribute('data-unfinished-count'), $chip->getAttribute('title')])
             ->all();
-        $this->assertSame([['0', '0 cards not in Published'], ['3', '3 cards not in Done']], $chips);
+        $this->assertSame([['1', '1 card on the board'], ['3', '3 cards not in Done']], $chips);
     }
 
     public function test_index_shows_each_boards_activity_over_the_last_30_days_by_local_day(): void
@@ -133,6 +134,7 @@ class BoardControllerTest extends TestCase
         $this->assertSame([$this->admin->id], $board->admins()->pluck('users.id')->all());
         $this->assertSame($this->client->id, $board->admins()->sole()->pivot->client_id);
         $this->assertFalse($board->isArchived());
+        $this->assertSame('Done', $board->fresh()->doneSwimlane->name);
         $this->assertSame(BoardIcon::Folder, $board->fresh()->icon);
         $this->assertNull($board->fresh()->colour);
     }
@@ -249,6 +251,43 @@ class BoardControllerTest extends TestCase
             ->assertSessionHasErrors(['icon', 'colour']);
 
         $this->assertSame(BoardIcon::Folder, $board->fresh()->icon);
+    }
+
+    public function test_a_board_administrator_chooses_the_done_swimlane_or_none(): void
+    {
+        $board = Board::factory()->for($this->client)->create();
+        $board->admins()->attach($this->member, ['client_id' => $this->client->id]);
+        $shipped = Swimlane::factory()->for($board)->create(['name' => 'Shipped']);
+        Swimlane::factory()->for($board)->create(['name' => 'Parked', 'archived_at' => now()]);
+
+        $this->actingAs($this->member)->get(route('client.boards.edit', [$this->client, $board]))
+            ->assertOk()
+            ->assertSee('Done swimlane')
+            ->assertSee('<option value="'.$shipped->id.'" >Shipped</option>', false)
+            ->assertDontSee('Parked');
+
+        $this->actingAs($this->member)
+            ->put(route('client.boards.update', [$this->client, $board]), ['name' => $board->name, 'done_swimlane_id' => $shipped->id])
+            ->assertSessionHasNoErrors();
+        $this->assertTrue($board->fresh()->doneSwimlane->is($shipped));
+
+        $this->actingAs($this->member)
+            ->put(route('client.boards.update', [$this->client, $board]), ['name' => $board->name, 'done_swimlane_id' => ''])
+            ->assertSessionHasNoErrors();
+        $this->assertNull($board->fresh()->done_swimlane_id);
+    }
+
+    public function test_the_done_swimlane_must_belong_to_the_board(): void
+    {
+        $board = Board::factory()->for($this->client)->create();
+        $board->admins()->attach($this->member, ['client_id' => $this->client->id]);
+        $elsewhere = Swimlane::factory()->for(Board::factory()->for($this->client))->create();
+
+        $this->actingAs($this->member)
+            ->put(route('client.boards.update', [$this->client, $board]), ['name' => $board->name, 'done_swimlane_id' => $elsewhere->id])
+            ->assertSessionHasErrors('done_swimlane_id');
+
+        $this->assertNull($board->fresh()->done_swimlane_id);
     }
 
     public function test_a_member_who_does_not_administer_the_board_cannot_change_its_settings(): void

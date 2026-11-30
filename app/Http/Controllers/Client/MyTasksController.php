@@ -10,8 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * My tasks (ADR-11): the active cards assigned to you in this client, grouped by due date in your own
- * time zone (ADR-10).
+ * My tasks (ADR-11): the active cards assigned to you in this client, except those in their board's Done
+ * swimlane (ADR-29), grouped by due date in your own time zone (ADR-10).
  */
 class MyTasksController extends Controller
 {
@@ -26,6 +26,7 @@ class MyTasksController extends Controller
         $cards = $user->assignedCards()
             ->where('cards.client_id', $client->getKey())
             ->whereNull('cards.archived_at')
+            ->notDone()
             ->whereHas('board', fn (Builder $board) => $board->active())
             ->whereHas('swimlane', fn (Builder $swimlane) => $swimlane->active())
             ->with(['board', 'swimlane', 'assignees'])

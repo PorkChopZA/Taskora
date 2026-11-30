@@ -14,7 +14,9 @@ use Illuminate\View\View;
 
 /**
  * A client's home page (plan Phase 6): cards that need attention, recent changes, boards and the team,
- * and a chart of incoming cards (ADR-24), all from real data. Only active cards count: not archived, on an active swimlane of an active board.
+ * and a chart of incoming cards (ADR-24), all from real data. Only active cards count: not archived, on an
+ * active swimlane of an active board, and not in the board's Done swimlane (ADR-29). The incoming cards chart
+ * counts every card, because it is history.
  */
 class HomeController extends Controller
 {
@@ -56,6 +58,7 @@ class HomeController extends Controller
                 ->whereBelongsTo($client)
                 ->where('type', ActivityType::Moved)
                 ->whereHas('card', fn (Builder $card) => $card->active()
+                    ->notDone()
                     ->whereHas('board', fn (Builder $board) => $board->active())
                     ->whereHas('swimlane', fn (Builder $swimlane) => $swimlane->active()))
                 ->with(['card.board', 'card.swimlane', 'user'])
@@ -68,7 +71,7 @@ class HomeController extends Controller
             ],
             'boards' => $client->boards()
                 ->active()
-                ->withCount(['cards' => fn (Builder $query) => $query->whereNull('cards.archived_at')->whereHas('swimlane', fn (Builder $swimlane) => $swimlane->active())])
+                ->withCount(['cards' => fn (Builder $query) => $query->whereNull('cards.archived_at')->notDone()->whereHas('swimlane', fn (Builder $swimlane) => $swimlane->active())])
                 ->orderBy('name')
                 ->get(),
             'memberships' => $client->memberships()->with('user')->get()
@@ -86,6 +89,7 @@ class HomeController extends Controller
         return $client->cards()
             ->getQuery()
             ->active()
+            ->notDone()
             ->whereHas('board', fn (Builder $board) => $board->active())
             ->whereHas('swimlane', fn (Builder $swimlane) => $swimlane->active())
             ->with(['board', 'swimlane']);

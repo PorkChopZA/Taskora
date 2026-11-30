@@ -320,4 +320,17 @@ class Card extends Model
     {
         $query->whereNull('archived_at');
     }
+
+    /**
+     * Cards that aren't in their board's Done swimlane (ADR-29). Cards on a board without one all count.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeNotDone(Builder $query): void
+    {
+        $query->whereNotExists(fn ($boards) => $boards->selectRaw('1')
+            ->from('boards')
+            ->whereColumn('boards.id', $query->qualifyColumn('board_id'))
+            ->whereColumn('boards.done_swimlane_id', $query->qualifyColumn('swimlane_id')));
+    }
 }

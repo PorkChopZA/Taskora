@@ -84,6 +84,20 @@ class CalendarControllerTest extends TestCase
         $response->assertDontSee('Someone elses')->assertDontSee('Unassigned');
     }
 
+    public function test_cards_in_the_boards_done_swimlane_are_left_out(): void
+    {
+        $done = Swimlane::factory()->for($this->board)->create(['name' => 'Done']);
+        $this->board->forceFill(['done_swimlane_id' => $done->id])->save();
+        $this->assignedCard(['title' => 'Still open', 'due_on' => '2026-11-12']);
+        $this->assignedCard(['title' => 'Already finished', 'due_on' => '2026-11-12'], swimlane: $done);
+        $this->assignedCard(['title' => 'Finished without a date'], swimlane: $done);
+
+        $response = $this->calendar();
+
+        $this->assertSame(['Still open'], $this->titlesOn($response, '2026-11-12'));
+        $response->assertDontSee('Finished without a date');
+    }
+
     public function test_weeks_start_on_monday_and_include_the_days_around_the_month(): void
     {
         $this->assignedCard(['title' => 'Early December', 'due_on' => '2026-12-03']);

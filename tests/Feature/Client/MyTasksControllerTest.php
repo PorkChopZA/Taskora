@@ -74,6 +74,22 @@ class MyTasksControllerTest extends TestCase
             ->assertDontSee('Other client card');
     }
 
+    public function test_cards_in_their_boards_done_swimlane_are_left_out(): void
+    {
+        $board = $this->swimlane->board;
+        $done = Swimlane::factory()->for($board)->create(['name' => 'Done']);
+        $board->forceFill(['done_swimlane_id' => $done->id])->save();
+        $this->assignedCard(['title' => 'Still open']);
+        $this->assignedCard(['title' => 'Already finished'], swimlane: $done);
+        $this->assignedCard(['title' => 'Done on a board without a Done swimlane'], swimlane: Swimlane::factory()->for(Board::factory()->for($this->client))->create(['name' => 'Done']));
+
+        $this->actingAs($this->member)->get(route('client.my-tasks', $this->client))
+            ->assertSee('2 cards assigned to you')
+            ->assertSee('Still open')
+            ->assertSee('Done on a board without a Done swimlane')
+            ->assertDontSee('Already finished');
+    }
+
     public function test_overdue_follows_my_time_zone(): void
     {
         Date::setTestNow('2026-11-27 23:30:00');

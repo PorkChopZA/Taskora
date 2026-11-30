@@ -72,32 +72,31 @@ class BoardController extends Controller
     }
 
     /**
-     * For each board, how many active cards are not yet in its last swimlane (usually Done), and that
-     * swimlane's name. Archived swimlanes don't count as the last one, and their cards aren't counted. Two
-     * queries for all the boards together.
+     * For each board, how many active cards in active swimlanes are not in its Done swimlane (ADR-29), and that
+     * swimlane's name (null when the board has none, and then every active card counts). Two queries for all the
+     * boards together.
      *
      * @param  Collection<int, Board>  $boards
-     * @return array<string, array{count: int, lastSwimlane: string|null}>
+     * @return array<string, array{count: int, doneSwimlane: string|null}>
      */
     private static function unfinishedCardCounts(Collection $boards): array
     {
-        $swimlanesByBoard = Swimlane::query()
-            ->active()
-            ->whereIn('board_id', $boards->modelKeys())
-            ->orderBy('position')
-            ->get(['id', 'board_id', 'name'])
-            ->groupBy('board_id');
+        $doneNames = Swimlane::query()
+            ->whereIn('id', $boards->pluck('done_swimlane_id')->filter()->values())
+            ->pluck('name', 'id');
 
         $counts = Card::query()
             ->active()
-            ->whereIn('swimlane_id', $swimlanesByBoard->flatMap(fn (Collection $swimlanes) => $swimlanes->slice(0, -1)->pluck('id')))
+            ->notDone()
+            ->whereIn('board_id', $boards->modelKeys())
+            ->whereHas('swimlane', fn ($swimlane) => $swimlane->active())
             ->selectRaw('board_id, count(*) as aggregate')
             ->groupBy('board_id')
             ->pluck('aggregate', 'board_id');
 
         return $boards->mapWithKeys(fn (Board $board): array => [$board->getKey() => [
             'count' => (int) ($counts[$board->getKey()] ?? 0),
-            'lastSwimlane' => $swimlanesByBoard->get($board->getKey())?->last()?->name,
+            'doneSwimlane' => $board->done_swimlane_id !== null ? $doneNames->get($board->done_swimlane_id) : null,
         ]])->all();
     }
 
@@ -111,9 +110,12 @@ class BoardController extends Controller
             $board->admins()->attach($request->user()->getKey(), ['client_id' => $client->getKey()]);
 
             foreach (Swimlane::DEFAULT_NAMES as $index => $name) {
-                $board->swimlanes()->make(['name' => $name])
-                    ->forceFill(['client_id' => $client->getKey(), 'position' => ($index + 1) * Swimlane::POSITION_GAP])
-                    ->save();
+                $swimlane = $board->swimlanes()->make(['name' => $name]);
+                $swimlane->forceFill(['client_id' => $client->getKey(), 'position' => ($index + 1) * Swimlane::POSITION_GAP])->save();
+
+                if ($name === Swimlane::DEFAULT_DONE_NAME) {
+                    $board->forceFill(['done_swimlane_id' => $swimlane->getKey()])->save();
+                }
             }
 
             return $board;
@@ -187,6 +189,9 @@ class BoardController extends Controller
             'labels' => $board->labels()->get(),
             'colours' => LabelColour::cases(),
             'icons' => BoardIcon::cases(),
+            'swimlanes' => $board->swimlanes()->orderBy('position')->get()
+                ->filter(fn (Swimlane $swimlane): bool => ! $swimlane->isArchived() || $swimlane->is($board->doneSwimlane))
+                ->values(),
             'admins' => $admins,
             'candidateAdmins' => $client->memberships()
                 ->where('role', Role::Member)

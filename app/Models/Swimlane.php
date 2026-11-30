@@ -30,6 +30,11 @@ class Swimlane extends Model
     public const DEFAULT_NAMES = ['To do', 'Doing', 'Done'];
 
     /**
+     * The default swimlane a new board uses as its Done swimlane (ADR-29).
+     */
+    public const DEFAULT_DONE_NAME = 'Done';
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

@@ -17,9 +17,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A Kanban board inside one client (ADR-7). Archived boards are hidden from the main list and can be
- * restored. Each board has an icon and a colour (null means the brand colour).
+ * restored. Each board has an icon and a colour (null means the brand colour), and may have a Done swimlane whose
+ * cards are left out of the Overview, My tasks and the Calendar (ADR-29).
  */
-#[Fillable(['name', 'description', 'icon', 'colour'])]
+#[Fillable(['name', 'description', 'icon', 'colour', 'done_swimlane_id'])]
 class Board extends Model
 {
     /** @use HasFactory<BoardFactory> */
@@ -83,6 +84,16 @@ class Board extends Model
     public function isListedAdmin(User $user): bool
     {
         return once(fn (): bool => $this->admins()->whereKey($user->getKey())->exists());
+    }
+
+    /**
+     * The swimlane whose cards count as finished (ADR-29). Null when the board has none.
+     *
+     * @return BelongsTo<Swimlane, $this>
+     */
+    public function doneSwimlane(): BelongsTo
+    {
+        return $this->belongsTo(Swimlane::class, 'done_swimlane_id');
     }
 
     /**

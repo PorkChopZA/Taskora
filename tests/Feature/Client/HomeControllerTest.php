@@ -95,6 +95,31 @@ class HomeControllerTest extends TestCase
             ->assertDontSee('Other client card');
     }
 
+    public function test_cards_in_their_boards_done_swimlane_are_left_out_everywhere_on_the_overview(): void
+    {
+        Date::setTestNow('2026-11-27 10:00:00');
+        $membership = Membership::factory()->create();
+        $client = $membership->client;
+        $board = Board::factory()->for($client)->create(['name' => 'Website']);
+        $doing = Swimlane::factory()->for($board)->create(['name' => 'Doing']);
+        $done = Swimlane::factory()->for($board)->create(['name' => 'Done']);
+        $board->forceFill(['done_swimlane_id' => $done->id])->save();
+
+        $open = $this->cardIn($client, ['title' => 'Still open', 'due_on' => '2026-11-01', 'created_by' => $membership->user_id], $doing);
+        $finished = $this->cardIn($client, ['title' => 'Already finished', 'due_on' => '2026-11-01', 'created_by' => $membership->user_id], $done);
+        foreach ([$open, $finished] as $card) {
+            $card->assignees()->attach($membership->user_id, ['client_id' => $client->id]);
+            $card->recordActivity(ActivityType::Moved, $membership->user, ['from' => 'To do', 'to' => $card->swimlane->name]);
+        }
+
+        $this->actingAs($membership->user)->get(route('client.home', $client))
+            ->assertOk()
+            ->assertSee('Still open')
+            ->assertDontSee('Already finished')
+            ->assertSee('1 overdue')
+            ->assertSeeInOrder(['Boards', 'Website', '1 card']);
+    }
+
     public function test_recently_moved_lists_the_latest_moves_between_swimlanes_with_links(): void
     {
         $membership = Membership::factory()->create();

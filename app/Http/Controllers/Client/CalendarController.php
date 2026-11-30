@@ -16,8 +16,8 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Calendar: the active cards assigned to you in this client, on a month grid by due date in your own time
- * zone (ADR-10, ADR-11). ?month=YYYY-MM picks the month and ?board= narrows it to one board. Weeks start on
+ * Calendar: the active cards assigned to you in this client, except those in their board's Done swimlane
+ * (ADR-29), on a month grid by due date in your own time zone (ADR-10, ADR-11). ?month=YYYY-MM picks the month and ?board= narrows it to one board. Weeks start on
  * Monday. Cards without a due date are listed below the grid.
  */
 class CalendarController extends Controller
@@ -75,6 +75,7 @@ class CalendarController extends Controller
             ->getQuery()
             ->where('cards.client_id', $client->getKey())
             ->whereNull('cards.archived_at')
+            ->notDone()
             ->whereHas('board', fn (Builder $query) => $query->active())
             ->whereHas('swimlane', fn (Builder $query) => $query->active())
             ->when($board, fn (Builder $query) => $query->where('cards.board_id', $board->getKey()))
