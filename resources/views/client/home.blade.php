@@ -136,8 +136,8 @@
                             <li class="py-2.5 first:pt-0 last:pb-0">
                                 <a href="{{ route('client.boards.show', ['board' => $board]) }}" class="group flex items-center justify-between gap-2">
                                     <span class="flex min-w-0 items-center gap-2">
-                                        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                                            <x-icon name="folder" class="size-4" />
+                                        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg {{ $board->iconTileClasses() }}">
+                                            <x-icon :name="$board->icon->value" class="size-4" />
                                         </span>
                                         <span class="truncate text-sm text-ink group-hover:underline">{{ $board->name }}</span>
                                     </span>

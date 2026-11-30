@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Enums\BoardIcon;
 use App\Enums\IncomingRange;
 use App\Enums\LabelColour;
 use App\Enums\Role;
@@ -185,6 +186,7 @@ class BoardController extends Controller
             'board' => $board,
             'labels' => $board->labels()->get(),
             'colours' => LabelColour::cases(),
+            'icons' => BoardIcon::cases(),
             'admins' => $admins,
             'candidateAdmins' => $client->memberships()
                 ->where('role', Role::Member)

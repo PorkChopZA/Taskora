@@ -1,6 +1,6 @@
 <x-layouts.dashboard title="Board settings · {{ $board->name }}">
     <x-slot:leading>
-        <x-page-heading :title="$board->name" :subtitle="$client->name" icon="folder" />
+        <x-page-heading :title="$board->name" :subtitle="$client->name" :icon="$board->icon->value" :icon-classes="$board->iconTileClasses()" />
     </x-slot:leading>
 
     @if (session('status'))
@@ -13,6 +13,48 @@
             @method('PUT')
             <x-form.field name="name" label="Name" :value="$board->name" maxlength="120" required autofocus />
             <x-form.textarea name="description" label="Description (optional)" :value="$board->description" maxlength="2000" />
+            <fieldset>
+                <legend class="mb-1.5 text-xs font-medium text-ink">Icon</legend>
+                <div class="grid grid-cols-6 gap-1.5 sm:grid-cols-9">
+                    @foreach ($icons as $icon)
+                        <label class="cursor-pointer" title="{{ $icon->label() }}">
+                            <input type="radio" name="icon" value="{{ $icon->value }}" class="peer sr-only" @checked(old('icon', $board->icon->value) === $icon->value)>
+                            <span class="flex h-9 items-center justify-center rounded-lg border border-line text-ink-muted transition-colors peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:text-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary/20 hover:bg-surface-muted">
+                                <x-icon :name="$icon->value" class="size-5" />
+                                <span class="sr-only">{{ $icon->label() }}</span>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+                @error('icon')
+                    <p class="mt-1.5 text-xs text-danger">{{ $message }}</p>
+                @enderror
+            </fieldset>
+            <fieldset>
+                <legend class="mb-1.5 text-xs font-medium text-ink">Icon colour</legend>
+                @php($selectedColour = old('colour', $board->colour?->value) ?? '')
+                <div class="flex flex-wrap gap-2">
+                    <label class="cursor-pointer" title="Default">
+                        <input type="radio" name="colour" value="" class="peer sr-only" @checked($selectedColour === '')>
+                        <span class="flex size-8 items-center justify-center rounded-full ring-offset-2 peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40">
+                            <span class="size-6 rounded-full bg-primary" aria-hidden="true"></span>
+                            <span class="sr-only">Default</span>
+                        </span>
+                    </label>
+                    @foreach ($colours as $colour)
+                        <label class="cursor-pointer" title="{{ $colour->label() }}">
+                            <input type="radio" name="colour" value="{{ $colour->value }}" class="peer sr-only" @checked($selectedColour === $colour->value)>
+                            <span class="flex size-8 items-center justify-center rounded-full ring-offset-2 peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40">
+                                <span class="size-6 rounded-full {{ $colour->swatchClasses() }}" aria-hidden="true"></span>
+                                <span class="sr-only">{{ $colour->label() }}</span>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+                @error('colour')
+                    <p class="mt-1.5 text-xs text-danger">{{ $message }}</p>
+                @enderror
+            </fieldset>
             <div class="flex items-center gap-2">
                 <x-button type="submit" variant="primary">Save changes</x-button>
                 <x-button :href="route('client.boards.show', ['board' => $board])">Cancel</x-button>

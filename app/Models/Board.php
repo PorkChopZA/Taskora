@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\BoardIcon;
+use App\Enums\LabelColour;
 use App\Models\Concerns\BelongsToClient;
 use Database\Factories\BoardFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -15,13 +17,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A Kanban board inside one client (ADR-7). Archived boards are hidden from the main list and can be
- * restored.
+ * restored. Each board has an icon and a colour (null means the brand colour).
  */
-#[Fillable(['name', 'description'])]
+#[Fillable(['name', 'description', 'icon', 'colour'])]
 class Board extends Model
 {
     /** @use HasFactory<BoardFactory> */
     use BelongsToClient, HasFactory, HasUuids;
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'icon' => 'folder',
+    ];
 
     /**
      * Get the attributes that should be cast.
@@ -32,7 +41,17 @@ class Board extends Model
     {
         return [
             'archived_at' => 'datetime',
+            'icon' => BoardIcon::class,
+            'colour' => LabelColour::class,
         ];
+    }
+
+    /**
+     * Classes for the tinted square behind the board's icon.
+     */
+    public function iconTileClasses(): string
+    {
+        return $this->colour?->chipClasses() ?? 'bg-primary/10 text-primary';
     }
 
     /**

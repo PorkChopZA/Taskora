@@ -3,6 +3,8 @@
 namespace Tests\Feature\Client;
 
 use App\Enums\ActivityType;
+use App\Enums\BoardIcon;
+use App\Enums\LabelColour;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\Client;
@@ -131,6 +133,8 @@ class BoardControllerTest extends TestCase
         $this->assertSame([$this->admin->id], $board->admins()->pluck('users.id')->all());
         $this->assertSame($this->client->id, $board->admins()->sole()->pivot->client_id);
         $this->assertFalse($board->isArchived());
+        $this->assertSame(BoardIcon::Folder, $board->fresh()->icon);
+        $this->assertNull($board->fresh()->colour);
     }
 
     public function test_an_empty_description_is_stored_as_null(): void
@@ -198,6 +202,53 @@ class BoardControllerTest extends TestCase
             ->assertSessionHas('status', 'Saved New name.');
 
         $this->assertSame('New name', $board->fresh()->name);
+    }
+
+    public function test_a_board_administrator_chooses_the_boards_icon_and_colour(): void
+    {
+        $board = Board::factory()->for($this->client)->create(['name' => 'Website relaunch']);
+        $board->admins()->attach($this->member, ['client_id' => $this->client->id]);
+
+        $this->actingAs($this->member)->get(route('client.boards.edit', [$this->client, $board]))
+            ->assertOk()
+            ->assertSee('name="icon" value="rocket-launch"', false)
+            ->assertSee('name="colour" value="teal"', false);
+
+        $this->actingAs($this->member)
+            ->put(route('client.boards.update', [$this->client, $board]), ['name' => 'Website relaunch', 'icon' => 'rocket-launch', 'colour' => 'teal'])
+            ->assertRedirect(route('client.boards.show', [$this->client, $board]));
+
+        $board->refresh();
+        $this->assertSame(BoardIcon::RocketLaunch, $board->icon);
+        $this->assertSame(LabelColour::Teal, $board->colour);
+
+        $this->actingAs($this->member)->get(route('client.boards.index', $this->client))
+            ->assertOk()
+            ->assertSee(LabelColour::Teal->chipClasses());
+    }
+
+    public function test_an_empty_colour_returns_the_board_to_the_brand_colour(): void
+    {
+        $board = Board::factory()->for($this->client)->create(['colour' => LabelColour::Red]);
+        $board->admins()->attach($this->member, ['client_id' => $this->client->id]);
+
+        $this->actingAs($this->member)
+            ->put(route('client.boards.update', [$this->client, $board]), ['name' => $board->name, 'icon' => 'folder', 'colour' => ''])
+            ->assertSessionHasNoErrors();
+
+        $this->assertNull($board->fresh()->colour);
+    }
+
+    public function test_a_board_icon_and_colour_must_come_from_the_fixed_sets(): void
+    {
+        $board = Board::factory()->for($this->client)->create();
+        $board->admins()->attach($this->member, ['client_id' => $this->client->id]);
+
+        $this->actingAs($this->member)
+            ->put(route('client.boards.update', [$this->client, $board]), ['name' => $board->name, 'icon' => 'skull', 'colour' => '#ff0000'])
+            ->assertSessionHasErrors(['icon', 'colour']);
+
+        $this->assertSame(BoardIcon::Folder, $board->fresh()->icon);
     }
 
     public function test_a_member_who_does_not_administer_the_board_cannot_change_its_settings(): void

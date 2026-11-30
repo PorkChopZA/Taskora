@@ -2,10 +2,15 @@
 
 namespace App\Http\Requests\Client;
 
+use App\Enums\BoardIcon;
+use App\Enums\LabelColour;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
- * Create or rename a board (plan Phase 3). Access is checked by BoardPolicy in the controller.
+ * Create a board, or change its name, description, icon and colour (plan Phase 3). The icon and colour are
+ * optional: the create form leaves them out, and an empty colour means the brand colour.
+ * Access is checked by BoardPolicy in the controller.
  */
 class BoardRequest extends FormRequest
 {
@@ -20,13 +25,15 @@ class BoardRequest extends FormRequest
     }
 
     /**
-     * @return array<string, list<string>>
+     * @return array<string, list<mixed>>
      */
     public function rules(): array
     {
         return [
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'icon' => ['sometimes', 'required', Rule::enum(BoardIcon::class)],
+            'colour' => ['sometimes', 'nullable', Rule::enum(LabelColour::class)],
         ];
     }
 }

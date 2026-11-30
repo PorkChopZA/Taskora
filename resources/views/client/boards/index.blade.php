@@ -26,8 +26,8 @@
                         <li>
                             <a href="{{ route('client.boards.show', ['board' => $board]) }}" class="group flex h-full flex-col gap-2 rounded-card border border-line p-3 transition-colors hover:bg-surface-muted">
                                 <span class="flex items-center gap-2">
-                                    <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                                        <x-icon name="folder" class="size-4" />
+                                    <span class="flex size-8 shrink-0 items-center justify-center rounded-lg {{ $board->iconTileClasses() }}">
+                                        <x-icon :name="$board->icon->value" class="size-4" />
                                     </span>
                                     <span class="min-w-0 grow truncate text-sm font-medium text-ink">{{ $board->name }}</span>
                                     {{-- Cards still to finish: every active card that isn't in the board's last swimlane. --}}

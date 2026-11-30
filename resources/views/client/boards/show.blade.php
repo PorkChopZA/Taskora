@@ -1,6 +1,6 @@
 <x-layouts.dashboard title="{{ $openCard ? $openCard->title.' · ' : '' }}{{ $board->name }} · {{ $client->name }}">
     <x-slot:leading>
-        <x-page-heading :title="$board->name" :subtitle="$client->name" icon="folder" />
+        <x-page-heading :title="$board->name" :subtitle="$client->name" :icon="$board->icon->value" :icon-classes="$board->iconTileClasses()" />
     </x-slot:leading>
 
     <x-slot:actions>
