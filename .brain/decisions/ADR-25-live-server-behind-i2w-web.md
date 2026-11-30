@@ -44,8 +44,10 @@ Options 1 and 4, as Charl chose on 2026-11-29 in a Claude Code session.
 ## Consequences
 - i2wT deploys on its own, without CI. Ideas2Web needs one change and a redeploy before the site is reachable.
 - i2wT depends on i2w-web being up. An Ideas2Web nginx error takes both sites down.
-- The Cloudflare Origin certificate must cover `taskboard.i2w.co.za`. A default Origin CA certificate for `i2w.co.za` covers `*.i2w.co.za`, but this is not verified. Cloudflare needs a proxied DNS record for `taskboard`.
-- `CF-Connecting-IP` can be forged by anyone who reaches the server's port 443 without going through Cloudflare. Limiting 443 to Cloudflare's IP ranges (security group) closes that, and also protects Ideas2Web.
+- The Cloudflare Origin certificate covers only `app` and `staging.i2w.co.za` (Ideas2Web `docs/guides/AWS_deployment.md` section 8), so a new one including `taskboard.i2w.co.za` must replace it on both Ideas2Web servers. Cloudflare needs a proxied DNS record for `taskboard`.
+- Ideas2Web's Cloudflare Worker is routed on `*.i2w.co.za/*` and would serve `taskboard` as a published site. Ideas2Web ADR-57 adds `taskboard` to its reserved words, and the Worker must be redeployed.
+- `CF-Connecting-IP` could be forged by anyone reaching port 443 without going through Cloudflare. The server's security group already allows 443 only from Cloudflare's ranges (Ideas2Web guide, section 6).
+- The Ideas2Web side is Ideas2Web ADR-57 (Draft).
 - Mail needs real SMTP settings. The server's `shared-db` stack shows no Mailpit, and Ideas2Web's SES mailer needs the AWS SDK, which i2wT doesn't have.
 - Rollback means checking out an older commit and rebuilding. Migrations are not rolled back automatically.
 

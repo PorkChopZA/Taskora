@@ -187,58 +187,21 @@ docker compose -f docker-compose.prod.yml run --rm app php artisan i2wt:create-p
 
 It asks for a name, an email address and a password. Platform administrators can only be created from the console (ADR-6).
 
-## 12. Connect Ideas2Web's nginx (in the Ideas2Web repository)
+## 12. Connect Ideas2Web (in the Ideas2Web repository)
 
-These changes go in the Ideas2Web repository and are deployed through its normal pipeline. Until they are live, `taskboard.i2w.co.za` doesn't reach i2wT.
+The Ideas2Web side is in the Ideas2Web repository (its ADR-57). It changes four things:
 
-1. `docker-compose.prod.yml`: put the `web` service on the `edge` network, and declare it:
+- `docker-compose.prod.yml`: the `web` service joins the external `edge` network.
+- `docker/production/deploy.sh`: creates the `edge` network if it is missing, so staging (which has no i2wT) still deploys.
+- `docker/production/nginx.conf`: a `server_name taskboard.i2w.co.za` block on 443 that proxies to `http://taskboard-web`. nginx looks the name up per request, so `i2w-web` still starts and serves Ideas2Web when i2wT is down (visitors to the taskboard then get a 502).
+- `edge/wrangler.toml` and `config/subdomains.php`: `taskboard` becomes a reserved word. Without it, the Cloudflare Worker on `*.i2w.co.za/*` would treat `taskboard` as a published business site and never pass it to the server. It also stops a business from claiming the address.
 
-   ```yaml
-   services:
-       web:
-           # ...existing settings...
-           networks:
-               - default
-               - edge
+To make it live:
 
-   networks:
-       edge:
-           external: true
-           name: edge
-   ```
-
-2. `docker/production/nginx.conf`: add a server block for the taskboard host. It reuses the Cloudflare Origin certificate. The `resolver` line and the `$taskboard` variable make nginx look up `taskboard-web` per request, so `i2w-web` still starts and serves Ideas2Web when i2wT is down (visitors to the taskboard then get a 502).
-
-   ```nginx
-   server {
-       listen 443 ssl;
-       http2 on;
-       server_name taskboard.i2w.co.za;
-
-       ssl_certificate /etc/nginx/tls/origin.pem;
-       ssl_certificate_key /etc/nginx/tls/origin.key;
-       ssl_protocols TLSv1.2 TLSv1.3;
-
-       server_tokens off;
-
-       resolver 127.0.0.11 valid=10s ipv6=off;
-       set $taskboard http://taskboard-web;
-
-       location / {
-           proxy_pass $taskboard;
-           proxy_http_version 1.1;
-           proxy_set_header Host $host;
-           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-           proxy_set_header X-Forwarded-Proto https;
-           proxy_buffer_size 32k;
-           proxy_buffers 16 16k;
-       }
-   }
-   ```
-
-   The existing `listen 80` block already redirects every host to HTTPS, so it needs no change.
-
-3. Deploy Ideas2Web. Then confirm `i2w-web` is on the `edge` network:
+1. Before deploying, check in the Ideas2Web admin area that no business already uses the address `taskboard` or something close to it.
+2. Commit and push in Ideas2Web, and deploy production through its normal workflow.
+3. Deploy the Worker, because the app deploy doesn't do it: `npm run deploy --prefix edge` in the Ideas2Web repository.
+4. On the server, confirm `i2w-web` is on the `edge` network:
 
    ```bash
    docker network inspect edge --format '{{range .Containers}}{{.Name}} {{end}}'
@@ -248,15 +211,15 @@ These changes go in the Ideas2Web repository and are deployed through its normal
 
 ## 13. Cloudflare
 
-1. **DNS:** add an `A` record `taskboard` pointing to the server's public IP, with the proxy turned on (orange cloud). Ideas2Web uses SSL mode "Full (strict)", which also applies to this host.
-2. **Certificate:** confirm the Origin CA certificate in `/etc/i2w/tls/origin.pem` covers `taskboard.i2w.co.za`. A default Origin certificate lists `i2w.co.za` and `*.i2w.co.za`. Check with:
+1. **DNS:** add an `A` record `taskboard` pointing to the production server's Elastic IP, with the proxy turned on (orange cloud). The zone's SSL mode is "Full (strict)", which also applies to this host.
+2. **Certificate:** the current Origin certificate covers only `app.i2w.co.za` and `staging.i2w.co.za` (Ideas2Web `docs/guides/AWS_deployment.md` section 8). Cloudflare can't add a hostname to an existing certificate, so:
+   1. **SSL/TLS → Origin Server → Create certificate** for `app.i2w.co.za`, `staging.i2w.co.za` and `taskboard.i2w.co.za`.
+   2. On **both** servers, replace `/etc/i2w/tls/origin.pem` and `/etc/i2w/tls/origin.key` (`sudo chmod 600` on the key). The key is shown only once.
+   3. Reload nginx: `docker exec i2w-web-1 nginx -s reload`.
+   4. Check: `sudo openssl x509 -in /etc/i2w/tls/origin.pem -noout -ext subjectAltName` should list `taskboard.i2w.co.za`.
 
-   ```bash
-   sudo openssl x509 -in /etc/i2w/tls/origin.pem -noout -ext subjectAltName
-   ```
-
-   If `*.i2w.co.za` isn't listed, create a new Origin certificate in Cloudflare that includes it, and replace the files in `/etc/i2w/tls/`.
-3. **Recommended:** allow port 443 on the server only from Cloudflare's IP ranges (https://www.cloudflare.com/ips/). i2wT takes the visitor's IP from the `CF-Connecting-IP` header for login throttling, and a request that bypasses Cloudflare could forge it.
+   Without it, Cloudflare shows error 526 for the taskboard. Ideas2Web is not affected.
+3. **Port 443:** the server's security group already allows 443 only from Cloudflare's IP ranges (Ideas2Web guide, section 6). That matters here: i2wT takes the visitor's IP from the `CF-Connecting-IP` header for login throttling, and only Cloudflare should be able to set it.
 
 ## 14. Check the live site
 
