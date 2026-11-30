@@ -15,7 +15,8 @@
         data-card-panel-id="{{ $openCard->number }}"
         data-card-uuid="{{ $openCard->id }}"
         data-card-swimlane="{{ $openCard->swimlane_id }}"
-        class="fixed inset-y-0 right-0 z-50 flex w-full max-w-4xl flex-col overflow-y-auto border-l border-line bg-white"
+        tabindex="-1"
+        class="fixed inset-y-0 right-0 z-50 flex w-full max-w-4xl flex-col overflow-y-auto border-l border-line bg-white outline-none"
     >
         {{-- On phones the header wraps: the title gets its own line (up to three lines, so a long title never
              widens the page), with the Card ID and buttons below it. From sm up it is one row again. --}}
@@ -166,7 +167,15 @@
                         <form method="POST" action="{{ route('client.boards.cards.update', ['board' => $board, 'card' => $openCard]) }}" class="flex flex-col gap-4">
                             @csrf
                             @method('PATCH')
-                            <x-form.field name="title" label="Title" :value="$openCard->title" maxlength="200" required autofocus />
+                            {{-- The title reads as text, wrapping when it is long, and becomes a text box when clicked
+                                 (resources/js/app.js). Without JavaScript, or after a rejected title, the box shows. --}}
+                            <div class="flex flex-col gap-1.5" data-title-field>
+                                <button type="button" class="group flex flex-col gap-1.5 text-left" data-title-display hidden>
+                                    <span class="text-xs font-medium text-ink">Title</span>
+                                    <span class="-mx-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-ink wrap-anywhere group-hover:bg-surface-muted">{{ $openCard->title }}<span class="sr-only"> (edit the title)</span></span>
+                                </button>
+                                <x-form.field name="title" label="Title" :value="$openCard->title" maxlength="200" required :autofocus="$errors->has('title')" data-title-edit />
+                            </div>
                             <x-form.rich-text name="description" label="Description" :value="$openCard->description" />
                             <x-form.field name="due_on" label="Due date" type="date" :value="$openCard->due_on?->format('Y-m-d')" />
                             <div>

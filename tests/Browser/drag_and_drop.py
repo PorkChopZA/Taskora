@@ -160,12 +160,19 @@ with sync_playwright() as p:
     page.locator("a[data-card-id]:visible").first.click()
     page.locator("[data-card-panel-root] [data-card-panel]").wait_for()
     check(urlsplit(page.url).path == urlsplit(overview).path, "a card on the Overview opens there")
+    check(page.locator("[data-card-panel] [data-title-display]").is_visible()
+          and not page.locator("[data-card-panel] #title").is_visible(),
+          "the drawer shows the title as text, not a text box")
+    page.click("[data-card-panel] [data-title-display]")
+    check(page.locator("[data-card-panel] #title").is_visible()
+          and page.evaluate("document.activeElement.id") == "title",
+          "clicking the title shows its text box, focused")
     page.fill("[data-card-panel] #title", "Renamed in the drawer")
     page.click("[data-card-panel] button:has-text('Save card')")
     page.wait_for_load_state("networkidle")
     page.locator("[data-card-panel-root] [data-card-panel]").wait_for()
     check(urlsplit(page.url).path == urlsplit(overview).path and "card=" in page.url
-          and page.locator("[data-card-panel] #title").input_value() == "Renamed in the drawer",
+          and "Renamed in the drawer" in page.locator("[data-card-panel] [data-title-display]").inner_text(),
           "saving in the drawer returns to the Overview with the drawer open again")
     page.screenshot(path=f"{OUT_DIR}/drawer-on-overview.png")
     page.keyboard.press("Escape")
@@ -296,9 +303,9 @@ with sync_playwright() as p:
     page.screenshot(path=f"{OUT_DIR}/card-id-toast.png")
     toast.wait_for(state="detached", timeout=5000)
     check(page.locator("[data-toasts] p").count() == 0, "the toast disappears after a few seconds")
-    check(panel.locator(".h-nav button:has-text('Archive card')").is_visible(), "board administrators get Archive card in the drawer's header")
+    check(panel.locator("[data-card-panel-header] button:has-text('Archive card')").is_visible(), "board administrators get Archive card in the drawer's header")
     check(panel.get_by_role("tab").evaluate_all("tabs => tabs.map(tab => tab.firstChild.textContent.trim())") == ["Edit", "Comments", "Checklist", "Logs"]
-          and panel.locator("#title").is_visible() and panel.locator("#new-checklist-item").is_hidden(),
+          and panel.locator("[data-title-display]").is_visible() and panel.locator("#new-checklist-item").is_hidden(),
           "the card drawer has Edit, Comments, Checklist and Logs tabs, starting on Edit")
     panel.get_by_role("tab", name="Checklist").click()
     check(panel.locator("#new-checklist-item").is_visible() and panel.locator("#title").is_hidden(),

@@ -361,6 +361,37 @@ function revealTemplateSearch(root = document) {
 
 revealTemplateSearch();
 
+// The card title in the drawer's Edit tab reads as text, wrapping when it is long, until it is clicked; then its
+// text box shows, focused. A title the server rejected keeps its box open, so the error stays next to it.
+function setUpTitleFields(root = document) {
+    root.querySelectorAll('[data-title-field]').forEach((field) => {
+        const display = field.querySelector('[data-title-display]');
+        const input = field.querySelector('[data-title-edit]');
+
+        if (!display || !input || input.getAttribute('aria-invalid') === 'true') {
+            return;
+        }
+
+        display.hidden = false;
+        input.parentElement.hidden = true;
+    });
+}
+
+setUpTitleFields();
+
+document.addEventListener('click', (event) => {
+    const display = event.target.closest('[data-title-display]');
+    const input = display?.closest('[data-title-field]')?.querySelector('[data-title-edit]');
+
+    if (!input) {
+        return;
+    }
+
+    display.hidden = true;
+    input.parentElement.hidden = false;
+    input.focus();
+});
+
 // Changes in the card drawer saved in the background (labels and checklist): forms marked data-panel-ajax are
 // sent with fetch and answered with JSON. Then the drawer's labels, checklist and activity are fetched again
 // and swapped in, and so is the card on the board. The rest of the drawer is left alone, so a half-written
@@ -618,6 +649,7 @@ async function openCardPanel(cardId, { updateHistory = true, fallbackUrl = null 
 
     loadRichText(panelRoot);
     revealTemplateSearch(panelRoot);
+    setUpTitleFields(panelRoot);
 
     const target = window.location.hash.length > 1 ? panelRoot.querySelector(`#${CSS.escape(decodeURIComponent(window.location.hash.slice(1)))}`) : null;
     showTabFor(target);
