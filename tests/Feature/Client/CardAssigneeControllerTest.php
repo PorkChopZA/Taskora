@@ -10,6 +10,7 @@ use App\Models\Client;
 use App\Models\Membership;
 use App\Models\Swimlane;
 use App\Models\User;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
@@ -135,12 +136,16 @@ class CardAssigneeControllerTest extends TestCase
         $this->card->assignees()->attach($this->colleague->id, ['client_id' => $this->client->id]);
         Membership::factory()->create(['user_id' => User::factory()->create(['name' => 'Other Client Person'])]);
 
-        $this->actingAs($this->member)->get(route('client.boards.cards.show', [$this->client, $this->board, $this->card]))
+        $response = $this->actingAs($this->member)->get(route('client.boards.cards.show', [$this->client, $this->board, $this->card]))
             ->assertOk()
             ->assertSee('Unassign Aisha Patel')
             ->assertSee('<option value="'.$this->member->id.'">Lerato Dlamini (you)</option>', false)
-            ->assertDontSee('<option value="'.$this->colleague->id.'"', false)
             ->assertDontSee('Other Client Person');
+
+        // The assign list leaves out Aisha, who is already assigned (the followers list may still offer her).
+        $assignList = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR)->querySelector('#assign-user');
+        $this->assertNull($assignList->querySelector('option[value="'.$this->colleague->id.'"]'));
+        $this->assertNotNull($assignList->querySelector('option[value="'.$this->member->id.'"]'));
     }
 
     public function test_the_board_shows_assignees_on_the_card(): void

@@ -15,6 +15,7 @@ use App\Http\Controllers\Client\CardAssigneeController;
 use App\Http\Controllers\Client\CardChecklistTemplateController;
 use App\Http\Controllers\Client\CardCommentController;
 use App\Http\Controllers\Client\CardController;
+use App\Http\Controllers\Client\CardFollowerController;
 use App\Http\Controllers\Client\CardLabelController;
 use App\Http\Controllers\Client\CardMoveController;
 use App\Http\Controllers\Client\CardPanelController;
@@ -78,7 +79,7 @@ Route::middleware(['auth', 'can:manage-clients'])->prefix('admin')->name('admin.
 Route::middleware(['auth', SetCurrentClient::class])
     ->prefix('{client:slug}')
     ->where(['client' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
-    ->whereUuid(['membership', 'invitation', 'board', 'admin', 'swimlane', 'assignee', 'comment', 'label', 'checklistItem', 'checklistTemplate'])
+    ->whereUuid(['membership', 'invitation', 'board', 'admin', 'swimlane', 'assignee', 'follower', 'comment', 'label', 'checklistItem', 'checklistTemplate'])
     // A card is addressed by its 8-digit Card ID, or by its UUID in older links (ADR-18).
     ->where(['card' => '\d{8}|[\da-fA-F]{8}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{12}'])
     ->scopeBindings()
@@ -120,6 +121,11 @@ Route::middleware(['auth', SetCurrentClient::class])
         // Assignees (plan Phase 8, ADR-11). {assignee} is looked up through the card's assignees.
         Route::post('/boards/{board}/cards/{card}/assignees', [CardAssigneeController::class, 'store'])->name('boards.cards.assignees.store');
         Route::delete('/boards/{board}/cards/{card}/assignees/{assignee}', [CardAssigneeController::class, 'destroy'])->name('boards.cards.assignees.destroy');
+
+        // Followers (ADR-26): anyone who sees the board follows for themselves; adding others needs updateContents.
+        // {follower} is looked up through the card's followers.
+        Route::post('/boards/{board}/cards/{card}/followers', [CardFollowerController::class, 'store'])->name('boards.cards.followers.store');
+        Route::delete('/boards/{board}/cards/{card}/followers/{follower}', [CardFollowerController::class, 'destroy'])->name('boards.cards.followers.destroy');
 
         // Comments (plan Phase 9, ADR-12). {comment} is looked up through the card's comments.
         Route::post('/boards/{board}/cards/{card}/comments', [CardCommentController::class, 'store'])->name('boards.cards.comments.store');

@@ -5,6 +5,9 @@ namespace App\Models;
 use App\Casts\SanitizedHtml;
 use App\Enums\ActivityType;
 use App\Enums\CardPriority;
+use App\Jobs\SendCardFollowerDigest;
+use App\Mail\CardCommentedMail;
+use App\Mail\CardMovedMail;
 use App\Models\Concerns\BelongsToClient;
 use App\Models\Concerns\HasPosition;
 use Carbon\CarbonInterface;
@@ -18,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * One piece of work on a board (ADR-7). It sits in one swimlane at a time, ordered top to bottom by
@@ -112,6 +116,7 @@ class Card extends Model
             'due_on' => 'date',
             'description' => SanitizedHtml::class,
             'archived_at' => 'datetime',
+            'follower_digest_since' => 'datetime',
         ];
     }
 
@@ -151,6 +156,28 @@ class Card extends Model
             ->withPivot('client_id')
             ->withTimestamps()
             ->orderBy('users.name');
+    }
+
+    /**
+     * People who get emails about the card (ADR-26).
+     *
+     * @return BelongsToMany<User, $this, CardFollower>
+     */
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'card_followers')
+            ->using(CardFollower::class)
+            ->withPivot('client_id')
+            ->withTimestamps()
+            ->orderBy('users.name');
+    }
+
+    /**
+     * Make someone a follower, unless they already are (ADR-26).
+     */
+    public function addFollower(User $user): void
+    {
+        $this->followers()->syncWithoutDetaching([$user->getKey() => ['client_id' => $this->client_id]]);
     }
 
     /**
@@ -210,7 +237,56 @@ class Card extends Model
             'data' => $data === [] ? null : $data,
         ])->save();
 
+        $this->notifyFollowersOf($activity, $user);
+
         return $activity;
+    }
+
+    /**
+     * Tell the card's followers about a change (ADR-26). A move to another swimlane and a comment are
+     * emailed at once; a new card sends nothing; every other change joins the card's digest window, which
+     * the first such change opens and SendCardFollowerDigest closes 15 minutes later. Nobody is emailed
+     * about their own action. The emails and the digest job wait for the transaction to commit.
+     */
+    private function notifyFollowersOf(CardActivity $activity, ?User $actor): void
+    {
+        if ($activity->type === ActivityType::Created) {
+            return;
+        }
+
+        if ($activity->type === ActivityType::Moved || $activity->type === ActivityType::Commented) {
+            $followers = $this->followers()->get()->reject(fn (User $follower): bool => $actor !== null && $follower->is($actor));
+
+            if ($followers->isEmpty()) {
+                return;
+            }
+
+            $commentBody = $activity->type === ActivityType::Commented
+                ? (string) CardComment::query()->withoutGlobalScopes()->whereKey($activity->data['comment_id'] ?? null)->value('body')
+                : null;
+
+            // A fresh email for each follower: a queued mailable keeps every address it was sent to.
+            $followers->each(fn (User $follower) => Mail::to($follower)->queue($commentBody === null
+                ? new CardMovedMail($this, $actor, $activity->data['from'] ?? '?', $activity->data['to'] ?? '?')
+                : new CardCommentedMail($this, $actor, $commentBody)));
+
+            return;
+        }
+
+        $opened = static::query()->withoutGlobalScopes()
+            ->whereKey($this->getKey())
+            ->whereNull('follower_digest_since')
+            ->toBase()
+            ->update(['follower_digest_since' => $activity->created_at]);
+
+        if ($opened === 1) {
+            $this->follower_digest_since = $activity->created_at;
+            $this->syncOriginalAttribute('follower_digest_since');
+
+            SendCardFollowerDigest::dispatch($this)
+                ->delay(now()->addMinutes(SendCardFollowerDigest::WINDOW_MINUTES))
+                ->afterCommit();
+        }
     }
 
     /**

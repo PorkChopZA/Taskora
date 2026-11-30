@@ -65,6 +65,19 @@ class User extends Authenticatable
     }
 
     /**
+     * Cards the user follows, in every client (ADR-26). Scope by client before showing them.
+     *
+     * @return BelongsToMany<Card, $this, CardFollower>
+     */
+    public function followedCards(): BelongsToMany
+    {
+        return $this->belongsToMany(Card::class, 'card_followers')
+            ->using(CardFollower::class)
+            ->withPivot('client_id')
+            ->withTimestamps();
+    }
+
+    /**
      * A moment in time, shown in this user's time zone (ADR-10). Stored times stay UTC.
      */
     public function localTime(CarbonInterface $time): CarbonImmutable

@@ -1,8 +1,8 @@
 {{--
     The card drawer (plan Phases 4 to 10). Rendered inside the board page when a card's own URL is opened,
     and on its own by CardPanelController, which app.js loads into any client page without leaving it.
-    Needs: $board, $openCard, $timeline, $canEdit, $canManage, $today, $labels, $members, $swimlanes,
-    $checklistTemplates (with items_count).
+    Needs: $board, $openCard (with followers), $timeline, $canEdit, $canManage, $today, $labels, $members,
+    $swimlanes, $checklistTemplates (with items_count).
 --}}
     <a href="{{ route('client.boards.show', ['board' => $board]) }}" class="fixed inset-0 z-40 bg-black/30" aria-hidden="true" tabindex="-1" data-card-panel-backdrop></a>
     <aside
@@ -30,6 +30,26 @@
                 <span class="sr-only">Card ID </span>{{ $openCard->number }}<span class="sr-only">, copy</span>
             </button>
             <div class="flex shrink-0 items-center gap-2">
+                {{-- Follow toggle (ADR-26): followers get emails about moves, comments and other changes. --}}
+                @php($isFollowing = $openCard->followers->contains(auth()->user()))
+                @if ($isFollowing)
+                    <form method="POST" action="{{ route('client.boards.cards.followers.destroy', ['board' => $board, 'card' => $openCard, 'follower' => auth()->user()]) }}">
+                        @csrf
+                        @method('DELETE')
+                        <x-button type="submit" size="sm" variant="primary" aria-pressed="true" title="You get emails about this card. Click to unfollow.">
+                            <x-icon name="bell" class="size-4" />
+                            Following
+                        </x-button>
+                    </form>
+                @elseif (! $openCard->isArchived() && $members->contains(auth()->user()))
+                    <form method="POST" action="{{ route('client.boards.cards.followers.store', ['board' => $board, 'card' => $openCard]) }}">
+                        @csrf
+                        <x-button type="submit" size="sm" aria-pressed="false" title="Get emails about this card.">
+                            <x-icon name="bell" class="size-4" />
+                            Follow
+                        </x-button>
+                    </form>
+                @endif
                 @if ($canManage && ! $openCard->isArchived())
                     <form method="POST" action="{{ route('client.boards.cards.archive', ['board' => $board, 'card' => $openCard]) }}">
                         @csrf
@@ -369,8 +389,8 @@
                 </x-tab-panel>
                 </div>
 
-                @if ($canEdit && ! $openCard->isArchived())
-                    <div class="flex flex-col gap-4">
+                <div class="flex flex-col gap-4">
+                @if ($editable)
                 {{-- Priority (ADR-20): saved as soon as it changes; the button is only needed without JavaScript. --}}
                 <div class="flex flex-col gap-3 rounded-lg border border-line p-3" data-panel-section="priority">
                     <div class="flex items-center justify-between gap-2">
@@ -433,7 +453,55 @@
                         <p class="text-xs text-danger">{{ $message }}</p>
                     @enderror
                 </div>
+                @endif
 
+                {{-- Followers (ADR-26). You can always unfollow yourself; adding or removing others needs edit rights. --}}
+                <div class="flex flex-col gap-3 rounded-lg border border-line p-3" data-panel-section="followers">
+                    <p class="text-xs font-medium text-ink">Followers</p>
+                    @if ($openCard->followers->isEmpty())
+                        <p class="text-xs">Nobody follows this card.</p>
+                    @else
+                        <ul class="flex flex-col gap-2">
+                            @foreach ($openCard->followers as $follower)
+                                <li class="flex items-center justify-between gap-2">
+                                    <span class="flex min-w-0 items-center gap-2">
+                                        <x-avatar :name="$follower->name" />
+                                        <span class="truncate text-sm text-ink">{{ $follower->name }}@if ($follower->is(auth()->user())) <span class="text-xs text-ink-muted">(you)</span>@endif</span>
+                                    </span>
+                                    @if ($editable || $follower->is(auth()->user()))
+                                        <form method="POST" action="{{ route('client.boards.cards.followers.destroy', ['board' => $board, 'card' => $openCard, 'follower' => $follower]) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <x-button type="submit" variant="icon" title="Remove {{ $follower->name }} as a follower">
+                                                <x-icon name="x-mark" class="size-4" />
+                                                <span class="sr-only">Remove {{ $follower->name }} as a follower</span>
+                                            </x-button>
+                                        </form>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+
+                    @php($notFollowing = $members->reject(fn ($member) => $openCard->followers->contains($member)))
+                    @if ($editable && $notFollowing->isNotEmpty())
+                        <form method="POST" action="{{ route('client.boards.cards.followers.store', ['board' => $board, 'card' => $openCard]) }}" class="flex flex-col gap-2">
+                            @csrf
+                            <label for="add-follower" class="sr-only">Person to add as a follower</label>
+                            <select id="add-follower" name="follower_id" class="h-9 min-w-0 grow rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                                @foreach ($notFollowing as $member)
+                                    <option value="{{ $member->id }}">{{ $member->name }}@if ($member->is(auth()->user())) (you)@endif</option>
+                                @endforeach
+                            </select>
+                            <x-button type="submit" size="sm" class="w-full">Add follower</x-button>
+                        </form>
+                    @endif
+                    @error('follower_id')
+                        <p class="text-xs text-danger">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                @if ($editable)
                 <div class="flex flex-col gap-3 rounded-lg border border-line p-3" data-panel-section="labels">
                     <div class="flex items-center justify-between gap-2">
                         <p class="text-xs font-medium text-ink">Labels</p>
@@ -493,8 +561,8 @@
                     </div>
                 </form>
 
-                    </div>
                 @endif
+                </div>
             </div>
         </div>
 

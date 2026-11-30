@@ -62,6 +62,8 @@ class SetCurrentClientTest extends TestCase
             'restore card' => ['delete', 'client.boards.cards.restore'],
             'assign' => ['post', 'client.boards.cards.assignees.store'],
             'unassign' => ['delete', 'client.boards.cards.assignees.destroy'],
+            'follow' => ['post', 'client.boards.cards.followers.store'],
+            'unfollow' => ['delete', 'client.boards.cards.followers.destroy'],
             'my tasks' => ['get', 'client.my-tasks'],
             'incoming cards' => ['get', 'client.incoming-cards'],
             'calendar' => ['get', 'client.calendar'],
@@ -102,6 +104,10 @@ class SetCurrentClientTest extends TestCase
             ? Membership::factory()->for($client)->create()->user
             : null;
         $assignee && $card->assignees()->attach($assignee->id, ['client_id' => $client->id]);
+        $follower = $route === 'client.boards.cards.followers.destroy'
+            ? Membership::factory()->for($client)->create()->user
+            : null;
+        $follower && $card->addFollower($follower);
         $boardAdmin = $route === 'client.boards.admins.destroy'
             ? Membership::factory()->for($client)->create()->user
             : null;
@@ -118,6 +124,7 @@ class SetCurrentClientTest extends TestCase
             'swimlane' => $swimlane,
             'card' => $card,
             'assignee' => $assignee,
+            'follower' => $follower,
             'admin' => $boardAdmin,
             'comment' => $comment,
             'label' => in_array($route, ['client.boards.labels.update', 'client.boards.labels.destroy'], true) ? Label::factory()->for($board)->create() : null,

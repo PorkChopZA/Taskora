@@ -20,13 +20,19 @@ class Membership extends Model
     use HasFactory, HasUuids;
 
     /**
-     * Leaving a client, or being removed from it, unassigns you from its cards (ADR-11) and ends your
-     * administration of its boards (ADR-17).
+     * Leaving a client, or being removed from it, unassigns you from its cards (ADR-11), unfollows them
+     * (ADR-26) and ends your administration of its boards (ADR-17).
      */
     protected static function booted(): void
     {
         static::deleted(function (Membership $membership): void {
             CardAssignee::query()
+                ->withoutGlobalScopes()
+                ->where('client_id', $membership->client_id)
+                ->where('user_id', $membership->user_id)
+                ->delete();
+
+            CardFollower::query()
                 ->withoutGlobalScopes()
                 ->where('client_id', $membership->client_id)
                 ->where('user_id', $membership->user_id)

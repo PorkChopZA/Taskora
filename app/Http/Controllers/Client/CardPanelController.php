@@ -22,7 +22,7 @@ class CardPanelController extends Controller
 
         return view('client.boards.card-panel', [
             'board' => $board,
-            'openCard' => $card->load('swimlane', 'creator', 'assignees', 'labels', 'checklistItems'),
+            'openCard' => $card->load('swimlane', 'creator', 'assignees', 'followers', 'labels', 'checklistItems'),
             'timeline' => CardController::timeline($card),
             'canEdit' => Gate::allows('updateContents', $board),
             'canManage' => Gate::allows('manageStructure', $board),

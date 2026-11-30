@@ -38,6 +38,8 @@ class CardController extends Controller
             $card->placeAtEnd();
             $card->save();
             $card->recordActivity(ActivityType::Created, $request->user(), ['swimlane' => $swimlane->name]);
+            // The person who adds a card follows it (ADR-26).
+            $card->addFollower($request->user());
 
             return $card;
         });
@@ -52,7 +54,7 @@ class CardController extends Controller
         Gate::authorize('view', $board);
 
         return view('client.boards.show', BoardController::boardViewData($client, $board) + [
-            'openCard' => $card->load('swimlane', 'creator', 'assignees', 'labels', 'checklistItems'),
+            'openCard' => $card->load('swimlane', 'creator', 'assignees', 'followers', 'labels', 'checklistItems'),
             'timeline' => self::timeline($card),
             'checklistTemplates' => $client->checklistTemplates()->withCount('items')->get(),
         ]);
