@@ -41,3 +41,4 @@ Finished work drops out of personal lists as soon as a card is moved to Done, so
 
 ## Approval and evidence
 Approved by Charl on 2026-11-30 (Claude Code session, answer "Approve as written").
+Implemented in: commit be8f1a9 (branch main, see REL-44). Tests: `tests/Feature/Client/BoardControllerTest.php`, `tests/Feature/Client/HomeControllerTest.php`, `tests/Feature/Client/MyTasksControllerTest.php`, `tests/Feature/Client/CalendarControllerTest.php`, `tests/Feature/BoardDoneSwimlaneMigrationTest.php`.
