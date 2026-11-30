@@ -19,7 +19,7 @@ Followers are emailed when the card moves to another swimlane and when someone c
 - API clients or integrations: none.
 
 ## Validation
-Committed to feature/card-followers as 77ea62f, not yet merged or deployed. Full suite (`php artisan test`) passed, 574 tests, in the dev container before the commit. New tests: `tests/Feature/Client/CardFollowerControllerTest.php`, `tests/Feature/CardFollowerNotificationsTest.php`, `tests/Feature/CardFollowerMailTest.php`, `tests/Feature/CardFollowersMigrationTest.php`. The migration ran on the development MySQL database. Not checked by hand in a browser, and no email was checked in Mailpit. Design approved by Charl in ADR-26.
+Committed to feature/card-followers as 77ea62f and fast-forward merged to main on 2026-11-30 (main at df82133); not deployed. Full suite (`php artisan test`) passed, 574 tests, in the dev container before the commit. New tests: `tests/Feature/Client/CardFollowerControllerTest.php`, `tests/Feature/CardFollowerNotificationsTest.php`, `tests/Feature/CardFollowerMailTest.php`, `tests/Feature/CardFollowersMigrationTest.php`. The migration ran on the development MySQL database. Not checked by hand in a browser, and no email was checked in Mailpit. Design approved by Charl in ADR-26.
 
 ## Customer release note (draft)
 **Follow cards to stay up to date**

@@ -17,7 +17,7 @@ On the Boards page, each active board shows a count beside its name: how many ac
 - API clients or integrations: none.
 
 ## Validation
-Committed to feature/card-followers as 105e10f, not yet merged or deployed. Full suite (`php artisan test`) passed, 574 tests, before the commit. New test: `test_index_shows_how_many_cards_each_board_has_outside_its_last_swimlane` in `tests/Feature/Client/BoardControllerTest.php`. Not checked by hand in a browser.
+Committed to feature/card-followers as 105e10f and fast-forward merged to main on 2026-11-30 (main at df82133); not deployed. Full suite (`php artisan test`) passed, 574 tests, before the commit. New test: `test_index_shows_how_many_cards_each_board_has_outside_its_last_swimlane` in `tests/Feature/Client/BoardControllerTest.php`. Not checked by hand in a browser.
 
 ## Customer release note (draft)
 **See open work at a glance**
