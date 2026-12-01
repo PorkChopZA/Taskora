@@ -56,6 +56,64 @@
         <p class="mb-4 max-w-3xl text-sm">{{ $board->description }}</p>
     @endif
 
+    {{-- Card filters: the cards that don't match are hidden, not removed, so drag and drop still sees every
+         card's neighbours. With JavaScript the board filters as you type or choose (app.js) and the address bar
+         keeps the filters; without it, Filter reloads the page with them. --}}
+    @php($filtering = $cardFilters['search'] !== '' || $cardFilters['priority'] || $cardFilters['assignee'] || $cardFilters['label'])
+    @php($cardTotal = $swimlanes->sum(fn ($swimlane) => $swimlane->cards->count()))
+    @if ($swimlanes->isNotEmpty())
+        <form method="GET" action="{{ route('client.boards.show', ['board' => $board]) }}" role="search" aria-label="Filter cards" class="mb-4 flex flex-wrap items-center gap-2" data-board-filters>
+            <div class="relative w-full sm:w-64">
+                <x-icon name="magnifying-glass" class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-ink-subtle" />
+                <label for="board-filter-search" class="sr-only">Filter cards by title or number</label>
+                <input
+                    id="board-filter-search"
+                    type="search"
+                    name="search"
+                    value="{{ $cardFilters['search'] }}"
+                    placeholder="Filter cards"
+                    autocomplete="off"
+                    class="h-9 w-full rounded-lg border border-line bg-white ps-8 pe-2 text-sm text-ink outline-none placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-primary/20"
+                >
+            </div>
+
+            <label for="board-filter-priority" class="sr-only">Priority</label>
+            <select id="board-filter-priority" name="priority" class="h-9 min-w-0 rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                <option value="">Any priority</option>
+                @foreach (\App\Enums\CardPriority::cases() as $priority)
+                    <option value="{{ $priority->value }}" @selected($cardFilters['priority'] === $priority)>{{ $priority->label() }}</option>
+                @endforeach
+            </select>
+
+            <label for="board-filter-assignee" class="sr-only">Assigned to</label>
+            <select id="board-filter-assignee" name="assignee" class="h-9 max-w-48 min-w-0 rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                <option value="">Anyone</option>
+                <option value="none" @selected($cardFilters['assignee'] === 'none')>Nobody assigned</option>
+                @foreach ($members as $member)
+                    <option value="{{ $member->id }}" @selected($cardFilters['assignee'] === $member->id)>{{ $member->name }}</option>
+                @endforeach
+            </select>
+
+            @if ($labels->isNotEmpty())
+                <label for="board-filter-label" class="sr-only">Label</label>
+                <select id="board-filter-label" name="label" class="h-9 max-w-48 min-w-0 rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                    <option value="">Any label</option>
+                    @foreach ($labels as $label)
+                        <option value="{{ $label->id }}" @selected($cardFilters['label'] === $label->id)>{{ $label->name }}</option>
+                    @endforeach
+                </select>
+            @endif
+
+            <x-button type="submit" data-board-filters-submit>Filter</x-button>
+            <x-button :href="route('client.boards.show', ['board' => $board])" :hidden="! $filtering" data-board-filters-clear>Clear filters</x-button>
+            <p @class(['text-xs', 'sr-only' => ! $filtering]) role="status" data-board-filters-summary>
+                @if ($filtering)
+                    Showing {{ $cardTotal - count($hiddenCardIds) }} of {{ $cardTotal }} cards.
+                @endif
+            </p>
+        </form>
+    @endif
+
     {{-- Drag and drop messages (ADR-8): successes are announced to screen readers, failures are shown. --}}
     <p data-board-status role="status" class="sr-only"></p>
     <p data-board-error role="alert" hidden class="mb-4 flex items-center gap-2 rounded-lg bg-danger-soft px-3 py-2 text-xs font-medium text-danger">
@@ -96,7 +154,8 @@
                             @if ($canManage) data-swimlane-handle title="Drag to move {{ $swimlane->name }}" @endif
                             data-swimlane-name
                         >{{ $swimlane->name }}</h2>
-                        <span class="rounded-full bg-white px-1.5 text-xxs font-medium" title="{{ $swimlane->cards->count() }} cards" data-card-count>{{ $swimlane->cards->count() }}</span>
+                        @php($shownCount = $swimlane->cards->reject(fn ($card): bool => in_array($card->id, $hiddenCardIds, true))->count())
+                        <span class="rounded-full bg-white px-1.5 text-xxs font-medium" title="{{ $shownCount }} cards" data-card-count>{{ $shownCount }}</span>
 
                         @if ($canManage)
                             <details class="relative group-data-collapsed/lane:hidden">
@@ -149,7 +208,7 @@
 
                     <ol class="flex min-h-10 flex-col gap-2 px-3 group-data-collapsed/lane:hidden" aria-label="Cards in {{ $swimlane->name }}" data-cards="{{ $swimlane->id }}">
                         @foreach ($swimlane->cards as $card)
-                            <li data-card="{{ $card->id }}" @if ($canEdit) data-move-url="{{ route('client.boards.cards.move', ['board' => $board, 'card' => $card]) }}" @endif>
+                            <li data-card="{{ $card->id }}" @if (in_array($card->id, $hiddenCardIds, true)) hidden @endif @if ($canEdit) data-move-url="{{ route('client.boards.cards.move', ['board' => $board, 'card' => $card]) }}" @endif>
                                 <a
                                     href="{{ route('client.boards.cards.show', ['board' => $board, 'card' => $card]) }}"
                                     data-card-id="{{ $card->number }}"

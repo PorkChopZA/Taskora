@@ -90,7 +90,7 @@ function putBack(item) {
 
 function updateCardCounts() {
     board.querySelectorAll('[data-swimlane]').forEach((swimlane) => {
-        const count = swimlane.querySelectorAll('[data-card]').length;
+        const count = swimlane.querySelectorAll('[data-card]:not([hidden])').length;
         const badge = swimlane.querySelector('[data-card-count]');
 
         if (badge) {
@@ -109,7 +109,8 @@ if (board) {
         Sortable.create(list, {
             ...sortableOptions,
             group: 'cards',
-            draggable: '[data-card]',
+            // Cards hidden by the board's filters can't be dragged; drops still send their real neighbours.
+            draggable: '[data-card]:not([hidden])',
             onStart: rememberOrigin,
             onEnd(event) {
                 if (!moved(event)) {

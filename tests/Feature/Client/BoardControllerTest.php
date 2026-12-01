@@ -8,6 +8,7 @@ use App\Enums\LabelColour;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\Client;
+use App\Models\Label;
 use App\Models\Membership;
 use App\Models\Swimlane;
 use App\Models\User;
@@ -187,6 +188,72 @@ class BoardControllerTest extends TestCase
             ->assertOk()
             ->assertSee('Website relaunch')
             ->assertSee('Everything for the new site.');
+    }
+
+    public function test_show_hides_the_cards_that_do_not_match_the_filters_and_counts_the_rest(): void
+    {
+        $board = Board::factory()->for($this->client)->create();
+        $todo = Swimlane::factory()->for($board)->create(['name' => 'To do', 'position' => 1024]);
+        $doing = Swimlane::factory()->for($board)->create(['name' => 'Doing', 'position' => 2048]);
+        $urgent = Label::factory()->for($board)->create(['name' => 'Urgent']);
+        $homepage = Card::factory()->for($todo)->create(['title' => 'Homepage copy', 'priority' => 'high']);
+        $homepage->assignees()->attach($this->member->id, ['client_id' => $this->client->id]);
+        $homepage->labels()->attach($urgent, ['client_id' => $this->client->id]);
+        $footer = Card::factory()->for($todo)->create(['title' => 'Footer links', 'priority' => 'high']);
+        $hero = Card::factory()->for($doing)->create(['title' => 'Homepage hero image', 'priority' => 'low']);
+
+        $this->assertSame([$homepage->id], $this->shownCardIds($board, ['priority' => 'high', 'assignee' => $this->member->id, 'label' => $urgent->id]));
+        $this->assertSame([$homepage->id, $hero->id], $this->shownCardIds($board, ['search' => 'HOMEPAGE']));
+        $this->assertSame([$footer->id, $hero->id], $this->shownCardIds($board, ['assignee' => 'none']));
+        $this->assertSame([$hero->id], $this->shownCardIds($board, ['search' => '#'.$hero->number]));
+
+        $page = $this->boardPage($board, ['search' => 'homepage']);
+        $counts = collect($page->querySelectorAll('[data-card-count]'))->map(fn ($badge): string => $badge->textContent)->all();
+        $this->assertSame(['1', '1'], $counts);
+        $this->assertStringContainsString('Showing 2 of 3 cards.', $page->querySelector('[data-board-filters-summary]')->textContent);
+        $this->assertFalse($page->querySelector('[data-board-filters-clear]')->hasAttribute('hidden'));
+    }
+
+    public function test_show_ignores_filter_values_that_do_not_belong_to_the_board(): void
+    {
+        $board = Board::factory()->for($this->client)->create();
+        $todo = Swimlane::factory()->for($board)->create();
+        $card = Card::factory()->for($todo)->create();
+        $otherLabel = Label::factory()->create();
+
+        $this->assertSame([$card->id], $this->shownCardIds($board, [
+            'priority' => 'urgent',
+            'assignee' => User::factory()->create()->id,
+            'label' => $otherLabel->id,
+            'search' => ['not', 'a', 'string'],
+        ]));
+        $this->assertTrue($this->boardPage($board, [])->querySelector('[data-board-filters-clear]')->hasAttribute('hidden'));
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function boardPage(Board $board, array $filters): HTMLDocument
+    {
+        return HTMLDocument::createFromString(
+            $this->actingAs($this->member)->get(route('client.boards.show', [$this->client, $board, ...$filters]))->assertOk()->getContent(),
+            LIBXML_NOERROR,
+        );
+    }
+
+    /**
+     * The IDs of the cards on the board that the filters leave showing, left to right and top to bottom.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return list<string>
+     */
+    private function shownCardIds(Board $board, array $filters): array
+    {
+        return collect($this->boardPage($board, $filters)->querySelectorAll('[data-board] [data-card]'))
+            ->reject(fn ($card): bool => $card->hasAttribute('hidden'))
+            ->map(fn ($card): string => $card->getAttribute('data-card'))
+            ->values()
+            ->all();
     }
 
     public function test_a_board_administrator_can_rename_a_board(): void

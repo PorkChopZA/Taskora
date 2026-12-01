@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Enums\BoardIcon;
+use App\Enums\CardPriority;
 use App\Enums\IncomingRange;
 use App\Enums\LabelColour;
 use App\Enums\Role;
@@ -128,13 +129,14 @@ class BoardController extends Controller
 
     /**
      * The board. ?archived=1 opens the archived cards drawer, and ?q= filters it by title (the drawer also
-     * filters as you type when JavaScript is on).
+     * filters as you type when JavaScript is on). ?search=, ?priority=, ?assignee= and ?label= filter the
+     * cards on the board (see boardViewData).
      */
     public function show(Request $request, Client $client, Board $board): View
     {
         Gate::authorize('view', $board);
 
-        $data = self::boardViewData($client, $board);
+        $data = self::boardViewData($client, $board, $request);
         $search = trim((string) $request->query('q', ''));
 
         if ($search !== '') {
@@ -153,11 +155,13 @@ class BoardController extends Controller
 
     /**
      * Everything the board page needs: active swimlanes left to right with their active cards top to
-     * bottom, plus the archived swimlanes and cards that can be restored.
+     * bottom, plus the archived swimlanes and cards that can be restored. The request's card filters are
+     * applied by marking the cards that don't match as hidden; they stay on the page so that the browser
+     * can filter as you type, and so that drag and drop still sees every card's neighbours.
      *
      * @return array<string, mixed>
      */
-    public static function boardViewData(Client $client, Board $board): array
+    public static function boardViewData(Client $client, Board $board, ?Request $request = null): array
     {
         $swimlanes = $board->swimlanes()
             ->orderBy('position')
@@ -166,15 +170,83 @@ class BoardController extends Controller
                 ->withCount(['checklistItems', 'checklistItems as completed_checklist_items_count' => fn ($items) => $items->whereNotNull('completed_at')])])
             ->get();
 
+        $activeSwimlanes = $swimlanes->reject->isArchived()->values();
+        $labels = $board->labels()->get();
+        $members = $client->memberships()->with('user')->get()->pluck('user')->sortBy(fn ($user): string => mb_strtolower($user->name))->values();
+        $filters = self::cardFilters($request, $labels->modelKeys(), $members->pluck('id')->all());
+
         return [
             'client' => $client,
             'board' => $board,
-            'swimlanes' => $swimlanes->reject->isArchived()->values(),
+            'swimlanes' => $activeSwimlanes,
             'archivedSwimlanes' => $swimlanes->filter->isArchived()->values(),
             'archivedCards' => $board->cards()->whereNotNull('archived_at')->with('swimlane')->latest('archived_at')->get(),
-            'labels' => $board->labels()->get(),
-            'members' => $client->memberships()->with('user')->get()->pluck('user')->sortBy(fn ($user): string => mb_strtolower($user->name))->values(),
+            'labels' => $labels,
+            'members' => $members,
+            'cardFilters' => $filters,
+            'hiddenCardIds' => $activeSwimlanes->flatMap->cards
+                ->reject(fn (Card $card): bool => self::cardMatchesFilters($card, $filters))
+                ->pluck('id')
+                ->all(),
         ];
+    }
+
+    /**
+     * The board's card filters from the query string. Values that don't fit this board (an unknown priority,
+     * label or member) are ignored. The assignee is a member's ID, or "none" for cards nobody is assigned to.
+     *
+     * @param  list<string>  $labelIds
+     * @param  list<string>  $memberIds
+     * @return array{search: string, priority: CardPriority|null, assignee: string|null, label: string|null}
+     */
+    private static function cardFilters(?Request $request, array $labelIds, array $memberIds): array
+    {
+        $query = fn (string $key): string => is_string($value = $request?->query($key)) ? $value : '';
+        $assignee = $query('assignee');
+        $label = $query('label');
+
+        return [
+            'search' => trim($query('search')),
+            'priority' => CardPriority::tryFrom($query('priority')),
+            'assignee' => $assignee === 'none' || in_array($assignee, $memberIds, true) ? $assignee : null,
+            'label' => in_array($label, $labelIds, true) ? $label : null,
+        ];
+    }
+
+    /**
+     * Whether a card passes every filter. The search matches the title, or the card's number with or without
+     * its #, ignoring case. resources/js/app.js matches the same way in the browser.
+     *
+     * @param  array{search: string, priority: CardPriority|null, assignee: string|null, label: string|null}  $filters
+     */
+    private static function cardMatchesFilters(Card $card, array $filters): bool
+    {
+        if ($filters['search'] !== '' && ! str_contains(self::cardSearchText($card), mb_strtolower($filters['search']))) {
+            return false;
+        }
+
+        if ($filters['priority'] !== null && $card->priority !== $filters['priority']) {
+            return false;
+        }
+
+        if ($filters['assignee'] === 'none' && $card->assignees->isNotEmpty()) {
+            return false;
+        }
+
+        if ($filters['assignee'] !== null && $filters['assignee'] !== 'none' && ! $card->assignees->contains('id', $filters['assignee'])) {
+            return false;
+        }
+
+        return $filters['label'] === null || $card->labels->contains('id', $filters['label']);
+    }
+
+    /**
+     * The text a card's search matches against: its title and its number, lower-cased. The card face
+     * (card-face.blade.php) writes the same text for the browser's filter.
+     */
+    private static function cardSearchText(Card $card): string
+    {
+        return mb_strtolower($card->title).' #'.$card->number;
     }
 
     public function edit(Client $client, Board $board): View

@@ -2,8 +2,17 @@
     What a card shows on the board: labels, a priority dot (not Medium, ADR-20) beside the title, due date, description and checklist markers, and assignees.
     Used inside the card's link on the board, and by the card drawer to send back an updated face after a
     change saved in the background. Needs: $card (with labels and assignees), $today. Checklist counts come
-    from withCount on the board, or from the loaded checklist items in the drawer.
+    from withCount on the board, or from the loaded checklist items in the drawer. The hidden
+    data-card-filter span carries what the board's filters match on (app.js; BoardController matches the same).
 --}}
+<span
+    hidden
+    data-card-filter
+    data-filter-priority="{{ $card->priority->value }}"
+    data-filter-assignees="{{ implode(' ', $card->assignees->modelKeys()) }}"
+    data-filter-labels="{{ implode(' ', $card->labels->modelKeys()) }}"
+    data-filter-search="{{ mb_strtolower($card->title) }} #{{ $card->number }}"
+></span>
 @php($checklistTotal = $card->checklist_items_count ?? $card->checklistItems->count())
 @php($checklistDone = $card->completed_checklist_items_count ?? $card->checklistItems->filter->isCompleted()->count())
 @if ($card->labels->isNotEmpty())

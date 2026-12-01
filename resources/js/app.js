@@ -272,6 +272,97 @@ if (archivedDrawer) {
     ['input', 'search'].forEach((type) => archivedSearch?.addEventListener(type, filterArchivedCards));
 }
 
+// Card filters on the board page: typing or choosing hides the cards that don't match straight away, without
+// reloading, and the address bar keeps the filters so a reload or a shared link shows the same cards. The
+// swimlane counts show the cards that match. BoardController matches the same way without JavaScript.
+const boardFilters = document.querySelector('form[data-board-filters]');
+const boardFilterNames = ['search', 'priority', 'assignee', 'label'];
+
+function updateSwimlaneCounts() {
+    document.querySelectorAll('[data-board] [data-swimlane]').forEach((lane) => {
+        const badge = lane.querySelector('[data-card-count]');
+
+        if (badge) {
+            const count = lane.querySelectorAll('[data-card]:not([hidden])').length;
+            badge.textContent = String(count);
+            badge.title = `${count} cards`;
+        }
+    });
+}
+
+function applyBoardFilters({ updateAddress = false } = {}) {
+    if (!boardFilters) {
+        return;
+    }
+
+    const value = (name) => boardFilters.elements.namedItem(name)?.value.trim() ?? '';
+    const search = value('search').toLowerCase();
+    const priority = value('priority');
+    const assignee = value('assignee');
+    const label = value('label');
+    const cards = [...document.querySelectorAll('[data-board] [data-card]')];
+    let shown = 0;
+
+    cards.forEach((card) => {
+        const data = card.querySelector('[data-card-filter]')?.dataset ?? {};
+        const assignees = (data.filterAssignees ?? '').split(' ').filter(Boolean);
+        const matches = (!search || (data.filterSearch ?? '').includes(search))
+            && (!priority || data.filterPriority === priority)
+            && (!assignee || (assignee === 'none' ? assignees.length === 0 : assignees.includes(assignee)))
+            && (!label || (data.filterLabels ?? '').split(' ').includes(label));
+
+        card.hidden = !matches;
+        shown += matches ? 1 : 0;
+    });
+
+    const filtering = Boolean(search || priority || assignee || label);
+    const summary = boardFilters.querySelector('[data-board-filters-summary]');
+
+    summary.textContent = filtering ? `Showing ${shown} of ${cards.length} cards.` : '';
+    summary.classList.toggle('sr-only', !filtering);
+    boardFilters.querySelector('[data-board-filters-clear]').hidden = !filtering;
+    updateSwimlaneCounts();
+
+    if (updateAddress) {
+        const url = new URL(window.location.href);
+
+        boardFilterNames.forEach((name) => {
+            if (value(name)) {
+                url.searchParams.set(name, value(name));
+            } else {
+                url.searchParams.delete(name);
+            }
+        });
+
+        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    }
+}
+
+if (boardFilters) {
+    boardFilters.querySelector('[data-board-filters-submit]').hidden = true;
+
+    // 'search' also fires when the box is cleared with its x button or Escape.
+    ['input', 'search', 'change'].forEach((type) => boardFilters.addEventListener(type, () => applyBoardFilters({ updateAddress: true })));
+
+    boardFilters.addEventListener('submit', (event) => {
+        event.preventDefault();
+        applyBoardFilters({ updateAddress: true });
+    });
+
+    boardFilters.querySelector('[data-board-filters-clear]').addEventListener('click', (event) => {
+        event.preventDefault();
+        boardFilterNames.forEach((name) => {
+            const field = boardFilters.elements.namedItem(name);
+
+            if (field) {
+                field.value = '';
+            }
+        });
+        applyBoardFilters({ updateAddress: true });
+        boardFilters.querySelector('[name="search"]').focus();
+    });
+}
+
 // Forms marked data-auto-submit (the calendar's board picker, the card drawer's labels) submit as soon as a
 // choice changes, so their submit button is only needed without JavaScript.
 document.querySelectorAll('form[data-auto-submit] [data-auto-submit-button]').forEach((button) => {
@@ -472,15 +563,7 @@ async function refreshPanel(panel) {
 
     if (boardItem && targetList && boardItem.parentElement !== targetList) {
         targetList.appendChild(boardItem);
-        document.querySelectorAll('[data-board] [data-swimlane]').forEach((lane) => {
-            const badge = lane.querySelector('[data-card-count]');
-
-            if (badge) {
-                const count = lane.querySelectorAll('[data-card]').length;
-                badge.textContent = String(count);
-                badge.title = `${count} cards`;
-            }
-        });
+        updateSwimlaneCounts();
     }
 
     if (swimlaneId) {
@@ -492,6 +575,8 @@ async function refreshPanel(panel) {
 
     if (face && boardLink) {
         boardLink.innerHTML = face.innerHTML;
+        // The change may mean the card no longer matches the board's filters (or now does).
+        applyBoardFilters();
     }
 
     // Keep the keyboard where it was; when that control is gone (an item was removed), go to "Add an item".
