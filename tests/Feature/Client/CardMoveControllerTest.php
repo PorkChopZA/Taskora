@@ -37,7 +37,7 @@ class CardMoveControllerTest extends TestCase
         $this->board = Board::factory()->for($this->client)->create();
         $this->todo = Swimlane::factory()->for($this->board)->create(['name' => 'To do', 'position' => 1024]);
         $this->done = Swimlane::factory()->for($this->board)->create(['name' => 'Done', 'position' => 2048]);
-        $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->member = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
 
         foreach (['A' => 1024, 'B' => 2048, 'C' => 3072] as $title => $position) {
             $this->cards[$title] = Card::factory()->for($this->todo)->create(['title' => $title, 'position' => $position]);

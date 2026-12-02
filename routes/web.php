@@ -10,6 +10,7 @@ use App\Http\Controllers\CardShortcutController;
 use App\Http\Controllers\Client\BoardAdminController;
 use App\Http\Controllers\Client\BoardArchiveController;
 use App\Http\Controllers\Client\BoardController;
+use App\Http\Controllers\Client\BoardMemberController;
 use App\Http\Controllers\Client\CalendarController;
 use App\Http\Controllers\Client\CardArchiveController;
 use App\Http\Controllers\Client\CardAssigneeController;
@@ -84,7 +85,7 @@ Route::get('/{card}', CardShortcutController::class)->middleware('auth')->where(
 Route::middleware(['auth', SetCurrentClient::class])
     ->prefix('{client:slug}')
     ->where(['client' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
-    ->whereUuid(['membership', 'invitation', 'board', 'admin', 'swimlane', 'assignee', 'follower', 'comment', 'label', 'checklistItem', 'checklistTemplate'])
+    ->whereUuid(['membership', 'invitation', 'board', 'admin', 'member', 'swimlane', 'assignee', 'follower', 'comment', 'label', 'checklistItem', 'checklistTemplate'])
     // A card is addressed by its 8-digit Card ID, or by its UUID in older links (ADR-18).
     ->where(['card' => '\d{8}|[\da-fA-F]{8}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{12}'])
     ->scopeBindings()
@@ -98,8 +99,8 @@ Route::middleware(['auth', SetCurrentClient::class])
         // The card drawer on its own, opened by app.js over the current page. {card} via the client's cards.
         Route::get('/cards/{card}/panel', CardPanelController::class)->name('cards.panel');
 
-        // Boards (plan Phase 3): every member sees them; creating, settings and archiving are limited by
-        // BoardPolicy (ADR-17).
+        // Boards (plan Phase 3): members see the boards they have access to (ADR-30); creating, settings and
+        // archiving are limited by BoardPolicy (ADR-17).
         Route::resource('boards', BoardController::class)->except(['create', 'destroy']);
         Route::post('/boards/{board}/archive', [BoardArchiveController::class, 'store'])->name('boards.archive');
         Route::delete('/boards/{board}/archive', [BoardArchiveController::class, 'destroy'])->name('boards.restore');
@@ -107,6 +108,11 @@ Route::middleware(['auth', SetCurrentClient::class])
         // Board administrators (ADR-17): client administrators choose them. {admin} via the board's admins.
         Route::post('/boards/{board}/admins', [BoardAdminController::class, 'store'])->name('boards.admins.store');
         Route::delete('/boards/{board}/admins/{admin}', [BoardAdminController::class, 'destroy'])->name('boards.admins.destroy');
+
+        // Board access (ADR-30): client administrators choose which members see each board. {member} via the
+        // board's members.
+        Route::post('/boards/{board}/members', [BoardMemberController::class, 'store'])->name('boards.members.store');
+        Route::delete('/boards/{board}/members/{member}', [BoardMemberController::class, 'destroy'])->name('boards.members.destroy');
 
         // Swimlanes and cards (plan Phase 4). Swimlanes, labels and archiving cards need
         // BoardPolicy::manageStructure (ADR-17); other card changes need updateContents. Neither on archived boards.

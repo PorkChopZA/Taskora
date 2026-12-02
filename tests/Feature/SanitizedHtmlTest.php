@@ -106,7 +106,7 @@ class SanitizedHtmlTest extends TestCase
         $client = Client::factory()->create();
         $board = Board::factory()->for($client)->create();
         $card = Card::factory()->for(Swimlane::factory()->for($board))->create();
-        $member = Membership::factory()->for($client)->create()->user;
+        $member = Membership::factory()->for($client)->onBoards($board)->create()->user;
 
         $this->actingAs($member)->patch(route('client.boards.cards.update', [$client, $board, $card]), [
             'title' => 'Card',
@@ -132,7 +132,7 @@ class SanitizedHtmlTest extends TestCase
         $client = Client::factory()->create();
         $board = Board::factory()->for($client)->create();
         $card = Card::factory()->for(Swimlane::factory()->for($board))->create(['description' => '<p><strong>Ship</strong> it</p>']);
-        $member = Membership::factory()->for($client)->create()->user;
+        $member = Membership::factory()->for($client)->onBoards($board)->create()->user;
 
         $this->actingAs($member)->get(route('client.cards.panel', [$client, $card]))
             ->assertSee('data-rich-text', false)

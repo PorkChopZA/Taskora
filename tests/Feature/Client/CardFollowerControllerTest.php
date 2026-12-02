@@ -43,8 +43,8 @@ class CardFollowerControllerTest extends TestCase
         $this->board = Board::factory()->for($this->client)->create();
         $this->swimlane = Swimlane::factory()->for($this->board)->create(['name' => 'To do']);
         $this->card = Card::factory()->for($this->swimlane)->create(['title' => 'Write brief']);
-        $this->member = Membership::factory()->for($this->client)->for(User::factory()->state(['name' => 'Lerato Dlamini']))->create()->user;
-        $this->colleague = Membership::factory()->for($this->client)->for(User::factory()->state(['name' => 'Aisha Patel']))->create()->user;
+        $this->member = Membership::factory()->for($this->client)->onBoards($this->board)->for(User::factory()->state(['name' => 'Lerato Dlamini']))->create()->user;
+        $this->colleague = Membership::factory()->for($this->client)->onBoards($this->board)->for(User::factory()->state(['name' => 'Aisha Patel']))->create()->user;
     }
 
     /**

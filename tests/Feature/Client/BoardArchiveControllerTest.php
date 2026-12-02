@@ -32,6 +32,7 @@ class BoardArchiveControllerTest extends TestCase
     {
         $boardAdmin = $this->member();
         $board->admins()->attach($boardAdmin, ['client_id' => $this->client->id]);
+        $board->addMember($boardAdmin);
 
         return $boardAdmin;
     }
@@ -124,7 +125,7 @@ class BoardArchiveControllerTest extends TestCase
             ->assertSee('This board was archived')
             ->assertSee('Restore board');
 
-        $this->actingAs($this->member())->get(route('client.boards.show', [$this->client, $board]))
+        $this->actingAs(Membership::factory()->for($this->client)->onBoards($board)->create()->user)->get(route('client.boards.show', [$this->client, $board]))
             ->assertSee('This board was archived')
             ->assertDontSee('Restore board');
     }

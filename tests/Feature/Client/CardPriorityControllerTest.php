@@ -42,7 +42,7 @@ class CardPriorityControllerTest extends TestCase
         $this->board = Board::factory()->for($this->client)->create();
         $this->swimlane = Swimlane::factory()->for($this->board)->create(['name' => 'To do']);
         $this->card = Card::factory()->for($this->swimlane)->create(['title' => 'Write brief']);
-        $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->member = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
     }
 
     private function setPriority(string $priority, bool $json = true): TestResponse

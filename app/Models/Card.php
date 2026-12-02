@@ -246,7 +246,8 @@ class Card extends Model
      * Tell the card's followers about a change (ADR-26). A move to another swimlane and a comment are
      * emailed at once; a new card sends nothing; every other change joins the card's digest window, which
      * the first such change opens and SendCardFollowerDigest closes 15 minutes later. Nobody is emailed
-     * about their own action. The emails and the digest job wait for the transaction to commit.
+     * about their own action, and only followers who can see the card's board are emailed (ADR-30). The emails and
+     * the digest job wait for the transaction to commit.
      */
     private function notifyFollowersOf(CardActivity $activity, ?User $actor): void
     {
@@ -255,7 +256,9 @@ class Card extends Model
         }
 
         if ($activity->type === ActivityType::Moved || $activity->type === ActivityType::Commented) {
-            $followers = $this->followers()->get()->reject(fn (User $follower): bool => $actor !== null && $follower->is($actor));
+            $followers = $this->followers()->get()
+                ->reject(fn (User $follower): bool => $actor !== null && $follower->is($actor))
+                ->filter(fn (User $follower): bool => $this->board->isVisibleTo($follower));
 
             if ($followers->isEmpty()) {
                 return;

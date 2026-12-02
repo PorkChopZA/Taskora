@@ -25,12 +25,17 @@
     @if ($boards->isEmpty())
         <x-card class="mb-4 max-w-xl">
             <div class="flex flex-col items-center gap-3 py-8 text-center">
-                <p class="text-sm font-medium text-ink">Start with a board</p>
-                <p class="text-xs">Boards hold swimlanes such as To do, Doing and Done, with cards you move between them.</p>
-                <x-button variant="primary" :href="route('client.boards.index')">
-                    <x-icon name="plus" class="size-4" />
-                    Create a board
-                </x-button>
+                @can('create', [App\Models\Board::class, $client])
+                    <p class="text-sm font-medium text-ink">Start with a board</p>
+                    <p class="text-xs">Boards hold swimlanes such as To do, Doing and Done, with cards you move between them.</p>
+                    <x-button variant="primary" :href="route('client.boards.index')">
+                        <x-icon name="plus" class="size-4" />
+                        Create a board
+                    </x-button>
+                @else
+                    <p class="text-sm font-medium text-ink">No boards to show yet</p>
+                    <p class="text-xs">You'll see a board here once an administrator of {{ $client->name }} gives you access to it.</p>
+                @endcan
             </div>
         </x-card>
     @else

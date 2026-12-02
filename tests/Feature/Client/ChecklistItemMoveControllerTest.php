@@ -34,7 +34,7 @@ class ChecklistItemMoveControllerTest extends TestCase
         $this->client = Client::factory()->create();
         $this->board = Board::factory()->for($this->client)->create();
         $this->card = Card::factory()->for(Swimlane::factory()->for($this->board))->create();
-        $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->member = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
 
         foreach (['A' => 1024, 'B' => 2048, 'C' => 3072] as $body => $position) {
             $this->items[$body] = ChecklistItem::factory()->for($this->card)->create(['body' => $body, 'position' => $position]);

@@ -34,7 +34,7 @@ class CalendarControllerTest extends TestCase
         $this->client = Client::factory()->create(['name' => 'Acme Design']);
         $this->board = Board::factory()->for($this->client)->create(['name' => 'Website']);
         $this->swimlane = Swimlane::factory()->for($this->board)->create(['name' => 'Doing']);
-        $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->member = Membership::factory()->for($this->client)->admin()->create()->user;
     }
 
     /**
@@ -74,7 +74,7 @@ class CalendarControllerTest extends TestCase
         $this->assignedCard(['title' => 'Write brief', 'due_on' => '2026-11-30']);
         $this->assignedCard(['title' => 'Approve logo', 'due_on' => '2026-11-30']);
         $this->assignedCard(['title' => 'Kick-off', 'due_on' => '2026-11-02']);
-        $this->assignedCard(['title' => 'Someone elses', 'due_on' => '2026-11-30'], Membership::factory()->for($this->client)->create()->user);
+        $this->assignedCard(['title' => 'Someone elses', 'due_on' => '2026-11-30'], Membership::factory()->for($this->client)->onBoards($this->board)->create()->user);
         Card::factory()->for($this->swimlane)->create(['title' => 'Unassigned', 'due_on' => '2026-11-30']);
 
         $response = $this->calendar()->assertSee('November 2026');

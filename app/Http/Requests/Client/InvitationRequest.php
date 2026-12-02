@@ -9,7 +9,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Invite someone to a client (ADR-6). Access is checked by the `manage-members` route gate.
+ * Invite someone to a client (ADR-6), with the boards they will have access to (ADR-30). Access is checked by the
+ * `manage-members` route gate.
  */
 class InvitationRequest extends FormRequest
 {
@@ -26,6 +27,8 @@ class InvitationRequest extends FormRequest
         return [
             'email' => ['required', 'string', 'email', 'max:255'],
             'role' => ['required', Rule::enum(Role::class)],
+            'boards' => ['array'],
+            'boards.*' => ['uuid', Rule::exists('boards', 'id')->where('client_id', $this->route('client')->getKey())],
         ];
     }
 

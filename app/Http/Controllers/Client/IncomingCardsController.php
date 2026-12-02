@@ -19,7 +19,7 @@ use Illuminate\View\View;
  * Overview renders the same partial with chart() on first load.
  *
  * "All cards" counts cards when they were created; "Assigned to me" counts cards when they were assigned to the
- * viewer. Both count cards archived since, but only on active boards.
+ * viewer. Both count cards archived since, but only on active boards the viewer can see (ADR-30).
  */
 class IncomingCardsController extends Controller
 {
@@ -42,7 +42,7 @@ class IncomingCardsController extends Controller
         $user = $request->user();
         $range = IncomingRange::tryFrom((string) $request->query('range')) ?? IncomingRange::Day;
         $scope = $request->query('scope') === self::SCOPE_MINE ? self::SCOPE_MINE : self::SCOPE_ALL;
-        $boards = $client->boards()->active()->orderBy('name')->get();
+        $boards = $client->boards()->active()->visibleTo($user)->orderBy('name')->get();
         $boardId = (string) $request->query('board');
         $board = Str::isUuid($boardId) ? $boards->firstWhere('id', $boardId) : null;
 
@@ -53,13 +53,13 @@ class IncomingCardsController extends Controller
             ? $user->assignedCards()
                 ->where('cards.client_id', $client->getKey())
                 ->wherePivot('created_at', '>=', $since)
-                ->whereHas('board', fn (Builder $query) => $query->active())
+                ->whereHas('board', fn (Builder $query) => $query->active()->visibleTo($user))
                 ->when($board, fn (Builder $query) => $query->where('cards.board_id', $board->getKey()))
                 ->get(['cards.id'])
                 ->map(fn (Card $card) => $card->pivot->created_at)
             : $client->cards()
                 ->where('created_at', '>=', $since)
-                ->whereHas('board', fn (Builder $query) => $query->active())
+                ->whereHas('board', fn (Builder $query) => $query->active()->visibleTo($user))
                 ->when($board, fn (Builder $query) => $query->where('board_id', $board->getKey()))
                 ->pluck('created_at');
 

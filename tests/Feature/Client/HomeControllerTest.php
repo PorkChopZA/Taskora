@@ -41,7 +41,7 @@ class HomeControllerTest extends TestCase
     public function test_needs_attention_lists_overdue_due_this_week_and_added_by_me(): void
     {
         Date::setTestNow('2026-11-27 10:00:00');
-        $membership = Membership::factory()->create();
+        $membership = Membership::factory()->admin()->create();
         $client = $membership->client;
         $this->cardIn($client, ['title' => 'Late report', 'due_on' => '2026-11-20']);
         $this->cardIn($client, ['title' => 'Due Monday', 'due_on' => '2026-11-30']);
@@ -61,7 +61,7 @@ class HomeControllerTest extends TestCase
 
     public function test_assigned_to_me_is_the_first_tab_and_lists_only_my_assigned_cards(): void
     {
-        $membership = Membership::factory()->create();
+        $membership = Membership::factory()->admin()->create();
         $mine = $this->cardIn($membership->client, ['title' => 'Mine to do']);
         $mine->assignees()->attach($membership->user_id, ['client_id' => $membership->client_id]);
         $theirs = $this->cardIn($membership->client, ['title' => 'Someone else']);
@@ -77,7 +77,7 @@ class HomeControllerTest extends TestCase
     public function test_archived_cards_swimlanes_and_boards_and_other_clients_are_left_out(): void
     {
         Date::setTestNow('2026-11-27 10:00:00');
-        $membership = Membership::factory()->create();
+        $membership = Membership::factory()->admin()->create();
         $client = $membership->client;
         $this->cardIn($client, ['title' => 'Visible overdue', 'due_on' => '2026-11-01']);
         $this->cardIn($client, ['title' => 'Archived card', 'due_on' => '2026-11-01', 'archived_at' => now()]);
@@ -98,7 +98,7 @@ class HomeControllerTest extends TestCase
     public function test_cards_in_their_boards_done_swimlane_are_left_out_everywhere_on_the_overview(): void
     {
         Date::setTestNow('2026-11-27 10:00:00');
-        $membership = Membership::factory()->create();
+        $membership = Membership::factory()->admin()->create();
         $client = $membership->client;
         $board = Board::factory()->for($client)->create(['name' => 'Website']);
         $doing = Swimlane::factory()->for($board)->create(['name' => 'Doing']);
@@ -122,7 +122,7 @@ class HomeControllerTest extends TestCase
 
     public function test_recently_moved_lists_the_latest_moves_between_swimlanes_with_links(): void
     {
-        $membership = Membership::factory()->create();
+        $membership = Membership::factory()->admin()->create();
         $older = $this->cardIn($membership->client, ['title' => 'Older move']);
         $newer = $this->cardIn($membership->client, ['title' => 'Newer move']);
         $this->travel(-1)->days();
@@ -138,7 +138,7 @@ class HomeControllerTest extends TestCase
 
     public function test_boards_are_listed_with_their_active_card_counts(): void
     {
-        $membership = Membership::factory()->create();
+        $membership = Membership::factory()->admin()->create();
         $board = Board::factory()->for($membership->client)->create(['name' => 'Website']);
         $swimlane = Swimlane::factory()->for($board)->create();
         Card::factory()->count(2)->for($swimlane)->create();
@@ -153,7 +153,7 @@ class HomeControllerTest extends TestCase
 
     public function test_a_client_without_boards_is_offered_to_create_one(): void
     {
-        $membership = Membership::factory()->create();
+        $membership = Membership::factory()->admin()->create();
 
         $this->actingAs($membership->user)->get(route('client.home', $membership->client))
             ->assertSee('Start with a board')

@@ -39,7 +39,7 @@ class CardPanelBackgroundSaveTest extends TestCase
         $this->client = Client::factory()->create();
         $this->board = Board::factory()->for($this->client)->create();
         $this->card = Card::factory()->for(Swimlane::factory()->for($this->board))->create(['title' => 'Write brief']);
-        $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->member = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
     }
 
     public function test_saving_labels_answers_json_and_records_the_change(): void

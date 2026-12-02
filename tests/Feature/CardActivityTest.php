@@ -41,7 +41,7 @@ class CardActivityTest extends TestCase
         $this->board = Board::factory()->for($this->client)->create();
         $this->todo = Swimlane::factory()->for($this->board)->create(['name' => 'To do', 'position' => 1024]);
         $this->done = Swimlane::factory()->for($this->board)->create(['name' => 'Done', 'position' => 2048]);
-        $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->member = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
     }
 
     private function card(): Card
@@ -108,7 +108,7 @@ class CardActivityTest extends TestCase
     public function test_assigning_and_unassigning_are_recorded(): void
     {
         $card = $this->card();
-        $colleague = Membership::factory()->for($this->client)->for(User::factory()->state(['name' => 'Aisha Patel']))->create()->user;
+        $colleague = Membership::factory()->for($this->client)->onBoards($this->board)->for(User::factory()->state(['name' => 'Aisha Patel']))->create()->user;
 
         $this->actingAs($this->member)->post(route('client.boards.cards.assignees.store', [$this->client, $this->board, $card]), ['user_id' => $colleague->id]);
         $this->assertOnlyActivity($card, ActivityType::Assigned, ['name' => 'Aisha Patel']);

@@ -35,7 +35,7 @@ class CardShortcutTest extends TestCase
 
     public function test_a_member_is_sent_to_the_card_page(): void
     {
-        $member = Membership::factory()->for($this->client)->create()->user;
+        $member = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
 
         $this->actingAs($member)->get("/{$this->card->number}")
             ->assertRedirect(route('client.boards.cards.show', [$this->client, $this->board, $this->card]));
@@ -63,7 +63,7 @@ class CardShortcutTest extends TestCase
 
     public function test_only_8_digit_numbers_are_card_ids(): void
     {
-        $member = Membership::factory()->for($this->client)->create()->user;
+        $member = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
 
         $this->actingAs($member)->get('/1234567')->assertNotFound();
         $this->actingAs($member)->get('/acme')->assertOk();

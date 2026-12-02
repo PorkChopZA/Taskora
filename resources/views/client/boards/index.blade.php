@@ -12,11 +12,12 @@
             @if ($activeBoards->isEmpty())
                 <x-card>
                     <div class="flex flex-col items-center gap-2 py-8 text-center">
-                        <p class="text-sm font-medium text-ink">No boards yet</p>
                         @can('create', [App\Models\Board::class, $client])
+                            <p class="text-sm font-medium text-ink">No boards yet</p>
                             <p class="text-xs">Create the first board for {{ $client->name }}.</p>
                         @else
-                            <p class="text-xs">An administrator of {{ $client->name }} can create one.</p>
+                            <p class="text-sm font-medium text-ink">No boards to show</p>
+                            <p class="text-xs">You only see the boards an administrator of {{ $client->name }} has given you access to.</p>
                         @endcan
                     </div>
                 </x-card>

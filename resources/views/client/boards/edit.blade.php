@@ -76,8 +76,55 @@
         </form>
     </x-card>
 
+    <x-card id="access" title="Board access" icon="users" class="mt-4 max-w-xl">
+        <p class="mb-4 text-xs">Only the people listed here, and {{ $client->name }}'s administrators, can see this board and work on its cards. Removing someone also unassigns them from its cards.</p>
+
+        <ul class="mb-4 divide-y divide-line">
+            @foreach ($clientAdmins as $clientAdmin)
+                <li class="flex items-center gap-2 py-2 first:pt-0 last:pb-0">
+                    <x-avatar :name="$clientAdmin->name" size="xs" />
+                    <span class="min-w-0 grow truncate text-sm text-ink">{{ $clientAdmin->name }}@if ($clientAdmin->is(auth()->user())) (you)@endif</span>
+                    <span class="text-xs">Client administrator</span>
+                </li>
+            @endforeach
+            @foreach ($boardMembers->reject(fn ($boardMember) => $clientAdmins->contains('id', $boardMember->id)) as $boardMember)
+                <li class="flex items-center gap-2 py-2 first:pt-0 last:pb-0">
+                    <x-avatar :name="$boardMember->name" size="xs" />
+                    <span class="min-w-0 grow truncate text-sm text-ink">{{ $boardMember->name }}@if ($boardMember->is(auth()->user())) (you)@endif</span>
+                    @can('manageMembers', $board)
+                        <form method="POST" action="{{ route('client.boards.members.destroy', ['board' => $board, 'member' => $boardMember]) }}">
+                            @csrf
+                            @method('DELETE')
+                            <x-button type="submit" size="sm" class="text-danger">Remove<span class="sr-only"> access for {{ $boardMember->name }}</span></x-button>
+                        </form>
+                    @endcan
+                </li>
+            @endforeach
+        </ul>
+
+        @can('manageMembers', $board)
+            @if ($candidateMembers->isNotEmpty())
+                <form method="POST" action="{{ route('client.boards.members.store', ['board' => $board]) }}" class="flex flex-wrap items-end gap-2 border-t border-line pt-4">
+                    @csrf
+                    <div class="flex min-w-0 grow flex-col gap-1.5">
+                        <label for="new-board-member" class="text-xs font-medium text-ink">Give a member access</label>
+                        <select id="new-board-member" name="user_id" class="h-9 rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                            @foreach ($candidateMembers as $member)
+                                <option value="{{ $member->id }}">{{ $member->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <x-button type="submit" variant="primary">Add</x-button>
+                </form>
+            @endif
+            @error('member_id')
+                <p class="mt-2 text-xs text-danger">{{ $message }}</p>
+            @enderror
+        @endcan
+    </x-card>
+
     <x-card id="admins" title="Board administrators" icon="users" class="mt-4 max-w-xl">
-        <p class="mb-4 text-xs">Board administrators change this board's settings, swimlanes and labels, and archive cards. {{ $client->name }}'s administrators administer every board.</p>
+        <p class="mb-4 text-xs">Board administrators change this board's settings, swimlanes and labels, and archive cards. {{ $client->name }}'s administrators administer every board. Making someone a board administrator gives them access to the board.</p>
 
         @if ($admins->isEmpty())
             <p class="mb-4 text-sm">Nobody else administers this board.</p>

@@ -38,8 +38,8 @@ class CardAssigneeControllerTest extends TestCase
         $this->client = Client::factory()->create(['name' => 'Acme Design']);
         $this->board = Board::factory()->for($this->client)->create();
         $this->card = Card::factory()->for(Swimlane::factory()->for($this->board))->create(['title' => 'Write brief']);
-        $this->member = Membership::factory()->for($this->client)->for(User::factory()->state(['name' => 'Lerato Dlamini']))->create()->user;
-        $this->colleague = Membership::factory()->for($this->client)->for(User::factory()->state(['name' => 'Aisha Patel']))->create()->user;
+        $this->member = Membership::factory()->for($this->client)->onBoards($this->board)->for(User::factory()->state(['name' => 'Lerato Dlamini']))->create()->user;
+        $this->colleague = Membership::factory()->for($this->client)->onBoards($this->board)->for(User::factory()->state(['name' => 'Aisha Patel']))->create()->user;
     }
 
     private function assign(User $actor, string $userId): TestResponse

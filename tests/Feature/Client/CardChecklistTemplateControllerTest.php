@@ -40,7 +40,7 @@ class CardChecklistTemplateControllerTest extends TestCase
         $this->client = Client::factory()->create();
         $this->board = Board::factory()->for($this->client)->create();
         $this->card = Card::factory()->for(Swimlane::factory()->for($this->board))->create();
-        $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->member = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
         $this->template = ChecklistTemplate::factory()->for($this->client)->withItems(['Tag', 'Deploy', 'Announce'])->create(['name' => 'Release']);
     }
 

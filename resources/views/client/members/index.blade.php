@@ -70,6 +70,9 @@
                                 <div class="min-w-0">
                                     <p class="truncate text-sm font-medium text-ink">{{ $invitation->email }}</p>
                                     <p class="text-xs">{{ $invitation->role->label() }} · expires <x-time :at="$invitation->expires_at" format="j M Y" /></p>
+                                    @if ($invitation->role === App\Enums\Role::Member)
+                                        <p class="truncate text-xs">Boards: {{ $invitation->boards->isEmpty() ? 'none yet' : $invitation->boards->pluck('name')->join(', ') }}</p>
+                                    @endif
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <form method="POST" action="{{ route('client.invitations.resend', $invitation) }}">
@@ -101,6 +104,24 @@
                         @endforeach
                     </select>
                 </div>
+                <fieldset class="flex flex-col gap-1.5">
+                    <legend class="mb-1.5 text-xs font-medium text-ink">Boards they can see</legend>
+                    @forelse ($boards as $board)
+                        <label class="flex items-center gap-2 text-sm text-ink">
+                            <input type="checkbox" name="boards[]" value="{{ $board->id }}" @checked(in_array($board->id, old('boards', []), true)) class="size-4 rounded accent-primary">
+                            {{ $board->name }}
+                        </label>
+                    @empty
+                        <p class="text-xs">{{ $client->name }} has no boards yet.</p>
+                    @endforelse
+                    <p class="text-xs">Administrators see every board. You can change a member's access later in each board's Settings.</p>
+                    @error('boards')
+                        <p class="text-xs text-danger">{{ $message }}</p>
+                    @enderror
+                    @error('boards.*')
+                        <p class="text-xs text-danger">{{ $message }}</p>
+                    @enderror
+                </fieldset>
                 <x-button type="submit" variant="primary">Send invitation</x-button>
                 <p class="text-xs">The link works once and expires after {{ App\Models\Invitation::EXPIRES_AFTER_DAYS }} days.</p>
             </form>

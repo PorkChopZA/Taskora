@@ -34,7 +34,7 @@ class UserTimezoneTest extends TestCase
 
     private function member(string $timezone): User
     {
-        return Membership::factory()->for($this->client)->for(User::factory()->state(['timezone' => $timezone]))->create()->user;
+        return Membership::factory()->for($this->client)->onBoards($this->board)->for(User::factory()->state(['timezone' => $timezone]))->create()->user;
     }
 
     public function test_a_card_due_yesterday_locally_is_overdue_even_while_it_is_still_that_day_in_utc(): void

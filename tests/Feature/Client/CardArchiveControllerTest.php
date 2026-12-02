@@ -30,7 +30,7 @@ class CardArchiveControllerTest extends TestCase
         $this->client = Client::factory()->create();
         $this->board = Board::factory()->for($this->client)->create();
         $this->todo = Swimlane::factory()->for($this->board)->create(['position' => 1024]);
-        $this->boardAdmin = Membership::factory()->for($this->client)->create()->user;
+        $this->boardAdmin = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
         $this->board->admins()->attach($this->boardAdmin, ['client_id' => $this->client->id]);
     }
 

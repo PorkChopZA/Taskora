@@ -29,7 +29,7 @@ class IncomingCardsControllerTest extends TestCase
 
         // 12:30 on 29 November for a viewer in Johannesburg (UTC+2).
         Date::setTestNow('2026-11-29 10:30:00');
-        $this->membership = Membership::factory()->create();
+        $this->membership = Membership::factory()->admin()->create();
         $this->membership->user->update(['timezone' => 'Africa/Johannesburg']);
         $this->client = $this->membership->client;
         $this->swimlane = Swimlane::factory()->for(Board::factory()->for($this->client)->state(['name' => 'Sales']))->create();

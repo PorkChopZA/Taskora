@@ -36,7 +36,7 @@ class CardPanelControllerTest extends TestCase
         $this->client = Client::factory()->create(['slug' => 'acme']);
         $this->board = Board::factory()->for($this->client)->create();
         $this->card = Card::factory()->for(Swimlane::factory()->for($this->board))->create(['title' => 'Write brief', 'description' => null]);
-        $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->member = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
     }
 
     public function test_the_drawer_endpoint_returns_only_the_drawer(): void

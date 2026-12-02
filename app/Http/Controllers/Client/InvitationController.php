@@ -11,7 +11,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Client administrators invite people, resend invitations and revoke them (ADR-6).
+ * Client administrators invite people, resend invitations and revoke them (ADR-6). An invitation carries the boards
+ * the person will have access to (ADR-30), and a resent one keeps them.
  */
 class InvitationController extends Controller
 {
@@ -19,7 +20,7 @@ class InvitationController extends Controller
     {
         $email = $request->validated('email');
 
-        Invitation::send($client, $email, Role::from($request->validated('role')), $request->user());
+        Invitation::send($client, $email, Role::from($request->validated('role')), $request->user(), $request->validated('boards', []));
 
         return redirect()
             ->route('client.members.index', $client)
@@ -30,7 +31,7 @@ class InvitationController extends Controller
     {
         abort_unless($invitation->isOpen(), 404);
 
-        Invitation::send($client, $invitation->email, $invitation->role, $request->user());
+        Invitation::send($client, $invitation->email, $invitation->role, $request->user(), $invitation->boards()->pluck('boards.id')->all());
 
         return redirect()
             ->route('client.members.index', $client)

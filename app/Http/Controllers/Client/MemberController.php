@@ -28,8 +28,9 @@ class MemberController extends Controller
                 ->get()
                 ->sortBy(fn (Membership $membership): string => ($membership->isAdmin() ? '0' : '1').mb_strtolower($membership->user->name))
                 ->values(),
-            'invitations' => $client->invitations()->open()->with('inviter')->latest()->get(),
+            'invitations' => $client->invitations()->open()->with(['inviter', 'boards'])->latest()->get(),
             'roles' => Role::cases(),
+            'boards' => $client->boards()->active()->orderBy('name')->get(),
         ]);
     }
 

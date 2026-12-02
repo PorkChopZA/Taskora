@@ -42,6 +42,7 @@ class BoardControllerTest extends TestCase
         Board::factory()->for($this->client)->create(['name' => 'Annual report']);
         Board::factory()->for($this->client)->archived()->create(['name' => 'Old campaign']);
         Board::factory()->create(['name' => 'Another client board']);
+        $this->giveMemberAccessToEveryBoard();
 
         $this->actingAs($this->member)->get(route('client.boards.index', $this->client))
             ->assertOk()
@@ -64,6 +65,7 @@ class BoardControllerTest extends TestCase
         Card::factory()->for($parked)->create();
         $report = Board::factory()->for($this->client)->create(['name' => 'Annual report']);
         Card::factory()->for(Swimlane::factory()->for($report)->state(['name' => 'Published']))->create();
+        $this->giveMemberAccessToEveryBoard();
 
         $page = HTMLDocument::createFromString(
             $this->actingAs($this->member)->get(route('client.boards.index', $this->client))->assertOk()->getContent(),
@@ -82,6 +84,7 @@ class BoardControllerTest extends TestCase
         $this->member->forceFill(['timezone' => 'Africa/Johannesburg'])->save();
         $board = Board::factory()->for($this->client)->create(['name' => 'Website relaunch']);
         $quiet = Board::factory()->for($this->client)->create(['name' => 'Annual report']);
+        $this->giveMemberAccessToEveryBoard();
         $card = Card::factory()->for(Swimlane::factory()->for($board))->create();
         $logAt = function (string $utc, ActivityType $type) use ($card): void {
             $this->travelTo(CarbonImmutable::parse($utc, 'UTC'));
@@ -112,9 +115,10 @@ class BoardControllerTest extends TestCase
 
     public function test_index_shows_an_empty_state_when_there_are_no_boards(): void
     {
-        $this->actingAs($this->member)->get(route('client.boards.index', $this->client))
+        $this->actingAs($this->admin)->get(route('client.boards.index', $this->client))
             ->assertOk()
             ->assertSee('No boards yet')
+            ->assertSee('Create the first board for Acme Design.')
             ->assertDontSee('Archived boards');
     }
 
@@ -174,7 +178,8 @@ class BoardControllerTest extends TestCase
         $this->actingAs($this->member)->get(route('client.boards.index', $this->client))
             ->assertOk()
             ->assertDontSee('Create board')
-            ->assertSee('An administrator of Acme Design can create one.');
+            ->assertSee('No boards to show')
+            ->assertSee('You only see the boards an administrator of Acme Design has given you access to.');
 
         $this->actingAs($this->admin)->get(route('client.boards.index', $this->client))
             ->assertSee('Create board');
@@ -183,6 +188,7 @@ class BoardControllerTest extends TestCase
     public function test_show_displays_the_board(): void
     {
         $board = Board::factory()->for($this->client)->create(['name' => 'Website relaunch', 'description' => 'Everything for the new site.']);
+        $board->addMember($this->member);
 
         $this->actingAs($this->member)->get(route('client.boards.show', [$this->client, $board]))
             ->assertOk()
@@ -235,6 +241,8 @@ class BoardControllerTest extends TestCase
      */
     private function boardPage(Board $board, array $filters): HTMLDocument
     {
+        $board->addMember($this->member);
+
         return HTMLDocument::createFromString(
             $this->actingAs($this->member)->get(route('client.boards.show', [$this->client, $board, ...$filters]))->assertOk()->getContent(),
             LIBXML_NOERROR,
@@ -260,6 +268,7 @@ class BoardControllerTest extends TestCase
     {
         $board = Board::factory()->for($this->client)->create(['name' => 'Old name']);
         $board->admins()->attach($this->member, ['client_id' => $this->client->id]);
+        $board->addMember($this->member);
 
         $this->actingAs($this->member)->get(route('client.boards.edit', [$this->client, $board]))
             ->assertOk()
@@ -277,6 +286,7 @@ class BoardControllerTest extends TestCase
     {
         $board = Board::factory()->for($this->client)->create(['name' => 'Website relaunch']);
         $board->admins()->attach($this->member, ['client_id' => $this->client->id]);
+        $board->addMember($this->member);
 
         $this->actingAs($this->member)->get(route('client.boards.edit', [$this->client, $board]))
             ->assertOk()
@@ -300,6 +310,7 @@ class BoardControllerTest extends TestCase
     {
         $board = Board::factory()->for($this->client)->create(['colour' => LabelColour::Red]);
         $board->admins()->attach($this->member, ['client_id' => $this->client->id]);
+        $board->addMember($this->member);
 
         $this->actingAs($this->member)
             ->put(route('client.boards.update', [$this->client, $board]), ['name' => $board->name, 'icon' => 'folder', 'colour' => ''])
@@ -312,6 +323,7 @@ class BoardControllerTest extends TestCase
     {
         $board = Board::factory()->for($this->client)->create();
         $board->admins()->attach($this->member, ['client_id' => $this->client->id]);
+        $board->addMember($this->member);
 
         $this->actingAs($this->member)
             ->put(route('client.boards.update', [$this->client, $board]), ['name' => $board->name, 'icon' => 'skull', 'colour' => '#ff0000'])
@@ -324,6 +336,7 @@ class BoardControllerTest extends TestCase
     {
         $board = Board::factory()->for($this->client)->create();
         $board->admins()->attach($this->member, ['client_id' => $this->client->id]);
+        $board->addMember($this->member);
         $shipped = Swimlane::factory()->for($board)->create(['name' => 'Shipped']);
         Swimlane::factory()->for($board)->create(['name' => 'Parked', 'archived_at' => now()]);
 
@@ -348,6 +361,7 @@ class BoardControllerTest extends TestCase
     {
         $board = Board::factory()->for($this->client)->create();
         $board->admins()->attach($this->member, ['client_id' => $this->client->id]);
+        $board->addMember($this->member);
         $elsewhere = Swimlane::factory()->for(Board::factory()->for($this->client))->create();
 
         $this->actingAs($this->member)
@@ -360,6 +374,7 @@ class BoardControllerTest extends TestCase
     public function test_a_member_who_does_not_administer_the_board_cannot_change_its_settings(): void
     {
         $board = Board::factory()->for($this->client)->create(['name' => 'Old name']);
+        $board->addMember($this->member);
 
         $this->actingAs($this->member)->get(route('client.boards.edit', [$this->client, $board]))->assertForbidden();
         $this->actingAs($this->member)->put(route('client.boards.update', [$this->client, $board]), ['name' => 'New name'])->assertForbidden();
@@ -391,8 +406,17 @@ class BoardControllerTest extends TestCase
     public function test_the_sidebar_marks_boards_as_the_current_section(): void
     {
         $board = Board::factory()->for($this->client)->create();
+        $board->addMember($this->member);
 
         $this->actingAs($this->member)->get(route('client.boards.show', [$this->client, $board]))
             ->assertSee('href="'.route('client.boards.index', $this->client).'"'."\n        ".'class', false);
+    }
+
+    /**
+     * Give the plain member access to every board of the client (ADR-30), as a client administrator would.
+     */
+    private function giveMemberAccessToEveryBoard(): void
+    {
+        $this->client->boards()->get()->each(fn (Board $board) => $board->addMember($this->member));
     }
 }

@@ -2,7 +2,7 @@
 
 - Created: 2026-11-28 16:26 Africa/Johannesburg
 - Author: Charl (recorded with Claude Code)
-- Status: Accepted
+- Status: Accepted; partly superseded by ADR-30 (who can see and work on a board)
 - Supersedes: None
 
 ## Context

@@ -4,6 +4,7 @@ namespace Tests\Feature\Client;
 
 use App\Enums\Role;
 use App\Mail\InvitationMail;
+use App\Models\Board;
 use App\Models\Client;
 use App\Models\Invitation;
 use App\Models\Membership;
@@ -134,5 +135,39 @@ class InvitationControllerTest extends TestCase
             ->assertForbidden();
 
         Mail::assertNothingSent();
+    }
+
+    public function test_an_invitation_carries_the_ticked_boards_of_this_client_only(): void
+    {
+        $website = Board::factory()->for($this->client)->create(['name' => 'Website']);
+        Board::factory()->for($this->client)->create(['name' => 'Payroll']);
+        $elsewhere = Board::factory()->create();
+
+        $this->actingAs($this->admin)->get(route('client.members.index', $this->client))
+            ->assertSee('Boards they can see')
+            ->assertSee('value="'.$website->id.'"', false);
+
+        $this->actingAs($this->admin)
+            ->post(route('client.invitations.store', $this->client), ['email' => 'aisha@example.com', 'role' => 'member', 'boards' => [$elsewhere->id]])
+            ->assertSessionHasErrors('boards.0');
+        $this->assertSame(0, Invitation::count());
+
+        $this->actingAs($this->admin)
+            ->post(route('client.invitations.store', $this->client), ['email' => 'aisha@example.com', 'role' => 'member', 'boards' => [$website->id]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame([$website->id], Invitation::sole()->boards()->pluck('boards.id')->all());
+        $this->actingAs($this->admin)->get(route('client.members.index', $this->client))->assertSee('Boards: Website');
+    }
+
+    public function test_resending_keeps_the_invitations_boards(): void
+    {
+        $website = Board::factory()->for($this->client)->create(['name' => 'Website']);
+        Invitation::send($this->client, 'aisha@example.com', Role::Member, $this->admin, [$website->id]);
+        $old = Invitation::query()->open()->sole();
+
+        $this->actingAs($this->admin)->post(route('client.invitations.resend', [$this->client, $old]))->assertRedirect();
+
+        $this->assertSame([$website->id], Invitation::query()->open()->sole()->boards()->pluck('boards.id')->all());
     }
 }

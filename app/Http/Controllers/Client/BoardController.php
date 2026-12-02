@@ -33,7 +33,7 @@ class BoardController extends Controller
     {
         Gate::authorize('viewAny', [Board::class, $client]);
 
-        $boards = $client->boards()->with('creator')->orderBy('name')->get();
+        $boards = $client->boards()->visibleTo($request->user())->with('creator')->orderBy('name')->get();
         $activeBoards = $boards->reject->isArchived()->values();
 
         return view('client.boards.index', [
@@ -109,6 +109,7 @@ class BoardController extends Controller
             $board = new Board($request->validated());
             $board->forceFill(['client_id' => $client->getKey(), 'created_by' => $request->user()->getKey()])->save();
             $board->admins()->attach($request->user()->getKey(), ['client_id' => $client->getKey()]);
+            $board->addMember($request->user());
 
             foreach (Swimlane::DEFAULT_NAMES as $index => $name) {
                 $swimlane = $board->swimlanes()->make(['name' => $name]);
@@ -172,7 +173,7 @@ class BoardController extends Controller
 
         $activeSwimlanes = $swimlanes->reject->isArchived()->values();
         $labels = $board->labels()->get();
-        $members = $client->memberships()->with('user')->get()->pluck('user')->sortBy(fn ($user): string => mb_strtolower($user->name))->values();
+        $members = $board->people();
         $filters = self::cardFilters($request, $labels->modelKeys(), $members->pluck('id')->all());
 
         return [
@@ -254,6 +255,7 @@ class BoardController extends Controller
         Gate::authorize('update', $board);
 
         $admins = $board->admins()->get();
+        $boardMembers = $board->members()->get();
 
         return view('client.boards.edit', [
             'client' => $client,
@@ -265,6 +267,18 @@ class BoardController extends Controller
                 ->filter(fn (Swimlane $swimlane): bool => ! $swimlane->isArchived() || $swimlane->is($board->doneSwimlane))
                 ->values(),
             'admins' => $admins,
+            'boardMembers' => $boardMembers,
+            'clientAdmins' => $client->memberships()->where('role', Role::Admin)->with('user')->get()->pluck('user')
+                ->sortBy(fn ($user): string => mb_strtolower($user->name))
+                ->values(),
+            'candidateMembers' => $client->memberships()
+                ->where('role', Role::Member)
+                ->whereNotIn('user_id', $boardMembers->modelKeys())
+                ->with('user')
+                ->get()
+                ->pluck('user')
+                ->sortBy(fn ($user): string => mb_strtolower($user->name))
+                ->values(),
             'candidateAdmins' => $client->memberships()
                 ->where('role', Role::Member)
                 ->whereNotIn('user_id', $admins->modelKeys())

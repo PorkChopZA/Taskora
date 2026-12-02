@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Follow and unfollow cards (ADR-26). Any member who can see the board follows or unfollows a card for
  * themselves; adding or removing someone else needs the right to change the card. Only members of the card's
- * client can follow. Following isn't logged and sends no email.
+ * client who can see its board (ADR-30) can follow. Following isn't logged and sends no email.
  */
 class CardFollowerController extends Controller
 {
@@ -36,6 +36,10 @@ class CardFollowerController extends Controller
         }
 
         $follower = $membership->user;
+
+        if (! $board->isVisibleTo($follower)) {
+            throw ValidationException::withMessages(['follower_id' => "{$follower->name} doesn't have access to {$board->name}."]);
+        }
 
         if ($card->followers()->whereKey($follower->getKey())->exists()) {
             throw ValidationException::withMessages(['follower_id' => $isSelf ? 'You already follow this card.' : "{$follower->name} already follows this card."]);

@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\Mail;
  * Closes a card's digest window and emails each follower one list of the changes made in it (ADR-26).
  * Card::recordActivity queues this job, delayed by WINDOW_MINUTES, when a change opens the window. Moves,
  * comments and new cards have their own emails and are left out. A follower's own changes are left out
- * of their list, and someone left with nothing gets no email.
+ * of their list, and someone left with nothing gets no email. Followers who can no longer see the card's board get
+ * nothing (ADR-30).
  */
 class SendCardFollowerDigest implements ShouldQueue
 {
@@ -53,7 +54,9 @@ class SendCardFollowerDigest implements ShouldQueue
             return;
         }
 
-        $this->card->followers()->get()->each(function (User $follower) use ($activities): void {
+        $board = $this->card->board;
+
+        $this->card->followers()->get()->filter(fn (User $follower): bool => $board->isVisibleTo($follower))->each(function (User $follower) use ($activities): void {
             $changes = $activities
                 ->reject(fn (CardActivity $activity): bool => $activity->user_id === $follower->getKey())
                 ->map(fn (CardActivity $activity): array => [

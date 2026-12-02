@@ -38,7 +38,7 @@ class CardLabelControllerTest extends TestCase
         $this->client = Client::factory()->create();
         $this->board = Board::factory()->for($this->client)->create();
         $this->card = Card::factory()->for(Swimlane::factory()->for($this->board))->create(['title' => 'Write brief']);
-        $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->member = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
         $this->urgent = Label::factory()->for($this->board)->create(['name' => 'Urgent', 'colour' => LabelColour::Red]);
         $this->bug = Label::factory()->for($this->board)->create(['name' => 'Bug', 'colour' => LabelColour::Blue]);
     }

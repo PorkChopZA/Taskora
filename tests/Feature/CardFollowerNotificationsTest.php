@@ -52,9 +52,9 @@ class CardFollowerNotificationsTest extends TestCase
         $this->todo = Swimlane::factory()->for($this->board)->create(['name' => 'To do', 'position' => 1024]);
         $this->doing = Swimlane::factory()->for($this->board)->create(['name' => 'Doing', 'position' => 2048]);
         $this->card = Card::factory()->for($this->todo)->create(['title' => 'Write brief']);
-        $this->lerato = Membership::factory()->for($this->client)->for(User::factory()->state(['name' => 'Lerato Dlamini']))->create()->user;
-        $this->aisha = Membership::factory()->for($this->client)->for(User::factory()->state(['name' => 'Aisha Patel', 'timezone' => 'Africa/Johannesburg']))->create()->user;
-        $this->sipho = Membership::factory()->for($this->client)->for(User::factory()->state(['name' => 'Sipho Nkosi']))->create()->user;
+        $this->lerato = Membership::factory()->for($this->client)->onBoards($this->board)->for(User::factory()->state(['name' => 'Lerato Dlamini']))->create()->user;
+        $this->aisha = Membership::factory()->for($this->client)->onBoards($this->board)->for(User::factory()->state(['name' => 'Aisha Patel', 'timezone' => 'Africa/Johannesburg']))->create()->user;
+        $this->sipho = Membership::factory()->for($this->client)->onBoards($this->board)->for(User::factory()->state(['name' => 'Sipho Nkosi']))->create()->user;
         $this->card->addFollower($this->lerato);
         $this->card->addFollower($this->aisha);
     }
@@ -196,5 +196,30 @@ class CardFollowerNotificationsTest extends TestCase
     public function test_the_digest_job_is_dropped_if_the_card_is_deleted(): void
     {
         $this->assertTrue((new SendCardFollowerDigest($this->card))->deleteWhenMissingModels);
+    }
+
+    public function test_a_follower_who_can_no_longer_see_the_board_gets_no_email(): void
+    {
+        $this->board->members()->detach($this->aisha->id);
+
+        $this->actingAs($this->sipho)
+            ->patch(route('client.boards.cards.move', [$this->client, $this->board, $this->card]), ['swimlane_id' => $this->doing->id, 'position' => 'bottom'])
+            ->assertRedirect();
+
+        Mail::assertQueuedCount(1);
+        Mail::assertQueued(CardMovedMail::class, fn (CardMovedMail $mail): bool => $mail->hasTo($this->lerato->email));
+    }
+
+    public function test_a_follower_who_can_no_longer_see_the_board_gets_no_digest(): void
+    {
+        Queue::fake();
+        $this->card->recordActivity(ActivityType::DescriptionChanged, $this->sipho);
+        $this->board->members()->detach($this->aisha->id);
+        Mail::fake();
+
+        (new SendCardFollowerDigest($this->card->fresh()))->handle();
+
+        Mail::assertQueuedCount(1);
+        Mail::assertQueued(CardChangesDigestMail::class, fn (CardChangesDigestMail $mail): bool => $mail->hasTo($this->lerato->email));
     }
 }

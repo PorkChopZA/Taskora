@@ -48,6 +48,8 @@ class SetCurrentClientTest extends TestCase
             'restore board' => ['delete', 'client.boards.restore'],
             'add board admin' => ['post', 'client.boards.admins.store'],
             'remove board admin' => ['delete', 'client.boards.admins.destroy'],
+            'give board access' => ['post', 'client.boards.members.store'],
+            'remove board access' => ['delete', 'client.boards.members.destroy'],
             'add swimlane' => ['post', 'client.boards.swimlanes.store'],
             'rename swimlane' => ['patch', 'client.boards.swimlanes.update'],
             'move swimlane' => ['patch', 'client.boards.swimlanes.move'],
@@ -112,6 +114,9 @@ class SetCurrentClientTest extends TestCase
             ? Membership::factory()->for($client)->create()->user
             : null;
         $boardAdmin && $board->admins()->attach($boardAdmin->id, ['client_id' => $client->id]);
+        $boardMember = $route === 'client.boards.members.destroy'
+            ? Membership::factory()->for($client)->onBoards($board)->create()->user
+            : null;
         $comment = in_array($route, ['client.boards.cards.comments.update', 'client.boards.cards.comments.destroy'], true)
             ? CardComment::factory()->for($card)->create()
             : null;
@@ -126,6 +131,7 @@ class SetCurrentClientTest extends TestCase
             'assignee' => $assignee,
             'follower' => $follower,
             'admin' => $boardAdmin,
+            'member' => $boardMember,
             'comment' => $comment,
             'label' => in_array($route, ['client.boards.labels.update', 'client.boards.labels.destroy'], true) ? Label::factory()->for($board)->create() : null,
             'checklistItem' => str_contains($route, '.checklist.') && $route !== 'client.boards.cards.checklist.store' ? ChecklistItem::factory()->for($card)->create() : null,

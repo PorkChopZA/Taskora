@@ -10,12 +10,13 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * An emailed invitation to join a client (ADR-6). The plain token only ever exists in the emailed link;
- * the table stores its SHA-256 hash.
+ * An emailed invitation to join a client (ADR-6), with the boards the new member will have access to (ADR-30).
+ * The plain token only ever exists in the emailed link; the table stores its SHA-256 hash.
  */
 class Invitation extends Model
 {
@@ -41,14 +42,16 @@ class Invitation extends Model
 
     /**
      * Create an invitation, revoke any earlier open one for the same email in this client, and email the
-     * link. Returns the plain token, which is not stored.
+     * link. Returns the plain token, which is not stored. Only the client's own boards are kept from $boardIds.
+     *
+     * @param  list<string>  $boardIds
      */
-    public static function send(Client $client, string $email, Role $role, User $invitedBy): string
+    public static function send(Client $client, string $email, Role $role, User $invitedBy, array $boardIds = []): string
     {
         $email = mb_strtolower(trim($email));
         $token = bin2hex(random_bytes(32));
 
-        DB::transaction(function () use ($client, $email, $role, $invitedBy, $token): void {
+        DB::transaction(function () use ($client, $email, $role, $invitedBy, $boardIds, $token): void {
             static::query()->whereBelongsTo($client)->where('email', $email)->open()->update(['revoked_at' => now()]);
 
             $invitation = new static;
@@ -60,6 +63,10 @@ class Invitation extends Model
                 'invited_by' => $invitedBy->getKey(),
                 'expires_at' => now()->addDays(static::EXPIRES_AFTER_DAYS),
             ])->save();
+
+            $invitation->boards()->attach(
+                $client->boards()->whereIn('id', $boardIds)->pluck('id')->mapWithKeys(fn (string $boardId): array => [$boardId => ['client_id' => $client->getKey()]])->all(),
+            );
 
             Mail::to($email)->send(new InvitationMail($invitation, $token));
         });
@@ -99,8 +106,8 @@ class Invitation extends Model
 
     /**
      * Add the user to the client with the invited role and mark the invitation used. Someone who is already
-     * a member keeps their membership; an Admin invitation promotes a Member. Returns null when the
-     * invitation stopped being usable (accepted, revoked or expired) before this call got its lock.
+     * a member keeps their membership; an Admin invitation promotes a Member. They get access to the invitation's
+     * boards (ADR-30). Returns null when the invitation stopped being usable (accepted, revoked or expired) before this call got its lock.
      */
     public function accept(User $user): ?Membership
     {
@@ -126,6 +133,8 @@ class Invitation extends Model
                 $membership->save();
             }
 
+            $this->boards()->get()->each(fn (Board $board) => $board->addMember($user));
+
             return $membership;
         });
     }
@@ -136,6 +145,18 @@ class Invitation extends Model
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
+    }
+
+    /**
+     * The boards the invited person gets access to on accepting (ADR-30), by name.
+     *
+     * @return BelongsToMany<Board, $this>
+     */
+    public function boards(): BelongsToMany
+    {
+        return $this->belongsToMany(Board::class, 'board_invitation')
+            ->withPivot('client_id')
+            ->orderBy('boards.name');
     }
 
     /**

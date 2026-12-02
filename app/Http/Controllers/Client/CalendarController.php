@@ -30,7 +30,7 @@ class CalendarController extends Controller
         $gridStart = $month->startOfWeek(CarbonInterface::MONDAY);
         $gridEnd = $month->endOfMonth()->endOfWeek(CarbonInterface::SUNDAY)->startOfDay();
 
-        $boards = $client->boards()->active()->orderBy('name')->get();
+        $boards = $client->boards()->active()->visibleTo($user)->orderBy('name')->get();
         $board = $boards->firstWhere('id', $request->query('board'));
 
         $dated = $this->assignedCards($user, $client, $board)
@@ -65,7 +65,8 @@ class CalendarController extends Controller
     }
 
     /**
-     * Your active cards in this client, on active boards and swimlanes, optionally on one board.
+     * Your active cards in this client, on active boards you can see (ADR-30) and active swimlanes, optionally on
+     * one board.
      *
      * @return Builder<Card>
      */
@@ -76,7 +77,7 @@ class CalendarController extends Controller
             ->where('cards.client_id', $client->getKey())
             ->whereNull('cards.archived_at')
             ->notDone()
-            ->whereHas('board', fn (Builder $query) => $query->active())
+            ->whereHas('board', fn (Builder $query) => $query->active()->visibleTo($user))
             ->whereHas('swimlane', fn (Builder $query) => $query->active())
             ->when($board, fn (Builder $query) => $query->where('cards.board_id', $board->getKey()))
             ->with(['board', 'swimlane']);

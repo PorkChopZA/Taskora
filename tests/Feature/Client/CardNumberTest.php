@@ -35,7 +35,7 @@ class CardNumberTest extends TestCase
         $this->client = Client::factory()->create(['slug' => 'acme']);
         $this->board = Board::factory()->for($this->client)->create();
         $this->card = Card::factory()->for(Swimlane::factory()->for($this->board))->create(['title' => 'Write brief']);
-        $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->member = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
     }
 
     public function test_new_cards_get_different_8_digit_numbers(): void
@@ -125,7 +125,7 @@ class CardNumberTest extends TestCase
         $this->assertSame((string) $this->card->number, $memberHeader->querySelector('[data-copy-card-number]')->getAttribute('data-copy-card-number'));
         $this->assertStringNotContainsString('Archive card', $memberHeader->textContent);
 
-        $boardAdmin = Membership::factory()->for($this->client)->create()->user;
+        $boardAdmin = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
         $this->board->admins()->attach($boardAdmin, ['client_id' => $this->client->id]);
         $adminHeader = $header($boardAdmin);
         $this->assertStringContainsString('Archive card', $adminHeader->textContent);

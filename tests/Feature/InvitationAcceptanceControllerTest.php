@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\Board;
 use App\Models\Client;
 use App\Models\Invitation;
 use App\Models\Membership;
@@ -205,5 +206,22 @@ class InvitationAcceptanceControllerTest extends TestCase
         }
 
         $this->post(route('invitations.accept', 'nonsense'))->assertTooManyRequests();
+    }
+
+    public function test_accepting_gives_access_to_the_invitations_boards(): void
+    {
+        $website = Board::factory()->for($this->client)->create();
+        $payroll = Board::factory()->for($this->client)->create();
+        $this->invitation()->boards()->attach($website->id, ['client_id' => $this->client->id]);
+
+        $this->post(route('invitations.accept', self::TOKEN), [
+            'name' => 'Aisha Patel',
+            'password' => 'a-good-password',
+            'password_confirmation' => 'a-good-password',
+        ])->assertRedirect();
+
+        $user = User::where('email', 'aisha@example.com')->sole();
+        $this->assertTrue($website->hasMember($user));
+        $this->assertFalse($payroll->hasMember($user));
     }
 }

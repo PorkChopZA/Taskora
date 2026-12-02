@@ -8,12 +8,13 @@ use App\Models\Client;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Choose which members administer a board (ADR-17). Client administrators and platform administrators
- * only. Only members of the board's client can be added.
+ * only. Only members of the board's client can be added, and adding one gives them access to the board (ADR-30).
  */
 class BoardAdminController extends Controller
 {
@@ -35,7 +36,10 @@ class BoardAdminController extends Controller
             throw ValidationException::withMessages(['user_id' => "{$admin->name} already administers {$board->name}."]);
         }
 
-        $board->admins()->attach($admin->getKey(), ['client_id' => $client->getKey()]);
+        DB::transaction(function () use ($board, $client, $admin): void {
+            $board->admins()->attach($admin->getKey(), ['client_id' => $client->getKey()]);
+            $board->addMember($admin);
+        });
 
         return redirect()
             ->to(route('client.boards.edit', ['board' => $board]).'#admins')

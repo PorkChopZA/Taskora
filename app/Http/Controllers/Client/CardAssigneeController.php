@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Assign people to a card and unassign them (ADR-11). Only members of the card's client can be assigned.
+ * Assign people to a card and unassign them (ADR-11). Only members of the card's client who can see its board
+ * (ADR-30) can be assigned.
  * Someone assigned by another person gets an email; assigning yourself or unassigning sends nothing.
  */
 class CardAssigneeController extends Controller
@@ -36,6 +37,10 @@ class CardAssigneeController extends Controller
         }
 
         $assignee = $membership->user;
+
+        if (! $board->isVisibleTo($assignee)) {
+            throw ValidationException::withMessages(['user_id' => "{$assignee->name} doesn't have access to {$board->name}."]);
+        }
 
         if ($card->assignees()->whereKey($assignee->getKey())->exists()) {
             throw ValidationException::withMessages(['user_id' => "{$assignee->name} is already assigned."]);

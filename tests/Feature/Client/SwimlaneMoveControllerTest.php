@@ -30,7 +30,7 @@ class SwimlaneMoveControllerTest extends TestCase
 
         $this->client = Client::factory()->create();
         $this->board = Board::factory()->for($this->client)->create();
-        $this->boardAdmin = Membership::factory()->for($this->client)->create()->user;
+        $this->boardAdmin = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
         $this->board->admins()->attach($this->boardAdmin, ['client_id' => $this->client->id]);
 
         foreach (['To do' => 1024, 'Doing' => 2048, 'Done' => 3072] as $name => $position) {

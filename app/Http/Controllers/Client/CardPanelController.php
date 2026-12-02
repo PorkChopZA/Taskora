@@ -30,7 +30,7 @@ class CardPanelController extends Controller
             'labels' => $board->labels()->get(),
             'swimlanes' => $board->swimlanes()->active()->orderBy('position')->get(),
             'checklistTemplates' => $client->checklistTemplates()->withCount('items')->get(),
-            'members' => $client->memberships()->with('user')->get()->pluck('user')->sortBy(fn ($user): string => mb_strtolower($user->name))->values(),
+            'members' => $board->people(),
         ]);
     }
 }

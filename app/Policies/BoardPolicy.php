@@ -8,13 +8,17 @@ use App\Models\Client;
 use App\Models\User;
 
 /**
- * Boards (plan Phases 3 and 4, ADR-6, ADR-17). Every member of a client sees its boards and works on
- * their cards (plan Q3). Only client administrators create boards. A board's administrators (platform
+ * Boards (plan Phases 3 and 4, ADR-6, ADR-17, ADR-30). Platform and client administrators see every board of the
+ * client; other members see, and work on the cards of, only the boards they have been given access to. Only client
+ * administrators create boards and choose who has access. A board's administrators (platform
  * administrators, the client's administrators and the members listed on the board) change its settings,
  * swimlanes and labels, archive and restore its cards, and archive and restore the board itself.
  */
 class BoardPolicy
 {
+    /**
+     * Open the client's board list, which shows only the boards the user can see.
+     */
     public function viewAny(User $user, Client $client): bool
     {
         return $this->isMember($user, $client);
@@ -22,7 +26,7 @@ class BoardPolicy
 
     public function view(User $user, Board $board): bool
     {
-        return $this->isMember($user, $board->client);
+        return $board->isVisibleTo($user);
     }
 
     public function create(User $user, Client $client): bool
@@ -44,7 +48,7 @@ class BoardPolicy
      */
     public function updateContents(User $user, Board $board): bool
     {
-        return ! $board->isArchived() && $this->isMember($user, $board->client);
+        return ! $board->isArchived() && $board->isVisibleTo($user);
     }
 
     /**
@@ -64,6 +68,14 @@ class BoardPolicy
         return $this->isClientAdmin($user, $board->client);
     }
 
+    /**
+     * Choose which members can see and work on the board (ADR-30).
+     */
+    public function manageMembers(User $user, Board $board): bool
+    {
+        return $this->isClientAdmin($user, $board->client);
+    }
+
     public function archive(User $user, Board $board): bool
     {
         return $this->isBoardAdmin($user, $board);
@@ -77,7 +89,7 @@ class BoardPolicy
     private function isBoardAdmin(User $user, Board $board): bool
     {
         return $this->isClientAdmin($user, $board->client)
-            || ($this->isMember($user, $board->client) && $board->isListedAdmin($user));
+            || ($board->isVisibleTo($user) && $board->isListedAdmin($user));
     }
 
     private function isClientAdmin(User $user, Client $client): bool

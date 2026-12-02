@@ -29,7 +29,7 @@ class MyTasksControllerTest extends TestCase
         Date::setTestNow('2026-11-27 10:00:00');
         $this->client = Client::factory()->create(['name' => 'Acme Design']);
         $this->swimlane = Swimlane::factory()->for(Board::factory()->for($this->client))->create();
-        $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->member = Membership::factory()->for($this->client)->admin()->create()->user;
     }
 
     /**

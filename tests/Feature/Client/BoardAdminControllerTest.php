@@ -36,7 +36,7 @@ class BoardAdminControllerTest extends TestCase
 
         $this->client = Client::factory()->create(['name' => 'Acme Design']);
         $this->board = Board::factory()->for($this->client)->create(['name' => 'Website']);
-        $this->member = Membership::factory()->for($this->client)->create()->user;
+        $this->member = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
         $this->clientAdmin = Membership::factory()->for($this->client)->admin()->create()->user;
     }
 
@@ -189,7 +189,7 @@ class BoardAdminControllerTest extends TestCase
     public function test_a_board_administrator_cannot_choose_board_administrators(): void
     {
         $this->listAsAdmin($this->member);
-        $colleague = Membership::factory()->for($this->client)->create()->user;
+        $colleague = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
 
         $this->actingAs($this->member)
             ->post(route('client.boards.admins.store', [$this->client, $this->board]), ['user_id' => $colleague->id])
@@ -211,7 +211,7 @@ class BoardAdminControllerTest extends TestCase
     public function test_the_settings_page_lists_board_administrators_and_offers_only_unlisted_members(): void
     {
         $this->listAsAdmin($this->member);
-        $colleague = Membership::factory()->for($this->client)->create(['user_id' => User::factory()->create(['name' => 'Zola Colleague'])])->user;
+        $colleague = Membership::factory()->for($this->client)->onBoards($this->board)->create(['user_id' => User::factory()->create(['name' => 'Zola Colleague'])])->user;
 
         $this->actingAs($this->clientAdmin)->get(route('client.boards.edit', [$this->client, $this->board]))
             ->assertOk()
