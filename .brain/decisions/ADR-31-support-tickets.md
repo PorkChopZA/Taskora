@@ -95,4 +95,4 @@ Option 1, with A and X.
 
 ## Approval and evidence
 Approved by Charl on 2026-12-02 (Claude Code session, answers "Admins all, members own", "Text only for now", "Full port", "Approve").
-Implemented in: not yet.
+Implemented in: commit 045ec29.
