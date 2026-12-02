@@ -20,6 +20,17 @@
         <x-alert class="mb-4">{{ session('status') }}</x-alert>
     @endif
 
+    @if ($incomingCards !== null)
+        @include('admin.incoming-cards', $incomingCards)
+    @endif
+
+    @if ($openCardsPerCustomer !== null && $openCardsPerCustomer !== [])
+        <x-card title="Open cards per customer" icon="chart-bar" class="mb-4" data-open-cards-per-customer>
+            <p class="mb-2 text-xs">Cards not archived and not yet in their board's Done swimlane, right now. The filters above don't apply.</p>
+            <x-bar-chart :bars="$openCardsPerCustomer" label="Open cards" category="Customer" />
+        </x-card>
+    @endif
+
     @if ($memberships->isEmpty())
         <x-card class="max-w-xl">
             <div class="flex flex-col items-center gap-2 py-8 text-center">

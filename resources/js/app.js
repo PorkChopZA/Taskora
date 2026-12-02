@@ -373,9 +373,9 @@ document.addEventListener('change', (event) => {
     event.target.closest?.('form[data-auto-submit]')?.requestSubmit();
 });
 
-// Incoming cards chart on the Overview (ADR-24): a filter change fetches just the chart and swaps it in place,
-// keeping the old one dimmed until the new one arrives. The address bar keeps the filters, so a reload shows
-// the same chart. Without JavaScript the form reloads the Overview instead.
+// Incoming cards chart on the Overview (ADR-24) and on the platform administrators' dashboard: a filter change
+// fetches just the chart and swaps it in place, keeping the old one dimmed until the new one arrives. The address
+// bar keeps the filters, so a reload shows the same chart. Without JavaScript the form reloads the page instead.
 document.addEventListener('submit', async (event) => {
     const form = event.target.closest?.('form[data-incoming-cards-form]');
 

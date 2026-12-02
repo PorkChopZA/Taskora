@@ -5,6 +5,7 @@ use App\Http\Controllers\AccountPasswordController;
 use App\Http\Controllers\Admin\ClientController;
 use App\Http\Controllers\Admin\ClientInvitationController;
 use App\Http\Controllers\Admin\ClientSuspensionController;
+use App\Http\Controllers\Admin\IncomingCardsController as AdminIncomingCardsController;
 use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\CardShortcutController;
 use App\Http\Controllers\Client\BoardAdminController;
@@ -70,6 +71,8 @@ Route::post('/invitations/{token}', [InvitationAcceptanceController::class, 'sto
 // Platform administration (plan Phase 1): platform administrators only (ADR-6).
 Route::middleware(['auth', 'can:manage-clients'])->prefix('admin')->name('admin.')->group(function () {
     Route::resource('clients', ClientController::class)->except(['show', 'destroy'])->whereUuid('client');
+    // The dashboard's incoming cards and activity charts on their own, for app.js to swap in when a filter changes.
+    Route::get('/incoming-cards', AdminIncomingCardsController::class)->name('incoming-cards');
     Route::post('/clients/{client}/suspension', [ClientSuspensionController::class, 'store'])->whereUuid('client')->name('clients.suspension.store');
     Route::delete('/clients/{client}/suspension', [ClientSuspensionController::class, 'destroy'])->whereUuid('client')->name('clients.suspension.destroy');
     Route::post('/clients/{client}/invitations', [ClientInvitationController::class, 'store'])->whereUuid('client')->name('clients.invitations.store');

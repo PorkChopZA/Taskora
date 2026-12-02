@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\Client;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -63,19 +64,7 @@ class IncomingCardsController extends Controller
                 ->when($board, fn (Builder $query) => $query->where('board_id', $board->getKey()))
                 ->pluck('created_at');
 
-        $counts = $times
-            ->map(fn ($time): string => $range->bucketStart($user->localTime($time))->toIso8601String())
-            ->countBy();
-
-        $points = [];
-
-        foreach ($starts as $index => $start) {
-            $points[] = [
-                'label' => $range->bucketLabel($start),
-                'axisLabel' => $range->axisLabel($start, $index),
-                'count' => (int) ($counts[$start->toIso8601String()] ?? 0),
-            ];
-        }
+        $points = self::points($range, $user, $starts, $times);
 
         return [
             'client' => $client,
@@ -88,5 +77,32 @@ class IncomingCardsController extends Controller
             'from' => $starts[0],
             'to' => CarbonImmutable::now($user->timezone),
         ];
+    }
+
+    /**
+     * The chart's points: how many of the times fall in each bucket, by the viewer's local time (ADR-10). The
+     * platform administrators' chart (Admin\IncomingCardsController) uses the same buckets.
+     *
+     * @param  list<CarbonImmutable>  $starts
+     * @param  Collection<int, mixed>  $times
+     * @return list<array{label: string, axisLabel: ?string, count: int}>
+     */
+    public static function points(IncomingRange $range, User $viewer, array $starts, Collection $times): array
+    {
+        $counts = $times
+            ->map(fn ($time): string => $range->bucketStart($viewer->localTime($time))->toIso8601String())
+            ->countBy();
+
+        $points = [];
+
+        foreach ($starts as $index => $start) {
+            $points[] = [
+                'label' => $range->bucketLabel($start),
+                'axisLabel' => $range->axisLabel($start, $index),
+                'count' => (int) ($counts[$start->toIso8601String()] ?? 0),
+            ];
+        }
+
+        return $points;
     }
 }
