@@ -43,4 +43,4 @@ Client administrators decide who sees each board; members no longer see boards t
 
 ## Approval and evidence
 Approved by Charl on 2026-12-02 (Claude Code session, answers "Approve", "Start with no access", "Invite form + board Settings").
-Implemented in: not yet committed. Tests: `tests/Feature/Client/BoardMemberControllerTest.php`, `tests/Feature/Client/BoardAccessTest.php`, `tests/Feature/BoardMembersMigrationTest.php`, and new cases in `tests/Feature/Client/InvitationControllerTest.php`, `tests/Feature/InvitationAcceptanceControllerTest.php` and `tests/Feature/CardFollowerNotificationsTest.php` (full suite: 621 passed on 2026-12-02).
+Implemented in: commit 4fe2568 (branch feature/board-access-and-admin-charts, see REL-46). Tests: `tests/Feature/Client/BoardMemberControllerTest.php`, `tests/Feature/Client/BoardAccessTest.php`, `tests/Feature/BoardMembersMigrationTest.php`, and new cases in `tests/Feature/Client/InvitationControllerTest.php`, `tests/Feature/InvitationAcceptanceControllerTest.php` and `tests/Feature/CardFollowerNotificationsTest.php` (full suite on that commit: 621 passed on 2026-12-02).
