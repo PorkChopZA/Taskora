@@ -89,6 +89,16 @@ class Client extends Model
     }
 
     /**
+     * Support tickets from this client's people (ADR-31).
+     *
+     * @return HasMany<SupportTicket, $this>
+     */
+    public function supportTickets(): HasMany
+    {
+        return $this->hasMany(SupportTicket::class);
+    }
+
+    /**
      * Checklist templates shared by all of this client's boards (ADR-19), by name.
      *
      * @return HasMany<ChecklistTemplate, $this>

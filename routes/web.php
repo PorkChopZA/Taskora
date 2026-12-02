@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ClientController;
 use App\Http\Controllers\Admin\ClientInvitationController;
 use App\Http\Controllers\Admin\ClientSuspensionController;
 use App\Http\Controllers\Admin\IncomingCardsController as AdminIncomingCardsController;
+use App\Http\Controllers\Admin\SupportTicketController as AdminSupportTicketController;
 use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\CardShortcutController;
 use App\Http\Controllers\Client\BoardAdminController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\Client\InvitationController;
 use App\Http\Controllers\Client\LabelController;
 use App\Http\Controllers\Client\MemberController;
 use App\Http\Controllers\Client\MyTasksController;
+use App\Http\Controllers\Client\SupportTicketController;
 use App\Http\Controllers\Client\SwimlaneArchiveController;
 use App\Http\Controllers\Client\SwimlaneController;
 use App\Http\Controllers\Client\SwimlaneMoveController;
@@ -73,6 +75,16 @@ Route::middleware(['auth', 'can:manage-clients'])->prefix('admin')->name('admin.
     Route::resource('clients', ClientController::class)->except(['show', 'destroy'])->whereUuid('client');
     // The dashboard's incoming cards and activity charts on their own, for app.js to swap in when a filter changes.
     Route::get('/incoming-cards', AdminIncomingCardsController::class)->name('incoming-cards');
+
+    // Support tickets from every client (ADR-31). {supportTicket} is the ticket's 6-digit number.
+    Route::get('/support', [AdminSupportTicketController::class, 'index'])->name('support.index');
+    Route::get('/support/{supportTicket}', [AdminSupportTicketController::class, 'show'])->whereNumber('supportTicket')->name('support.show');
+    Route::middleware('throttle:30,1')->whereNumber('supportTicket')->group(function () {
+        Route::post('/support/{supportTicket}/comments', [AdminSupportTicketController::class, 'comment'])->name('support.comment');
+        Route::post('/support/{supportTicket}/status', [AdminSupportTicketController::class, 'status'])->name('support.status');
+        Route::post('/support/{supportTicket}/assignee', [AdminSupportTicketController::class, 'assign'])->name('support.assign');
+        Route::patch('/support/{supportTicket}', [AdminSupportTicketController::class, 'classify'])->name('support.classify');
+    });
     Route::post('/clients/{client}/suspension', [ClientSuspensionController::class, 'store'])->whereUuid('client')->name('clients.suspension.store');
     Route::delete('/clients/{client}/suspension', [ClientSuspensionController::class, 'destroy'])->whereUuid('client')->name('clients.suspension.destroy');
     Route::post('/clients/{client}/invitations', [ClientInvitationController::class, 'store'])->whereUuid('client')->name('clients.invitations.store');
@@ -99,6 +111,13 @@ Route::middleware(['auth', SetCurrentClient::class])
         Route::get('/incoming-cards', IncomingCardsController::class)->name('incoming-cards');
         Route::get('/my-tasks', MyTasksController::class)->name('my-tasks');
         Route::get('/calendar', CalendarController::class)->name('calendar');
+
+        // Support tickets to the platform administrators (ADR-31). Open while the client is suspended
+        // (SetCurrentClient). {supportTicket} is the ticket's 6-digit number, found through the client's tickets.
+        Route::get('/support', [SupportTicketController::class, 'index'])->name('support.index');
+        Route::post('/support', [SupportTicketController::class, 'store'])->middleware('throttle:10,60')->name('support.store');
+        Route::get('/support/{supportTicket}', [SupportTicketController::class, 'show'])->whereNumber('supportTicket')->name('support.show');
+        Route::post('/support/{supportTicket}/comments', [SupportTicketController::class, 'comment'])->whereNumber('supportTicket')->middleware('throttle:30,1')->name('support.comment');
         // The card drawer on its own, opened by app.js over the current page. {card} via the client's cards.
         Route::get('/cards/{card}/panel', CardPanelController::class)->name('cards.panel');
 

@@ -11,7 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Tenant resolution (ADR-5). Runs on every `/{client}` route after the client is bound from its slug.
  * Non-members get 404, so other clients' slugs aren't confirmed. Members of a suspended client get the
- * suspended page. Platform administrators may enter any client. While the request is handled, the client
+ * suspended page, except on the Support pages: that is when they most need help (ADR-31). Platform
+ * administrators may enter any client. While the request is handled, the client
  * is available as Client::current().
  */
 class SetCurrentClient
@@ -29,7 +30,7 @@ class SetCurrentClient
         if (! $user->is_platform_admin) {
             abort_if($user->roleIn($client) === null, 404);
 
-            if ($client->isSuspended()) {
+            if ($client->isSuspended() && ! $request->routeIs('client.support.*')) {
                 return response()->view('client.suspended', ['client' => $client], 403);
             }
         }

@@ -1,4 +1,4 @@
-{{-- One sidebar entry. $item: ['label', 'icon', 'route' => ?string, 'active' => ?string route pattern]. --}}
+{{-- One sidebar entry. $item: ['label', 'icon', 'route' => ?string, 'active' => ?string route pattern, 'count' => ?int badge, 'countLabel' => ?string for screen readers]. --}}
 @props(['item'])
 
 @php
@@ -14,6 +14,9 @@
     >
         <x-icon :name="$item['icon']" class="size-4" />
         {{ $item['label'] }}
+        @if (($item['count'] ?? 0) > 0)
+            <span class="ms-auto rounded-full bg-primary px-1.5 py-0.5 text-xxs font-semibold text-white">{{ $item['count'] }}<span class="sr-only"> {{ $item['countLabel'] ?? 'new' }}</span></span>
+        @endif
     </a>
 @else
     <span class="{{ $classes }} opacity-60" aria-disabled="true" title="Coming soon">

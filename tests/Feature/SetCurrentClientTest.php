@@ -11,6 +11,7 @@ use App\Models\Client;
 use App\Models\Invitation;
 use App\Models\Label;
 use App\Models\Membership;
+use App\Models\SupportTicket;
 use App\Models\Swimlane;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -67,6 +68,10 @@ class SetCurrentClientTest extends TestCase
             'follow' => ['post', 'client.boards.cards.followers.store'],
             'unfollow' => ['delete', 'client.boards.cards.followers.destroy'],
             'my tasks' => ['get', 'client.my-tasks'],
+            'support' => ['get', 'client.support.index'],
+            'open support ticket' => ['post', 'client.support.store'],
+            'show support ticket' => ['get', 'client.support.show'],
+            'comment on support ticket' => ['post', 'client.support.comment'],
             'incoming cards' => ['get', 'client.incoming-cards'],
             'calendar' => ['get', 'client.calendar'],
             'card drawer' => ['get', 'client.cards.panel'],
@@ -135,6 +140,7 @@ class SetCurrentClientTest extends TestCase
             'comment' => $comment,
             'label' => in_array($route, ['client.boards.labels.update', 'client.boards.labels.destroy'], true) ? Label::factory()->for($board)->create() : null,
             'checklistItem' => str_contains($route, '.checklist.') && $route !== 'client.boards.cards.checklist.store' ? ChecklistItem::factory()->for($card)->create() : null,
+            'supportTicket' => in_array($route, ['client.support.show', 'client.support.comment'], true) ? SupportTicket::factory()->for($client)->create() : null,
             'checklistTemplate' => in_array($route, ['client.checklist-templates.edit', 'client.checklist-templates.update', 'client.checklist-templates.destroy'], true) ? ChecklistTemplate::factory()->for($client)->create() : null,
         ]));
     }

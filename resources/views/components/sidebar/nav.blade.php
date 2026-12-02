@@ -36,10 +36,22 @@
         ['label' => 'Clients', 'icon' => 'building-storefront', 'route' => 'admin.clients.index', 'active' => 'admin.clients.*'],
     ];
 
+    if (Gate::allows('manage-clients')) {
+        // New tickets no administrator has opened yet (ADR-31).
+        $newTickets = App\Models\SupportTicket::query()->where('status', App\Enums\TicketStatus::New)->whereHas('client')->count();
+        $platformItems[] = ['label' => 'Support', 'icon' => 'lifebuoy', 'route' => 'admin.support.index', 'active' => 'admin.support.*', 'count' => $newTickets, 'countLabel' => 'new'];
+    }
+
     $footerItems = [
         ['label' => 'Settings', 'icon' => 'cog-6-tooth', 'route' => null],
-        ['label' => 'Support', 'icon' => 'lifebuoy', 'route' => null],
     ];
+
+    // Support tickets to the platform administrators (ADR-31); outside a client there is no client to ask for.
+    if ($client) {
+        // The count is the tickets they opened that someone else changed since they last looked.
+        $changedTickets = $client->supportTickets()->getQuery()->changedSinceSeenBy($user)->count();
+        $footerItems[] = ['label' => 'Support', 'icon' => 'lifebuoy', 'route' => 'client.support.index', 'active' => 'client.support.*', 'count' => $changedTickets, 'countLabel' => 'changed'];
+    }
 @endphp
 
 <aside
