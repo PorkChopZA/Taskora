@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Enums\Report;
 use App\Enums\Role;
 use App\Models\Client;
 use App\Models\User;
@@ -31,5 +32,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Checklist templates shared by the client's boards (ADR-19): the same people as manage-members.
         Gate::define('manage-checklist-templates', fn (User $user, Client $client): bool => $user->is_platform_admin || $user->roleIn($client) === Role::Admin);
+
+        // Client reports (ADR-32): the client's and platform administrators, and members listed for the report.
+        Gate::define('view-report', fn (User $user, Client $client, Report $report): bool => $user->canViewReport($client, $report));
     }
 }

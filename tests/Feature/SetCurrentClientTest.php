@@ -68,6 +68,10 @@ class SetCurrentClientTest extends TestCase
             'follow' => ['post', 'client.boards.cards.followers.store'],
             'unfollow' => ['delete', 'client.boards.cards.followers.destroy'],
             'my tasks' => ['get', 'client.my-tasks'],
+            'reports' => ['get', 'client.reports.index'],
+            'report' => ['get', 'client.reports.show'],
+            'download report' => ['get', 'client.reports.download'],
+            'choose member reports' => ['put', 'client.members.reports.update'],
             'support' => ['get', 'client.support.index'],
             'open support ticket' => ['post', 'client.support.store'],
             'show support ticket' => ['get', 'client.support.show'],
@@ -140,6 +144,7 @@ class SetCurrentClientTest extends TestCase
             'comment' => $comment,
             'label' => in_array($route, ['client.boards.labels.update', 'client.boards.labels.destroy'], true) ? Label::factory()->for($board)->create() : null,
             'checklistItem' => str_contains($route, '.checklist.') && $route !== 'client.boards.cards.checklist.store' ? ChecklistItem::factory()->for($card)->create() : null,
+            'report' => str_starts_with($route, 'client.reports.') && $route !== 'client.reports.index' ? 'open' : null,
             'supportTicket' => in_array($route, ['client.support.show', 'client.support.comment'], true) ? SupportTicket::factory()->for($client)->create() : null,
             'checklistTemplate' => in_array($route, ['client.checklist-templates.edit', 'client.checklist-templates.update', 'client.checklist-templates.destroy'], true) ? ChecklistTemplate::factory()->for($client)->create() : null,
         ]));

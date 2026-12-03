@@ -16,8 +16,12 @@
             ['label' => 'Boards', 'icon' => 'folder', 'route' => 'client.boards.index', 'active' => 'client.boards.*'],
             ['label' => 'My tasks', 'icon' => 'clipboard-document-check', 'route' => 'client.my-tasks'],
             ['label' => 'Calendar', 'icon' => 'calendar', 'route' => 'client.calendar'],
-            ['label' => 'Reports', 'icon' => 'chart-bar', 'route' => null],
         ];
+
+        // Reports (ADR-32): shown to anyone who may open at least one of them.
+        if (collect(App\Enums\Report::cases())->contains(fn (App\Enums\Report $report): bool => Gate::allows('view-report', [$client, $report]))) {
+            $mainItems[] = ['label' => 'Reports', 'icon' => 'chart-bar', 'route' => 'client.reports.index', 'active' => 'client.reports.*'];
+        }
 
         if (Gate::allows('manage-members', $client)) {
             $mainItems[] = ['label' => 'Members', 'icon' => 'user-group', 'route' => 'client.members.index', 'active' => 'client.members.*'];

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\Report;
 use App\Enums\Role;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -102,6 +103,35 @@ class User extends Authenticatable
         return once(function () use ($client): ?Role {
             return $this->memberships()->whereBelongsTo($client)->first(['role'])?->role;
         });
+    }
+
+    /**
+     * Whether the user may open the client's report (ADR-32): platform administrators, the client's
+     * administrators, and members a client administrator listed for that report.
+     */
+    public function canViewReport(Client $client, Report $report): bool
+    {
+        if ($this->is_platform_admin || $this->roleIn($client) === Role::Admin) {
+            return true;
+        }
+
+        return $this->roleIn($client) !== null && in_array($report, $this->reportsListedIn($client), true);
+    }
+
+    /**
+     * The reports a client administrator listed this user for (ADR-32). Remembered for the rest of the request,
+     * since the sidebar asks for each report.
+     *
+     * @return list<Report>
+     */
+    public function reportsListedIn(Client $client): array
+    {
+        return once(fn (): array => ReportViewer::query()
+            ->withoutGlobalScopes()
+            ->where('client_id', $client->getKey())
+            ->where('user_id', $this->getKey())
+            ->pluck('report')
+            ->all());
     }
 
     protected function casts(): array

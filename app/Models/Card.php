@@ -54,11 +54,20 @@ class Card extends Model
     /**
      * A new card gets an unused Card ID. The unique index on cards.number stops a duplicate if two cards ever
      * draw the same number at the same moment.
+     *
+     * A new card, and a card moved to another swimlane, records when it entered that swimlane (ADR-32), unless the
+     * time is given. Reordering within a swimlane leaves it alone.
      */
     protected static function booted(): void
     {
         static::creating(function (Card $card): void {
             $card->number ??= self::unusedNumber();
+        });
+
+        static::saving(function (Card $card): void {
+            if ($card->isDirty('swimlane_id') && ! $card->isDirty('swimlane_entered_at')) {
+                $card->swimlane_entered_at = $card->freshTimestamp();
+            }
         });
     }
 
@@ -116,6 +125,7 @@ class Card extends Model
             'due_on' => 'date',
             'description' => SanitizedHtml::class,
             'archived_at' => 'datetime',
+            'swimlane_entered_at' => 'datetime',
             'follower_digest_since' => 'datetime',
         ];
     }
@@ -322,6 +332,19 @@ class Card extends Model
     public function scopeActive(Builder $query): void
     {
         $query->whereNull('archived_at');
+    }
+
+    /**
+     * Cards in their board's Done swimlane (ADR-29): the Completed cards report (ADR-32).
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeDone(Builder $query): void
+    {
+        $query->whereExists(fn ($boards) => $boards->selectRaw('1')
+            ->from('boards')
+            ->whereColumn('boards.id', $query->qualifyColumn('board_id'))
+            ->whereColumn('boards.done_swimlane_id', $query->qualifyColumn('swimlane_id')));
     }
 
     /**

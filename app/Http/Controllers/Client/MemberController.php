@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Enums\Report;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\Membership;
+use App\Models\ReportViewer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,8 +16,8 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * A client's members and pending invitations (plan Phase 2). Client administrators and platform
- * administrators only. A client always keeps at least one administrator (ADR-6).
+ * A client's members and pending invitations (plan Phase 2), and which reports each member may open (ADR-32).
+ * Client administrators and platform administrators only. A client always keeps at least one administrator (ADR-6).
  */
 class MemberController extends Controller
 {
@@ -31,6 +33,12 @@ class MemberController extends Controller
             'invitations' => $client->invitations()->open()->with(['inviter', 'boards'])->latest()->get(),
             'roles' => Role::cases(),
             'boards' => $client->boards()->active()->orderBy('name')->get(),
+            'reports' => Report::cases(),
+            'reportsByUser' => ReportViewer::query()
+                ->where('client_id', $client->getKey())
+                ->get(['user_id', 'report'])
+                ->groupBy('user_id')
+                ->map(fn ($viewers): array => $viewers->pluck('report')->all()),
         ]);
     }
 

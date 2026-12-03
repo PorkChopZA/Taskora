@@ -21,7 +21,8 @@ class Membership extends Model
 
     /**
      * Leaving a client, or being removed from it, unassigns you from its cards (ADR-11), unfollows them
-     * (ADR-26), ends your administration of its boards (ADR-17) and your access to them (ADR-30).
+     * (ADR-26), ends your administration of its boards (ADR-17), your access to them (ADR-30) and to its
+     * reports (ADR-32).
      */
     protected static function booted(): void
     {
@@ -45,6 +46,12 @@ class Membership extends Model
                 ->delete();
 
             BoardMember::query()
+                ->withoutGlobalScopes()
+                ->where('client_id', $membership->client_id)
+                ->where('user_id', $membership->user_id)
+                ->delete();
+
+            ReportViewer::query()
                 ->withoutGlobalScopes()
                 ->where('client_id', $membership->client_id)
                 ->where('user_id', $membership->user_id)

@@ -225,8 +225,9 @@ class HomeControllerTest extends TestCase
         $links = array_map(fn ($link): string => trim($link->textContent), iterator_to_array($nav->querySelectorAll('ul a')));
         $planned = array_map(fn ($item): string => trim($item->textContent), iterator_to_array($nav->querySelectorAll('[aria-disabled="true"]')));
 
+        // Reports show only to people who may open one (ADR-32).
         $this->assertSame(['Overview', 'Boards', 'My tasks', 'Calendar', 'Support'], $links);
-        $this->assertSame(['Reports', 'Settings'], $planned);
+        $this->assertSame(['Settings'], $planned);
     }
 
     public function test_client_administrators_get_a_members_link(): void

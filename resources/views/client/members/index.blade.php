@@ -55,6 +55,23 @@
                                     </x-button>
                                 </form>
                             </div>
+
+                            @if ($membership->isAdmin())
+                                <p class="basis-full text-xs">Reports: all (administrators open every report)</p>
+                            @else
+                                <form method="POST" action="{{ route('client.members.reports.update', $membership) }}" class="flex basis-full flex-wrap items-center gap-x-4 gap-y-2" data-member-reports>
+                                    @csrf
+                                    @method('PUT')
+                                    <span class="text-xs font-medium text-ink">Reports</span>
+                                    @foreach ($reports as $report)
+                                        <label class="flex items-center gap-2 text-xs text-ink">
+                                            <input type="checkbox" name="reports[]" value="{{ $report->value }}" @checked(in_array($report, $reportsByUser->get($membership->user_id, []), true)) class="size-4 rounded accent-primary">
+                                            {{ $report->label() }}
+                                        </label>
+                                    @endforeach
+                                    <x-button type="submit" size="sm">Save<span class="sr-only"> reports for {{ $membership->user->name }}</span></x-button>
+                                </form>
+                            @endif
                         </li>
                     @endforeach
                 </ul>

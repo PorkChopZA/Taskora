@@ -71,6 +71,19 @@ class CardMoveControllerTest extends TestCase
         $this->assertSame(1536, $this->cards['C']->fresh()->position);
     }
 
+    public function test_only_a_move_to_another_swimlane_records_when_the_card_entered_it(): void
+    {
+        $created = $this->cards['A']->swimlane_entered_at;
+        $this->assertNotNull($created);
+        $this->travel(2)->hours();
+
+        $this->move($this->cards['A'], ['swimlane_id' => $this->todo->id, 'position' => 'bottom']);
+        $this->assertEquals($created, $this->cards['A']->fresh()->swimlane_entered_at);
+
+        $this->move($this->cards['A'], ['swimlane_id' => $this->done->id, 'position' => 'top']);
+        $this->assertEquals(now()->startOfSecond(), $this->cards['A']->fresh()->swimlane_entered_at);
+    }
+
     public function test_move_to_another_swimlane_at_the_top(): void
     {
         $this->move($this->cards['B'], ['swimlane_id' => $this->done->id, 'position' => 'top']);

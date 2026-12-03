@@ -33,6 +33,8 @@ use App\Http\Controllers\Client\InvitationController;
 use App\Http\Controllers\Client\LabelController;
 use App\Http\Controllers\Client\MemberController;
 use App\Http\Controllers\Client\MyTasksController;
+use App\Http\Controllers\Client\ReportController;
+use App\Http\Controllers\Client\ReportViewerController;
 use App\Http\Controllers\Client\SupportTicketController;
 use App\Http\Controllers\Client\SwimlaneArchiveController;
 use App\Http\Controllers\Client\SwimlaneController;
@@ -112,6 +114,11 @@ Route::middleware(['auth', SetCurrentClient::class])
         Route::get('/my-tasks', MyTasksController::class)->name('my-tasks');
         Route::get('/calendar', CalendarController::class)->name('calendar');
 
+        // Reports (ADR-32): client and platform administrators, and members given the report (gate view-report).
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/{report}', [ReportController::class, 'show'])->name('reports.show');
+        Route::get('/reports/{report}/download', [ReportController::class, 'download'])->name('reports.download');
+
         // Support tickets to the platform administrators (ADR-31). Open while the client is suspended
         // (SetCurrentClient). {supportTicket} is the ticket's 6-digit number, found through the client's tickets.
         Route::get('/support', [SupportTicketController::class, 'index'])->name('support.index');
@@ -185,6 +192,7 @@ Route::middleware(['auth', SetCurrentClient::class])
             Route::get('/members', [MemberController::class, 'index'])->name('members.index');
             Route::patch('/members/{membership}', [MemberController::class, 'update'])->name('members.update');
             Route::delete('/members/{membership}', [MemberController::class, 'destroy'])->name('members.destroy');
+            Route::put('/members/{membership}/reports', [ReportViewerController::class, 'update'])->name('members.reports.update');
             Route::post('/invitations', [InvitationController::class, 'store'])->name('invitations.store');
             Route::post('/invitations/{invitation}/resend', [InvitationController::class, 'resend'])->name('invitations.resend');
             Route::delete('/invitations/{invitation}', [InvitationController::class, 'destroy'])->name('invitations.destroy');
