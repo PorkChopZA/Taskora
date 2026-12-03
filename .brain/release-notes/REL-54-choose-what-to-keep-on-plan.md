@@ -27,7 +27,7 @@
 - **Release-day impact:** every client on Free with more than one active board or more than one member becomes read-only on deploy, until an administrator chooses. Tell their administrators before deploying.
 
 ## Validation
-Committed on branch feature/plan-nominations on 2026-12-03. Full suite passed locally: 766 tests. New tests are in `tests/Feature/Client/PlanKeepTest.php`. Fourteen existing test files now put their client on Team (`ClientFactory::onPlan`), because they test other features with several people. Not checked in a browser. Not deployed. Approved by Charl (ADR-34, 2026-12-03).
+Committed on branch feature/plan-nominations and fast-forwarded into main on 2026-12-03 (main at 069dab4). Pushed to origin on 2026-12-03; not deployed yet. Full suite passed locally: 766 tests. New tests are in `tests/Feature/Client/PlanKeepTest.php`. Fourteen existing test files now put their client on Team (`ClientFactory::onPlan`), because they test other features with several people. Not checked in a browser. Approved by Charl (ADR-34, 2026-12-03).
 
 ## Customer release note (draft)
 **Choose what to keep when your plan changes**

@@ -68,5 +68,5 @@ ADR-33's status records that its option 4 is superseded by ADR-34.
 
 ## Approval and evidence
 Approved by Charl on 2026-12-03 (Claude Code session, answer "approve").
-Implemented in: pending (branch feature/plan-nominations, not yet committed). Tests: `tests/Feature/Client/PlanKeepTest.php`; 14 existing test files now put their client on Team (`ClientFactory::onPlan`) because they test other features with several people.
+Implemented in: commit 15ebb6e (branch feature/plan-nominations, fast-forwarded into main and pushed on 2026-12-03; see REL-54). Tests: `tests/Feature/Client/PlanKeepTest.php`; 14 existing test files now put their client on Team (`ClientFactory::onPlan`) because they test other features with several people.
 Implementation notes: a choice is cleared by the daily `i2wt:billing` run once the client is back within its limits, not at the moment the plan changes. "Let them choose again" on Admin → Billing moves `plan_nominated_at` back 30 days, so the current choice stays in force until the client saves a new one. Members who aren't kept can still be added as card followers; only assigning, board access and board administration are refused.
