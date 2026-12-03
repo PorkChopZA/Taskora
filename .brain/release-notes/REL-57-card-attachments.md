@@ -28,7 +28,7 @@
 - API clients or integrations: Amazon S3 (bucket `i2w-taskboard`).
 
 ## Validation
-Committed on branch feature/card-attachments and fast-forwarded into main on 2026-12-03. Not pushed or deployed when this note was written. Full suite passed locally: 804 tests. New tests: `tests/Feature/Client/CardAttachmentControllerTest.php` (17); a new case in `tests/Feature/Admin/IncomingCardsControllerTest.php`; `tests/Feature/SetCurrentClientTest.php` covers the three new client routes.
+Committed on branch feature/card-attachments and fast-forwarded into main on 2026-12-03 (main at 1f161b3). Pushed to origin on 2026-12-03; not deployed yet. Full suite passed locally: 804 tests. New tests: `tests/Feature/Client/CardAttachmentControllerTest.php` (17); a new case in `tests/Feature/Admin/IncomingCardsControllerTest.php`; `tests/Feature/SetCurrentClientTest.php` covers the three new client routes.
 
 On 2026-12-03, in Chromium (Playwright) against throwaway `i2wt:browser-fixture` data on the local disk: choosing a file, pasting a screenshot, the 10 MB refusal, downloading under the original name, removing, the Logs entries, the board's paper-clip count (live and after reload) and the admin chart all worked, with no page errors. The fixture data was deleted afterwards.
 
