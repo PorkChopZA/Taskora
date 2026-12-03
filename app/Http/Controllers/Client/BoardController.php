@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Billing\PlanLimits;
 use App\Enums\BoardIcon;
 use App\Enums\CardPriority;
 use App\Enums\IncomingRange;
@@ -29,7 +30,7 @@ use Illuminate\View\View;
  */
 class BoardController extends Controller
 {
-    public function index(Request $request, Client $client): View
+    public function index(Request $request, Client $client, PlanLimits $limits): View
     {
         Gate::authorize('viewAny', [Board::class, $client]);
 
@@ -42,6 +43,7 @@ class BoardController extends Controller
             'archivedBoards' => $boards->filter->isArchived()->values(),
             'unfinishedCards' => self::unfinishedCardCounts($activeBoards),
             'activityTrends' => self::activityTrends($activeBoards, $request->user()),
+            'boardLimitMessage' => $limits->canCreateBoard($client) ? null : $limits->boardLimitMessage($client),
         ]);
     }
 
@@ -101,9 +103,14 @@ class BoardController extends Controller
         ]])->all();
     }
 
-    public function store(BoardRequest $request, Client $client): RedirectResponse
+    public function store(BoardRequest $request, Client $client, PlanLimits $limits): RedirectResponse
     {
         Gate::authorize('create', [Board::class, $client]);
+
+        // Plan limits (ADR-33): existing boards stay, but no more than the plan allows can be created.
+        if (! $limits->canCreateBoard($client)) {
+            return back()->withInput()->withErrors(['name' => $limits->boardLimitMessage($client)]);
+        }
 
         $board = DB::transaction(function () use ($request, $client): Board {
             $board = new Board($request->validated());

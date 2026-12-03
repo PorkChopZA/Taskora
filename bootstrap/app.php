@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Sign-in lives at the front page (ADR-2).
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('dashboard'));
+
+        // PayFast posts its notifications without a CSRF token (ADR-33); PayFast::refusalReason checks them instead.
+        $middleware->validateCsrfTokens(except: ['payfast/notify']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

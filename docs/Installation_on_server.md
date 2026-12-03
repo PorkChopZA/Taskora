@@ -137,6 +137,8 @@ docker network create edge
    | `MAIL_HOST`, `MAIL_PORT`, `MAIL_SCHEME`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Your SMTP server's settings |
    | `MAIL_FROM_ADDRESS` | An address the SMTP server may send from, for example on a verified SES domain |
    | `APP_KEY` | Set in step 9 |
+   | `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE` | From the PayFast dashboard (section 18.2). Leave empty until then; online payment stays off. |
+   | `PAYFAST_SANDBOX` | `true` with the sandbox account, `false` with the live account |
 
    Leave `APP_URL=https://taskboard.i2w.co.za`, `APP_ENV=production`, `APP_DEBUG=false` and `SESSION_SECURE_COOKIE=true` as they are.
 
@@ -382,7 +384,51 @@ sudo rm /var/tmp/i2wt-database.sql.gz /var/tmp/i2wt-storage.tar.gz
 
 If the backup is older than the running code, run the migrations after loading it (`docker compose -f docker-compose.prod.yml run --rm app php artisan migrate --force`).
 
-## 18. Everyday commands
+## 18. Scheduled jobs and PayFast
+
+### 18.1 Run Laravel's scheduler every minute
+
+i2wT has daily jobs: `i2wt:billing` at 02:30 (overdue payments, grace periods, cancelled plans; ADR-33) and `support:prune` at 03:15 (ADR-31). They only run when something calls `php artisan schedule:run` every minute (KN-20). Add a cron entry for it:
+
+```bash
+sudo tee /etc/cron.d/i2wt-schedule > /dev/null <<'EOF'
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Laravel's scheduler for i2wT (ADR-31, ADR-33)
+* * * * * root cd /opt/i2wt && docker compose -f docker-compose.prod.yml exec -T app php artisan schedule:run >> /var/log/i2wt-schedule.log 2>&1
+EOF
+sudo chmod 644 /etc/cron.d/i2wt-schedule
+```
+
+Check the jobs it knows about, and after a few minutes that it runs:
+
+```bash
+cd /opt/i2wt && docker compose -f docker-compose.prod.yml exec -T app php artisan schedule:list
+sudo tail -n 5 /var/log/i2wt-schedule.log
+```
+
+### 18.2 PayFast
+
+1. In the PayFast dashboard (sandbox first), set a passphrase in the integration settings. Subscriptions need one.
+2. Put the merchant ID, merchant key and passphrase in `/opt/i2wt/.env` (section 8), then recreate the containers so they read it:
+
+   ```bash
+   cd /opt/i2wt && docker compose -f docker-compose.prod.yml up -d
+   ```
+
+3. PayFast tells i2wT about payments at `https://taskboard.i2w.co.za/payfast/notify`. i2wT sends this address with each checkout, so nothing needs setting in the dashboard. Cloudflare must let PayFast's POST requests reach that path (no challenge page).
+4. On Admin → Plans, set each paid plan's prices and tick **On sale**.
+5. Make one sandbox payment from a test client's Plan page, then check that it arrived:
+
+   ```bash
+   cd /opt/i2wt && docker compose -f docker-compose.prod.yml logs app | grep billing.itn
+   ```
+
+   `billing.itn` with `"outcome":"activated"` means it worked. `billing.itn_refused` names the check that failed (`signature`, `source`, `amount` or `confirmation`). Record what you see in KN-21 (frequency codes, recurring notifications, cancellations).
+6. To switch to the live account, put its details in `.env`, set `PAYFAST_SANDBOX=false`, and run `up -d` again.
+
+## 19. Everyday commands
 
 All commands are run from `/opt/i2wt`.
 
@@ -399,7 +445,7 @@ Never add `-v` to `down`. It deletes the `i2wt_storage` volume. The database is 
 
 Note that `php artisan down` keeps its flag inside the `app` container. A rebuild or `up -d` that recreates the container brings the site back up.
 
-## 19. Troubleshooting
+## 20. Troubleshooting
 
 | Symptom | Likely cause |
 |---|---|
@@ -410,3 +456,5 @@ Note that `php artisan down` keeps its flag inside the `app` container. A rebuil
 | 500 error, `No application encryption key has been specified` | `APP_KEY` is empty in `.env` (step 9). Run `up -d` after setting it. |
 | `SQLSTATE[HY000] [1045] Access denied` | `DB_PASSWORD` doesn't match the `i2wt` user (step 6). |
 | Invitation emails never arrive | Check `docker compose -f docker-compose.prod.yml logs queue` and the `MAIL_*` settings. |
+| A client paid but their plan didn't change | Look for `billing.itn_refused` or `billing.itn_unknown_subscription` in `docker compose -f docker-compose.prod.yml logs app` (section 18.2). `source` means the request didn't come from PayFast's addresses; `signature` usually means a wrong `PAYFAST_PASSPHRASE`. |
+| Plans never become read-only after a failed payment | The scheduler isn't running (section 18.1). |

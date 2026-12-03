@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Billing\PlanLimits;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Client\InvitationRequest;
@@ -16,8 +17,13 @@ use Illuminate\Http\Request;
  */
 class InvitationController extends Controller
 {
-    public function store(InvitationRequest $request, Client $client): RedirectResponse
+    public function store(InvitationRequest $request, Client $client, PlanLimits $limits): RedirectResponse
     {
+        // Plan limits (ADR-33): an invitation holds a place, so it counts like a member.
+        if (! $limits->canAddMember($client)) {
+            return back()->withInput()->withErrors(['email' => $limits->memberLimitMessage($client)]);
+        }
+
         $email = $request->validated('email');
 
         Invitation::send($client, $email, Role::from($request->validated('role')), $request->user(), $request->validated('boards', []));

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Billing\PlanLimits;
 use App\Http\Controllers\Controller;
 use App\Models\Board;
 use App\Models\Card;
@@ -13,6 +14,7 @@ use Carbon\CarbonPeriodImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
@@ -22,8 +24,18 @@ use Illuminate\View\View;
  */
 class CalendarController extends Controller
 {
-    public function __invoke(Request $request, Client $client): View
+    public function __invoke(Request $request, Client $client, PlanLimits $limits): View|Response
     {
+        // The Calendar comes with Standard and above (ADR-33).
+        if (! $limits->has($client, 'calendar')) {
+            return response()->view('client.plan-required', [
+                'client' => $client,
+                'title' => 'Calendar',
+                'icon' => 'calendar',
+                'message' => "The Calendar comes with the Standard, Pro and Team plans. {$client->name} is on {$limits->planFor($client)->name}.",
+            ], 403);
+        }
+
         $user = $request->user();
         $today = $user->localToday();
         $month = $this->month($request->query('month'), $today);

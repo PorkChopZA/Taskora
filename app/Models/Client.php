@@ -28,7 +28,7 @@ class Client extends Model
      */
     public const RESERVED_SLUGS = [
         'account', 'admin', 'api', 'assets', 'build', 'dashboard', 'forgot-password', 'invitations', 'login',
-        'logout', 'password', 'register', 'reset-password', 'settings', 'storage', 'support', 'up', 'vendor',
+        'logout', 'password', 'payfast', 'register', 'reset-password', 'settings', 'storage', 'support', 'up', 'vendor',
     ];
 
     /**
@@ -86,6 +86,24 @@ class Client extends Model
     public function cards(): HasMany
     {
         return $this->hasMany(Card::class);
+    }
+
+    /**
+     * Every subscription the client has had, including pending checkouts (ADR-33).
+     *
+     * @return HasMany<Subscription, $this>
+     */
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class);
+    }
+
+    /**
+     * @return HasMany<Payment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
     }
 
     /**

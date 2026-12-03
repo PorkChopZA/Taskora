@@ -28,6 +28,16 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // PayFast subscriptions (ADR-33). Credentials come from .env only. Sandbox until the live account is ready.
+    'payfast' => [
+        'merchant_id' => env('PAYFAST_MERCHANT_ID'),
+        'merchant_key' => env('PAYFAST_MERCHANT_KEY'),
+        'passphrase' => env('PAYFAST_PASSPHRASE'),
+        'sandbox' => (bool) env('PAYFAST_SANDBOX', true),
+        // Refuse notifications that don't come from PayFast's servers. Only turn off to test locally.
+        'verify_source' => (bool) env('PAYFAST_VERIFY_SOURCE', true),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

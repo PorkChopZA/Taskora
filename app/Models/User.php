@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Billing\PlanLimits;
 use App\Enums\Report;
 use App\Enums\Role;
 use Carbon\CarbonImmutable;
@@ -107,10 +108,15 @@ class User extends Authenticatable
 
     /**
      * Whether the user may open the client's report (ADR-32): platform administrators, the client's
-     * administrators, and members a client administrator listed for that report.
+     * administrators, and members a client administrator listed for that report, when the plan includes it.
      */
     public function canViewReport(Client $client, Report $report): bool
     {
+        // The client's plan must include reports (ADR-33). Every plan has the basic ones today.
+        if (! app(PlanLimits::class)->hasReports($client, $report->planLevel())) {
+            return false;
+        }
+
         if ($this->is_platform_admin || $this->roleIn($client) === Role::Admin) {
             return true;
         }

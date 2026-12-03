@@ -6,6 +6,7 @@ use App\Models\Board;
 use App\Models\Card;
 use App\Models\Client;
 use App\Models\Membership;
+use App\Models\Plan;
 use App\Models\Swimlane;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,7 +40,7 @@ class BoardAccessTest extends TestCase
 
         Date::setTestNow('2026-11-27 10:00:00');
         Mail::fake();
-        $this->client = Client::factory()->create(['name' => 'Acme Design', 'slug' => 'acme']);
+        $this->client = Client::factory()->onPlan(Plan::TEAM)->create(['name' => 'Acme Design', 'slug' => 'acme']);
         $this->open = Board::factory()->for($this->client)->create(['name' => 'Website relaunch']);
         $this->hidden = Board::factory()->for($this->client)->create(['name' => 'Payroll secrets']);
         $this->member = Membership::factory()->for($this->client)->onBoards($this->open)->create()->user;

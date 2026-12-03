@@ -37,6 +37,9 @@
             <hr class="mx-2 border-line">
 
             <main class="p-4 md:p-6">
+                @if (request()->routeIs('client.*') && ! request()->routeIs('client.plan.*'))
+                    <x-plan-banner :client="request()->route('client')" />
+                @endif
                 {{ $slot }}
             </main>
 

@@ -110,6 +110,10 @@
         </div>
 
         <x-card title="Invite someone" icon="plus">
+            @if ($memberLimitMessage)
+                <p class="text-xs" data-member-limit>{{ $memberLimitMessage }}</p>
+                <x-button :href="route('client.plan.show')" size="sm" class="mt-3">See plans</x-button>
+            @else
             <form method="POST" action="{{ route('client.invitations.store') }}" class="flex flex-col gap-4">
                 @csrf
                 <x-form.field name="email" label="Email" type="email" autocomplete="off" required />
@@ -142,6 +146,7 @@
                 <x-button type="submit" variant="primary">Send invitation</x-button>
                 <p class="text-xs">The link works once and expires after {{ App\Models\Invitation::EXPIRES_AFTER_DAYS }} days.</p>
             </form>
+            @endif
         </x-card>
     </div>
 </x-layouts.dashboard>

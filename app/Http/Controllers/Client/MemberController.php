@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Billing\PlanLimits;
 use App\Enums\Report;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
@@ -21,7 +22,7 @@ use Illuminate\View\View;
  */
 class MemberController extends Controller
 {
-    public function index(Client $client): View
+    public function index(Client $client, PlanLimits $limits): View
     {
         return view('client.members.index', [
             'client' => $client,
@@ -33,6 +34,7 @@ class MemberController extends Controller
             'invitations' => $client->invitations()->open()->with(['inviter', 'boards'])->latest()->get(),
             'roles' => Role::cases(),
             'boards' => $client->boards()->active()->orderBy('name')->get(),
+            'memberLimitMessage' => $limits->canAddMember($client) ? null : $limits->memberLimitMessage($client),
             'reports' => Report::cases(),
             'reportsByUser' => ReportViewer::query()
                 ->where('client_id', $client->getKey())

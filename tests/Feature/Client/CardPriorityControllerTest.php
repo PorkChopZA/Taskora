@@ -8,6 +8,7 @@ use App\Models\Board;
 use App\Models\Card;
 use App\Models\Client;
 use App\Models\Membership;
+use App\Models\Plan;
 use App\Models\Swimlane;
 use App\Models\User;
 use Dom\HTMLDocument;
@@ -38,7 +39,7 @@ class CardPriorityControllerTest extends TestCase
     {
         parent::setUp();
 
-        $this->client = Client::factory()->create();
+        $this->client = Client::factory()->onPlan(Plan::TEAM)->create();
         $this->board = Board::factory()->for($this->client)->create();
         $this->swimlane = Swimlane::factory()->for($this->board)->create(['name' => 'To do']);
         $this->card = Card::factory()->for($this->swimlane)->create(['title' => 'Write brief']);

@@ -27,6 +27,16 @@ enum Report: string
         };
     }
 
+    /**
+     * The plan report level that includes this report (ADR-33): today's reports are basic.
+     */
+    public function planLevel(): string
+    {
+        return match ($this) {
+            self::Completed, self::Open => 'basic',
+        };
+    }
+
     public function icon(): string
     {
         return match ($this) {

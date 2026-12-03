@@ -6,6 +6,7 @@ use App\Models\Board;
 use App\Models\Card;
 use App\Models\Client;
 use App\Models\Membership;
+use App\Models\Plan;
 use App\Models\Swimlane;
 use App\Models\User;
 use Dom\HTMLDocument;
@@ -31,7 +32,7 @@ class CalendarControllerTest extends TestCase
         parent::setUp();
 
         Date::setTestNow('2026-11-27 10:00:00');
-        $this->client = Client::factory()->create(['name' => 'Acme Design']);
+        $this->client = Client::factory()->onPlan(Plan::TEAM)->create(['name' => 'Acme Design']);
         $this->board = Board::factory()->for($this->client)->create(['name' => 'Website']);
         $this->swimlane = Swimlane::factory()->for($this->board)->create(['name' => 'Doing']);
         $this->member = Membership::factory()->for($this->client)->admin()->create()->user;

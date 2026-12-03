@@ -27,6 +27,11 @@
             $mainItems[] = ['label' => 'Members', 'icon' => 'user-group', 'route' => 'client.members.index', 'active' => 'client.members.*'];
         }
 
+        // The client's plan and payments (ADR-33): client administrators.
+        if (Gate::allows('manage-members', $client)) {
+            $mainItems[] = ['label' => 'Plan', 'icon' => 'credit-card', 'route' => 'client.plan.show', 'active' => 'client.plan.*'];
+        }
+
         if (Gate::allows('manage-checklist-templates', $client)) {
             $mainItems[] = ['label' => 'Checklist templates', 'icon' => 'clipboard-document-check', 'route' => 'client.checklist-templates.index', 'active' => 'client.checklist-templates.*'];
         }
@@ -38,6 +43,8 @@
 
     $platformItems = [
         ['label' => 'Clients', 'icon' => 'building-storefront', 'route' => 'admin.clients.index', 'active' => 'admin.clients.*'],
+        ['label' => 'Plans', 'icon' => 'credit-card', 'route' => 'admin.plans.index', 'active' => 'admin.plans.*'],
+        ['label' => 'Billing', 'icon' => 'document-text', 'route' => 'admin.billing.index', 'active' => 'admin.billing.*'],
     ];
 
     if (Gate::allows('manage-clients')) {

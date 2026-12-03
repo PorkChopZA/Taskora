@@ -78,12 +78,19 @@
 
         @can('create', [App\Models\Board::class, $client])
         <x-card title="New board" icon="plus">
+            @if ($boardLimitMessage)
+                <p class="text-xs" data-board-limit>{{ $boardLimitMessage }}</p>
+                @can('manage-members', $client)
+                    <x-button :href="route('client.plan.show')" size="sm" class="mt-3">See plans</x-button>
+                @endcan
+            @else
             <form method="POST" action="{{ route('client.boards.store') }}" class="flex flex-col gap-4">
                 @csrf
                 <x-form.field name="name" label="Name" maxlength="120" required />
                 <x-form.textarea name="description" label="Description (optional)" maxlength="2000" />
                 <x-button type="submit" variant="primary">Create board</x-button>
             </form>
+            @endif
         </x-card>
         @endcan
     </div>

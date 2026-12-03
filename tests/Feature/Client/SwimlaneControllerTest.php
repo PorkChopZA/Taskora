@@ -5,6 +5,7 @@ namespace Tests\Feature\Client;
 use App\Models\Board;
 use App\Models\Client;
 use App\Models\Membership;
+use App\Models\Plan;
 use App\Models\Swimlane;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,7 +25,7 @@ class SwimlaneControllerTest extends TestCase
     {
         parent::setUp();
 
-        $this->client = Client::factory()->create();
+        $this->client = Client::factory()->onPlan(Plan::TEAM)->create();
         $this->board = Board::factory()->for($this->client)->create();
         $this->boardAdmin = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
         $this->board->admins()->attach($this->boardAdmin, ['client_id' => $this->client->id]);

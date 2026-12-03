@@ -8,6 +8,7 @@ use App\Models\Board;
 use App\Models\Client;
 use App\Models\Invitation;
 use App\Models\Membership;
+use App\Models\Plan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Date;
@@ -27,7 +28,7 @@ class InvitationControllerTest extends TestCase
         parent::setUp();
 
         Mail::fake();
-        $this->client = Client::factory()->create(['name' => 'Acme Design']);
+        $this->client = Client::factory()->onPlan(Plan::TEAM)->create(['name' => 'Acme Design']);
         $this->admin = Membership::factory()->admin()->for($this->client)->create()->user;
     }
 

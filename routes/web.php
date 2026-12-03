@@ -2,10 +2,12 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AccountPasswordController;
+use App\Http\Controllers\Admin\BillingController as AdminBillingController;
 use App\Http\Controllers\Admin\ClientController;
 use App\Http\Controllers\Admin\ClientInvitationController;
 use App\Http\Controllers\Admin\ClientSuspensionController;
 use App\Http\Controllers\Admin\IncomingCardsController as AdminIncomingCardsController;
+use App\Http\Controllers\Admin\PlanController as AdminPlanController;
 use App\Http\Controllers\Admin\SupportTicketController as AdminSupportTicketController;
 use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\CardShortcutController;
@@ -33,6 +35,7 @@ use App\Http\Controllers\Client\InvitationController;
 use App\Http\Controllers\Client\LabelController;
 use App\Http\Controllers\Client\MemberController;
 use App\Http\Controllers\Client\MyTasksController;
+use App\Http\Controllers\Client\PlanController;
 use App\Http\Controllers\Client\ReportController;
 use App\Http\Controllers\Client\ReportViewerController;
 use App\Http\Controllers\Client\SupportTicketController;
@@ -43,6 +46,8 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvitationAcceptanceController;
 use App\Http\Controllers\NewPasswordController;
 use App\Http\Controllers\PasswordResetLinkController;
+use App\Http\Controllers\PayFastNotificationController;
+use App\Http\Middleware\EnsureClientIsWritable;
 use App\Http\Middleware\SetCurrentClient;
 use Illuminate\Support\Facades\Route;
 
@@ -87,11 +92,19 @@ Route::middleware(['auth', 'can:manage-clients'])->prefix('admin')->name('admin.
         Route::post('/support/{supportTicket}/assignee', [AdminSupportTicketController::class, 'assign'])->name('support.assign');
         Route::patch('/support/{supportTicket}', [AdminSupportTicketController::class, 'classify'])->name('support.classify');
     });
+    // Plans and every client's plan (ADR-33).
+    Route::get('/plans', [AdminPlanController::class, 'index'])->name('plans.index');
+    Route::patch('/plans/{plan}', [AdminPlanController::class, 'update'])->whereUuid('plan')->name('plans.update');
+    Route::get('/billing', [AdminBillingController::class, 'index'])->name('billing.index');
+    Route::put('/clients/{client}/plan', [AdminBillingController::class, 'update'])->whereUuid('client')->name('clients.plan.update');
     Route::post('/clients/{client}/suspension', [ClientSuspensionController::class, 'store'])->whereUuid('client')->name('clients.suspension.store');
     Route::delete('/clients/{client}/suspension', [ClientSuspensionController::class, 'destroy'])->whereUuid('client')->name('clients.suspension.destroy');
     Route::post('/clients/{client}/invitations', [ClientInvitationController::class, 'store'])->whereUuid('client')->name('clients.invitations.store');
     Route::delete('/clients/{client}/invitations/{invitation}', [ClientInvitationController::class, 'destroy'])->whereUuid(['client', 'invitation'])->scopeBindings()->name('clients.invitations.destroy');
 });
+
+// PayFast's notifications about subscriptions (ADR-33): no sign-in or CSRF token; PayFast::refusalReason checks them.
+Route::post('/payfast/notify', PayFastNotificationController::class)->middleware('throttle:60,1')->name('payfast.notify');
 
 // Card ID shortcut (ADR-27): /{8-digit Card ID} goes to the card's page. Before the client pages, which
 // can't clash because client slugs may not be all digits.
@@ -99,7 +112,7 @@ Route::get('/{card}', CardShortcutController::class)->middleware('auth')->where(
 
 // Client pages (ADR-5): /{client-slug}/... Registered last, so fixed paths above always win.
 // SetCurrentClient answers 404 to non-members and shows the suspended page to a suspended client's members.
-Route::middleware(['auth', SetCurrentClient::class])
+Route::middleware(['auth', SetCurrentClient::class, EnsureClientIsWritable::class])
     ->prefix('{client:slug}')
     ->where(['client' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
     ->whereUuid(['membership', 'invitation', 'board', 'admin', 'member', 'swimlane', 'assignee', 'follower', 'comment', 'label', 'checklistItem', 'checklistTemplate'])
@@ -193,6 +206,14 @@ Route::middleware(['auth', SetCurrentClient::class])
             Route::patch('/members/{membership}', [MemberController::class, 'update'])->name('members.update');
             Route::delete('/members/{membership}', [MemberController::class, 'destroy'])->name('members.destroy');
             Route::put('/members/{membership}/reports', [ReportViewerController::class, 'update'])->name('members.reports.update');
+
+            // The client's plan (ADR-33). Open while read-only (EnsureClientIsWritable), so the plan can be paid.
+            Route::get('/plan', [PlanController::class, 'show'])->name('plan.show');
+            Route::post('/plan/checkout', [PlanController::class, 'checkout'])->middleware('throttle:10,1')->name('plan.checkout');
+            Route::get('/plan/return', [PlanController::class, 'paid'])->name('plan.return');
+            Route::get('/plan/cancelled', [PlanController::class, 'abandoned'])->name('plan.cancelled');
+            Route::put('/plan/members', [PlanController::class, 'members'])->name('plan.members');
+            Route::delete('/plan', [PlanController::class, 'cancel'])->name('plan.cancel');
             Route::post('/invitations', [InvitationController::class, 'store'])->name('invitations.store');
             Route::post('/invitations/{invitation}/resend', [InvitationController::class, 'resend'])->name('invitations.resend');
             Route::delete('/invitations/{invitation}', [InvitationController::class, 'destroy'])->name('invitations.destroy');
