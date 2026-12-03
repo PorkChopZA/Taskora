@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Billing\PlanLimits;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ClientRequest;
 use App\Models\Client;
+use App\Models\Plan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -38,10 +40,17 @@ class ClientController extends Controller
             ->with('status', "Created {$client->name}.");
     }
 
-    public function edit(Client $client): View
+    public function edit(Client $client, PlanLimits $limits): View
     {
         return view('admin.clients.edit', [
             'client' => $client,
+            'subscription' => $limits->subscriptionFor($client)?->load('plan'),
+            'plan' => $limits->planFor($client),
+            'plans' => Plan::query()->ordered()->get(),
+            'boardCount' => $limits->boardCount($client),
+            'maxBoards' => $limits->maxBoards($client),
+            'peopleCount' => $limits->peopleCount($client),
+            'memberCapacity' => $limits->memberCapacity($client),
             'administrators' => $client->memberships()->where('role', Role::Admin)->with('user')->get()->sortBy('user.name')->values(),
             'invitations' => $client->invitations()->open()->latest()->get(),
         ]);

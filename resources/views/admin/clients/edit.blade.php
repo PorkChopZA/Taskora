@@ -91,6 +91,64 @@
             @endunless
         </x-card>
 
+        {{-- Setting a plan by hand (ADR-33) uses the Billing page's route; it ends any PayFast subscription. --}}
+        <x-card title="Plan" icon="credit-card">
+            <div class="flex flex-wrap items-start justify-between gap-3" data-admin-client-plan>
+                <div class="space-y-1">
+                    <p class="text-sm font-medium text-ink">
+                        {{ $plan->name }}
+                        @if ($subscription)
+                            <x-chip :tone="$subscription->status->tone()">{{ $subscription->isEnding() ? 'Ending' : $subscription->status->label() }}</x-chip>
+                        @endif
+                    </p>
+                    <p class="text-xs">
+                        @if (! $subscription)
+                            No paid plan.
+                        @elseif ($subscription->isPayFast())
+                            Paid through PayFast, {{ Str::lower($subscription->billing_period->label()) }}@if ($subscription->current_period_ends_at), until <x-time :at="$subscription->current_period_ends_at" format="j M Y" />@endif.
+                        @else
+                            Set by hand.
+                        @endif
+                    </p>
+                </div>
+                <dl class="grid grid-cols-[auto_auto] gap-x-4 gap-y-1 text-xs">
+                    <dt>Active boards</dt>
+                    <dd class="font-medium text-ink">{{ $boardCount }} of {{ $maxBoards ?? 'unlimited' }}</dd>
+                    <dt>People and invitations</dt>
+                    <dd class="font-medium text-ink">{{ $peopleCount }} of {{ $memberCapacity ?? 'unlimited' }}</dd>
+                </dl>
+            </div>
+
+            <form method="POST" action="{{ route('admin.clients.plan.update', $client) }}" class="mt-4 flex flex-col gap-3" data-admin-client-plan-form>
+                @csrf
+                @method('PUT')
+                <div class="flex flex-wrap items-end gap-2">
+                    <div class="flex flex-col gap-1.5">
+                        <label for="client-plan" class="text-xs font-medium text-ink">Set plan</label>
+                        <select id="client-plan" name="plan" class="h-9 rounded-lg border border-line bg-white px-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                            @foreach ($plans as $option)
+                                <option value="{{ $option->code }}" @selected(old('plan', $plan->code) === $option->code)>{{ $option->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label for="client-plan-members" class="text-xs font-medium text-ink">Members (Team)</label>
+                        <input id="client-plan-members" type="number" name="members" min="1" max="1000" value="{{ old('members', $subscription?->members ?? 3) }}" class="h-9 w-24 rounded-lg border border-line bg-white px-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                    </div>
+                    <x-button type="submit" variant="primary">Set plan</x-button>
+                </div>
+                @if ($errors->has('plan') || $errors->has('members'))
+                    <p class="text-xs text-danger">{{ $errors->first('plan') ?: $errors->first('members') }}</p>
+                @endif
+                <p class="text-xs">
+                    A plan set by hand has no end date and no charge. Use it for clients who pay another way, or to fix a plan. Choosing Free removes the paid plan; nothing is deleted.
+                    @if ($subscription?->isPayFast())
+                        <span class="font-medium text-danger">{{ $client->name }} pays through PayFast: setting a plan here stops PayFast charging them.</span>
+                    @endif
+                </p>
+            </form>
+        </x-card>
+
         <x-card title="Status" icon="shield-check">
             @if ($client->isSuspended())
                 <div class="flex flex-wrap items-center justify-between gap-3">

@@ -76,7 +76,7 @@ class PlanControllerTest extends TestCase
             ->assertSee('Unlimited boards')
             ->assertSee('0 of 1')
             ->assertSee('2 of 1')
-            ->assertSee('You have more than Free allows. Nothing is removed')->tap(fn ($r) => fwrite(STDERR, substr($r->getContent(), strpos($r->getContent(), 'data-usage-boards'), 300)));
+            ->assertSee('You have more than Free allows. Nothing is removed');
     }
 
     public function test_checkout_is_off_until_payfast_is_configured(): void
