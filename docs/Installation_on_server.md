@@ -139,6 +139,7 @@ docker network create edge
    | `APP_KEY` | Set in step 9 |
    | `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE` | From the PayFast dashboard (section 18.2). Leave empty until then; online payment stays off. |
    | `PAYFAST_SANDBOX` | `true` with the sandbox account, `false` with the live account |
+   | `AWS_DEFAULT_REGION` | The region of the `i2w-taskboard` bucket, for card attachments (section 21). Leave `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` empty. |
 
    Leave `APP_URL=https://taskboard.i2w.co.za`, `APP_ENV=production`, `APP_DEBUG=false` and `SESSION_SECURE_COOKIE=true` as they are.
 
@@ -339,7 +340,9 @@ sudo aws s3 ls s3://i2w-taskboard/production/ --recursive | tail -n 4
 
 ### 17.4 Retention
 
-The script keeps every backup. Add an S3 lifecycle rule on `i2w-taskboard` that expires objects under the `production/` prefix after the number of days you want to keep (for example 30).
+The script keeps every backup. Add an S3 lifecycle rule on `i2w-taskboard` that expires backups after the number of days you want to keep (for example 30).
+
+**Use the prefix `production/20`, not `production/`.** Card attachments live under `production/uploads/` (section 21), and a rule on `production/` would delete them too. Every backup path starts with the year (`production/2026/…`), so `production/20` matches the backups and nothing else. If a rule on `production/` already exists, change it before attachments go live.
 
 ### 17.5 Restore
 
@@ -458,3 +461,43 @@ Note that `php artisan down` keeps its flag inside the `app` container. A rebuil
 | Invitation emails never arrive | Check `docker compose -f docker-compose.prod.yml logs queue` and the `MAIL_*` settings. |
 | A client paid but their plan didn't change | Look for `billing.itn_refused` or `billing.itn_unknown_subscription` in `docker compose -f docker-compose.prod.yml logs app` (section 18.2). `source` means the request didn't come from PayFast's addresses; `signature` usually means a wrong `PAYFAST_PASSPHRASE`. |
 | Plans never become read-only after a failed payment | The scheduler isn't running (section 18.1). |
+
+## 21. Card attachments in S3
+
+Paid plans with file uploads can attach screenshots, PDFs and office documents to cards, up to 10 MB each (ADR-36). Files go to `s3://i2w-taskboard/production/uploads/{client UUID}/{card UUID}/{file UUID}.{ext}`. The bucket stays private: the app checks access and then hands out a download link that works for 5 minutes.
+
+### 21.1 Let the instance role write uploads
+
+The app uses the server's instance role, so no keys go in `.env`. Add this statement to the role's policy (keep the backup permissions separate):
+
+```json
+{
+    "Effect": "Allow",
+    "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
+    "Resource": "arn:aws:s3:::i2w-taskboard/production/uploads/*"
+}
+```
+
+The app runs inside Docker, one network hop further from the instance metadata service than the host. Allow 2 hops, or the AWS SDK can't fetch the role's credentials:
+
+```bash
+aws ec2 modify-instance-metadata-options --instance-id <instance-id> --http-put-response-hop-limit 2 --http-endpoint enabled
+```
+
+### 21.2 Settings
+
+`.env` needs `UPLOADS_DRIVER=s3`, `UPLOADS_BUCKET=i2w-taskboard`, `UPLOADS_ROOT=production/uploads` and `AWS_DEFAULT_REGION` set to the bucket's region (all in `.env.production.example`). A staging site must use a different `UPLOADS_ROOT`, such as `staging/uploads`.
+
+### 21.3 Upload size
+
+The image allows requests up to 12 MB (PHP `upload_max_filesize` 10M and `post_max_size` 12M, nginx `client_max_body_size 12m`). Ideas2Web's `i2w-web` proxy sits in front and has its own limit; set `client_max_body_size 12m;` in its server block for `taskboard.i2w.co.za`, or larger files fail with `413 Request Entity Too Large` before they reach i2wT.
+
+### 21.4 Check it
+
+Attach a file to a card on a client with a paid plan, then:
+
+```bash
+sudo aws s3 ls s3://i2w-taskboard/production/uploads/ --recursive | tail -n 3
+```
+
+If uploading says "The file could not be saved", look for the AWS error in `docker compose -f docker-compose.prod.yml logs app`. `Error retrieving credentials from the instance profile metadata service` means the hop limit (21.1); `AccessDenied` means the role's policy.

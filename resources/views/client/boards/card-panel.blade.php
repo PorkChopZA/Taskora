@@ -147,7 +147,8 @@
                 @php($done = $items->filter->isCompleted()->count())
                 @php($comments = $timeline->filter(fn ($entry) => $entry instanceof App\Models\CardComment)->values())
                 @php($logs = $timeline->reject(fn ($entry) => $entry instanceof App\Models\CardComment)->values())
-                {{-- Tabs (resources/js/app.js switches them). A link to #comments, #checklist or #logs opens that tab. --}}
+                @php($attachments = $openCard->attachments)
+                {{-- Tabs (resources/js/app.js switches them). A link to #comments, #checklist, #attachments or #logs opens that tab. --}}
                 {{-- Each tab shows its count; app.js copies the fresh counts in after a background save. --}}
                 @php($tabCount = fn (string $key, string $shown, string $spoken, bool $visible): Illuminate\Support\HtmlString => new Illuminate\Support\HtmlString(
                     '<span data-tab-count="'.$key.'" class="ms-1 rounded-full bg-ink/5 px-1.5 py-0.5 text-xxs tabular-nums"'.($visible ? '' : ' hidden').'>'
@@ -159,6 +160,7 @@
                     $editLabel,
                     new Illuminate\Support\HtmlString('Comments'.$tabCount('comments', (string) $comments->count(), $comments->count().' '.Str::plural('comment', $comments->count()), $comments->isNotEmpty())),
                     new Illuminate\Support\HtmlString('Checklist'.$tabCount('checklist', $done.'/'.$items->count(), $done.' of '.$items->count().' done', $items->isNotEmpty())),
+                    new Illuminate\Support\HtmlString('Files'.$tabCount('files', (string) $attachments->count(), $attachments->count().' '.Str::plural('file', $attachments->count()), $attachments->isNotEmpty())),
                     new Illuminate\Support\HtmlString('Logs'.$tabCount('logs', (string) $logs->count(), $logs->count().' '.Str::plural('entry', $logs->count()), $logs->isNotEmpty())),
                 ]" />
 
@@ -378,6 +380,82 @@
                 </x-tab-panel>
 
                 <x-tab-panel id="card-tabs" :index="3" class="outline-none">
+                    {{-- Attachments (ADR-36): screenshots, PDFs and office documents. Choosing, dropping or pasting files
+                         uploads them in the background (app.js); without JavaScript the form posts. Refreshed after saves. --}}
+                    <section id="attachments" class="flex flex-col gap-3" aria-label="Files" data-panel-section="attachments">
+                        @if ($editable && $canUpload)
+                            <form method="POST" action="{{ route('client.boards.cards.attachments.store', ['board' => $board, 'card' => $openCard]) }}" enctype="multipart/form-data"
+                                class="flex flex-col items-center gap-1.5 rounded-lg border-2 border-dashed border-line px-4 py-5 text-center text-xs transition-colors data-dragging:border-primary data-dragging:bg-primary/5"
+                                data-attachment-form>
+                                @csrf
+                                <x-icon name="document-text" class="size-6 text-ink-subtle" />
+                                <p>
+                                    <label for="attachment-file" class="cursor-pointer font-medium text-primary hover:underline">Choose a file</label>,
+                                    drag files here or paste a screenshot.
+                                </p>
+                                <p class="text-ink-subtle">Images, PDFs and office documents, up to 10 MB each.</p>
+                                <input id="attachment-file" type="file" name="file" multiple required class="sr-only" data-attachment-input
+                                    accept="{{ collect(App\Models\Attachment::EXTENSIONS)->map(fn (string $extension): string => '.'.$extension)->implode(',') }}">
+                                @error('file', 'attachments')
+                                    <p class="text-danger" role="alert">{{ $message }}</p>
+                                @enderror
+                                {{-- With JavaScript, choosing a file uploads it at once. --}}
+                                <noscript><x-button type="submit" size="sm" class="mt-1">Upload</x-button></noscript>
+                            </form>
+                        @elseif ($editable)
+                            <p class="rounded-lg bg-surface-muted px-3 py-2 text-xs text-ink" data-attachments-unavailable>
+                                Attaching files isn't included in your plan.
+                                @can('manage-members', $board->client)
+                                    <a href="{{ route('client.plan.show') }}" class="font-medium text-primary hover:underline">See plans</a>
+                                @else
+                                    An administrator can change the plan.
+                                @endcan
+                            </p>
+                        @endif
+
+                        @if ($attachments->isEmpty())
+                            <p class="text-xs">No files yet.</p>
+                        @else
+                            <ul class="flex flex-col gap-2">
+                                @foreach ($attachments as $attachment)
+                                    @php($attachment->setRelation('card', $openCard->setRelation('board', $board)))
+                                    @php($fileUrl = route('client.boards.cards.attachments.show', ['board' => $board, 'card' => $openCard, 'attachment' => $attachment]))
+                                    <li class="flex items-center gap-3 rounded-lg border border-line p-2" data-attachment="{{ $attachment->id }}">
+                                        @if ($attachment->isImage())
+                                            <a href="{{ $fileUrl }}?preview=1" target="_blank" rel="noopener" class="shrink-0">
+                                                <img src="{{ $fileUrl }}?preview=1" alt="" loading="lazy" class="size-12 rounded bg-surface-muted object-cover">
+                                                <span class="sr-only">Open {{ $attachment->original_name }}</span>
+                                            </a>
+                                        @else
+                                            <span class="flex size-12 shrink-0 items-center justify-center rounded bg-surface-muted text-ink-subtle">
+                                                <x-icon name="document-text" class="size-5" />
+                                            </span>
+                                        @endif
+                                        <div class="min-w-0 grow">
+                                            <a href="{{ $fileUrl }}" class="block truncate text-sm font-medium text-ink hover:text-primary hover:underline">{{ $attachment->original_name }}</a>
+                                            <p class="text-xs">
+                                                {{ Illuminate\Support\Number::fileSize($attachment->size_bytes, precision: 1) }}
+                                                · {{ $attachment->uploader?->name ?? 'Former member' }}
+                                                · <x-time :at="$attachment->created_at" relative />
+                                            </p>
+                                        </div>
+                                        @can('delete', $attachment)
+                                            <form method="POST" action="{{ route('client.boards.cards.attachments.destroy', ['board' => $board, 'card' => $openCard, 'attachment' => $attachment]) }}" data-panel-ajax>
+                                                @csrf
+                                                @method('DELETE')
+                                                <x-button type="submit" variant="icon" class="text-ink-subtle hover:text-danger" aria-label="Remove {{ $attachment->original_name }}">
+                                                    <x-icon name="x-mark" class="size-4" />
+                                                </x-button>
+                                            </form>
+                                        @endcan
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </section>
+                </x-tab-panel>
+
+                <x-tab-panel id="card-tabs" :index="4" class="outline-none">
                     {{-- The card's history (ADR-12), newest first. Refreshed after background saves. --}}
                     <section id="logs" aria-label="Logs" data-panel-section="logs">
                         @if ($logs->isEmpty())

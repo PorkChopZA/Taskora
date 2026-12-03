@@ -175,7 +175,7 @@ class BoardController extends Controller
             ->orderBy('position')
             ->with(['cards' => fn ($query) => $query->active()->orderBy('position')
                 ->with(['assignees', 'labels'])
-                ->withCount(['checklistItems', 'checklistItems as completed_checklist_items_count' => fn ($items) => $items->whereNotNull('completed_at')])])
+                ->withCount(['attachments', 'checklistItems', 'checklistItems as completed_checklist_items_count' => fn ($items) => $items->whereNotNull('completed_at')])])
             ->get();
 
         $activeSwimlanes = $swimlanes->reject->isArchived()->values();

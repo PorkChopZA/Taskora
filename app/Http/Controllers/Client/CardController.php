@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Billing\PlanLimits;
 use App\Enums\ActivityType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Client\CardRequest;
@@ -54,15 +55,17 @@ class CardController extends Controller
      * The card's own page: the board with the card open over it. Phones open cards here instead of in a drawer,
      * with ?from= set to the page they came from, so closing the card goes back there.
      */
-    public function show(Request $request, Client $client, Board $board, Card $card): View
+    public function show(Request $request, Client $client, Board $board, Card $card, PlanLimits $limits): View
     {
         Gate::authorize('view', $board);
 
         return view('client.boards.show', BoardController::boardViewData($client, $board, $request) + [
             'closeUrl' => $this->safeReturnTo($request, withoutCard: true, field: 'from'),
-            'openCard' => $card->load('swimlane', 'creator', 'assignees', 'followers', 'labels', 'checklistItems'),
+            'openCard' => $card->load('swimlane', 'creator', 'assignees', 'followers', 'labels', 'checklistItems', 'attachments.uploader'),
             'timeline' => self::timeline($card),
             'checklistTemplates' => $client->checklistTemplates()->withCount('items')->get(),
+            // Attachments (ADR-36): only plans with file_uploads can add them.
+            'canUpload' => $limits->has($client, 'file_uploads'),
         ]);
     }
 

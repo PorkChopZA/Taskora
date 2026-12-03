@@ -18,6 +18,7 @@ use App\Http\Controllers\Client\BoardMemberController;
 use App\Http\Controllers\Client\CalendarController;
 use App\Http\Controllers\Client\CardArchiveController;
 use App\Http\Controllers\Client\CardAssigneeController;
+use App\Http\Controllers\Client\CardAttachmentController;
 use App\Http\Controllers\Client\CardChecklistTemplateController;
 use App\Http\Controllers\Client\CardCommentController;
 use App\Http\Controllers\Client\CardController;
@@ -123,7 +124,7 @@ Route::get('/{card}', CardShortcutController::class)->middleware('auth')->where(
 Route::middleware(['auth', SetCurrentClient::class, EnsureClientIsWritable::class])
     ->prefix('{client:slug}')
     ->where(['client' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
-    ->whereUuid(['membership', 'invitation', 'board', 'admin', 'member', 'swimlane', 'assignee', 'follower', 'comment', 'label', 'checklistItem', 'checklistTemplate'])
+    ->whereUuid(['membership', 'invitation', 'board', 'admin', 'member', 'swimlane', 'assignee', 'follower', 'comment', 'label', 'checklistItem', 'checklistTemplate', 'attachment'])
     // A card is addressed by its 8-digit Card ID, or by its UUID in older links (ADR-18).
     ->where(['card' => '\d{8}|[\da-fA-F]{8}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{12}'])
     ->scopeBindings()
@@ -192,6 +193,11 @@ Route::middleware(['auth', SetCurrentClient::class, EnsureClientIsWritable::clas
         Route::post('/boards/{board}/cards/{card}/comments', [CardCommentController::class, 'store'])->name('boards.cards.comments.store');
         Route::patch('/boards/{board}/cards/{card}/comments/{comment}', [CardCommentController::class, 'update'])->name('boards.cards.comments.update');
         Route::delete('/boards/{board}/cards/{card}/comments/{comment}', [CardCommentController::class, 'destroy'])->name('boards.cards.comments.destroy');
+
+        // Attachments (ADR-36): on plans with file_uploads. {attachment} is looked up through the card's attachments.
+        Route::post('/boards/{board}/cards/{card}/attachments', [CardAttachmentController::class, 'store'])->middleware('throttle:30,1')->name('boards.cards.attachments.store');
+        Route::get('/boards/{board}/cards/{card}/attachments/{attachment}', [CardAttachmentController::class, 'show'])->name('boards.cards.attachments.show');
+        Route::delete('/boards/{board}/cards/{card}/attachments/{attachment}', [CardAttachmentController::class, 'destroy'])->name('boards.cards.attachments.destroy');
 
         // Labels and checklists (plan Phase 10, ADR-13). {label} via the board, {checklistItem} via the card.
         Route::post('/boards/{board}/labels', [LabelController::class, 'store'])->name('boards.labels.store');

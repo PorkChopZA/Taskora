@@ -1,5 +1,6 @@
 {{--
-    The platform administrators' incoming cards and activity charts: new cards and changes to cards in every
+    The platform administrators' incoming cards, activity and files charts: new cards, changes to cards and files
+    uploaded (ADR-36) in every
     customer, or one customer and one of its boards, under one set of filters. Rendered on the dashboard, and on
     its own by Admin\IncomingCardsController for app.js to swap in when a filter changes. The filters are a GET
     form to the dashboard, so they work without JavaScript too.
@@ -77,6 +78,18 @@
             </div>
 
             <x-line-chart :points="$activityPoints" label="Changes to cards" class="grow pt-4" />
+        </div>
+    </x-card>
+
+    <x-card class="mb-4 transition-opacity duration-200 [[aria-busy=true]_&]:opacity-50" data-uploads-chart>
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div class="shrink-0 sm:w-32">
+                <p class="text-sm">Files uploaded</p>
+                <p class="text-3xl font-semibold text-ink" data-uploads-total>{{ $uploadTotal }}</p>
+                <p class="truncate text-xxs" data-uploads-size>{{ Illuminate\Support\Number::fileSize($uploadBytes, precision: 1) }} in all</p>
+            </div>
+
+            <x-line-chart :points="$uploadPoints" label="Files uploaded" class="grow pt-4" />
         </div>
     </x-card>
 </div>

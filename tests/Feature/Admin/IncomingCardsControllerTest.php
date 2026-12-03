@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\ActivityType;
+use App\Models\Attachment;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\Client;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\Date;
 use Tests\TestCase;
 
 /**
- * The platform administrators' charts on the dashboard: incoming cards and activity in every customer, or one
+ * The platform administrators' charts on the dashboard: incoming cards, activity and files uploaded in every customer, or one
  * customer and one of its boards, under the same filters; and each customer's open cards.
  */
 class IncomingCardsControllerTest extends TestCase
@@ -161,6 +162,26 @@ class IncomingCardsControllerTest extends TestCase
         $this->assertSame(0, $activityTotal($this->chart(['board' => $this->payroll->id])));
     }
 
+    public function test_the_files_chart_counts_every_customers_uploads_under_the_same_filters(): void
+    {
+        $fleetCard = Card::query()->withoutGlobalScopes()->where('board_id', $this->fleet->id)->first();
+        $websiteCard = Card::query()->withoutGlobalScopes()->where('board_id', $this->website->id)->first();
+        Attachment::factory()->for($fleetCard)->create(['size_bytes' => 1_048_576]);
+        Attachment::factory()->for($fleetCard)->create(['size_bytes' => 524_288]);
+        Attachment::factory()->for($websiteCard)->create(['size_bytes' => 250_000]);
+        Attachment::factory()->for($websiteCard)->create(['created_at' => '2026-11-25 10:00:00', 'size_bytes' => 100]);
+        Attachment::factory()->for($this->cardOn(Board::factory()->for($this->acme)->archived()->create()))->create();
+
+        $uploads = fn (HTMLDocument $chart): int => (int) $chart->querySelector('[data-uploads-total]')->textContent;
+
+        $this->assertSame(3, $uploads($this->chart()));
+        $this->assertSame(4, $uploads($this->chart(['range' => '7d'])));
+        $this->assertSame(2, $uploads($this->chart(['client' => $this->acme->id, 'range' => '7d'])));
+        $this->assertSame(2, $uploads($this->chart(['board' => $this->fleet->id])));
+        $this->assertSame(0, $uploads($this->chart(['board' => $this->payroll->id])));
+        $this->assertSame('1.5 MB in all', trim($this->chart(['board' => $this->fleet->id])->querySelector('[data-uploads-size]')->textContent));
+    }
+
     public function test_the_dashboard_shows_both_charts_inside_the_part_that_filters_swap(): void
     {
         $page = HTMLDocument::createFromString(
@@ -171,6 +192,7 @@ class IncomingCardsControllerTest extends TestCase
         $swapped = $page->querySelector('[data-incoming-cards]');
         $this->assertNotNull($swapped->querySelector('[data-incoming-total]'));
         $this->assertNotNull($swapped->querySelector('[data-activity-total]'));
+        $this->assertNotNull($swapped->querySelector('[data-uploads-total]'));
         $this->assertCount(24, $swapped->querySelectorAll('[data-activity-chart] table tbody tr'));
     }
 

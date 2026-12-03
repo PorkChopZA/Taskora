@@ -675,6 +675,107 @@ document.addEventListener('submit', (event) => {
     }
 });
 
+// Attachments in the card drawer (ADR-36). Choosing files, dropping them on the Files tab, or pasting a screenshot
+// while the tab is open uploads them one at a time through savePanelForm, so the list, the tab count and the
+// logs refresh like any other background save. Files over 10 MB are refused here before they are sent.
+const attachmentMaxBytes = 10 * 1024 * 1024;
+
+function screenshotName(file) {
+    const extension = file.type.split('/')[1] ?? 'png';
+    const now = new Date();
+    const pad = (number) => String(number).padStart(2, '0');
+    const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}.${pad(now.getMinutes())}.${pad(now.getSeconds())}`;
+
+    return new File([file], `Screenshot ${stamp}.${extension}`, { type: file.type });
+}
+
+async function uploadAttachments(panel, files) {
+    const tooBig = files.filter((file) => file.size > attachmentMaxBytes);
+
+    for (const file of files.filter((candidate) => candidate.size <= attachmentMaxBytes)) {
+        // Each save swaps in a fresh Files section, so find the form again for every file.
+        const form = panel.querySelector('[data-attachment-form]');
+        const input = form?.querySelector('[data-attachment-input]');
+
+        if (!input) {
+            return;
+        }
+
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        input.files = transfer.files;
+        panelMessage(panel, '[data-card-panel-status]', `Uploading ${file.name}…`);
+        await savePanelForm(form);
+    }
+
+    if (tooBig.length > 0) {
+        panelMessage(panel, '[data-card-panel-error]', `${tooBig.map((file) => file.name).join(', ')} ${tooBig.length === 1 ? 'is' : 'are'} larger than 10 MB, so ${tooBig.length === 1 ? 'it was' : 'they were'} not uploaded.`);
+    }
+}
+
+function attachmentFormIn(element) {
+    const form = element?.closest?.('[data-card-panel] [data-attachment-form]');
+
+    return form ? { form, panel: form.closest('[data-card-panel]') } : null;
+}
+
+document.addEventListener('change', (event) => {
+    const found = event.target.matches?.('[data-attachment-input]') ? attachmentFormIn(event.target) : null;
+
+    if (found && event.target.files.length > 0) {
+        uploadAttachments(found.panel, [...event.target.files]);
+    }
+});
+
+document.addEventListener('submit', (event) => {
+    const found = event.target.matches('[data-attachment-form]') ? attachmentFormIn(event.target) : null;
+
+    if (found) {
+        event.preventDefault();
+        uploadAttachments(found.panel, [...found.form.querySelector('[data-attachment-input]').files]);
+    }
+});
+
+['dragenter', 'dragover'].forEach((type) => {
+    document.addEventListener(type, (event) => {
+        const found = attachmentFormIn(event.target);
+
+        if (found && event.dataTransfer?.types.includes('Files')) {
+            event.preventDefault();
+            found.form.dataset.dragging = '';
+        }
+    });
+});
+
+['dragleave', 'drop'].forEach((type) => {
+    document.addEventListener(type, (event) => {
+        const found = attachmentFormIn(event.target);
+
+        if (!found || (type === 'dragleave' && found.form.contains(event.relatedTarget))) {
+            return;
+        }
+
+        delete found.form.dataset.dragging;
+
+        if (type === 'drop' && event.dataTransfer?.files.length > 0) {
+            event.preventDefault();
+            uploadAttachments(found.panel, [...event.dataTransfer.files]);
+        }
+    });
+});
+
+document.addEventListener('paste', (event) => {
+    const form = document.querySelector('[data-card-panel] [data-attachment-form]');
+    const files = [...(event.clipboardData?.files ?? [])];
+
+    if (!form || files.length === 0 || form.closest('[role="tabpanel"]')?.hidden) {
+        return;
+    }
+
+    event.preventDefault();
+    uploadAttachments(form.closest('[data-card-panel]'), files.map((file) => (file.type.startsWith('image/') && /^image\.\w+$/.test(file.name) ? screenshotName(file) : file)));
+});
+
 // Drag and drop is only loaded where an editable board is shown (ADR-8).
 if (document.querySelector('[data-board][data-board-editable]')) {
     import('./board.js');

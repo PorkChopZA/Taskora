@@ -215,6 +215,16 @@ class Card extends Model
     }
 
     /**
+     * Files attached to the card (ADR-36), oldest first.
+     *
+     * @return HasMany<Attachment, $this>
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class)->orderBy('created_at');
+    }
+
+    /**
      * @return HasMany<CardComment, $this>
      */
     public function comments(): HasMany

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Attachment;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\CardComment;
@@ -90,6 +91,9 @@ class SetCurrentClientTest extends TestCase
             'add comment' => ['post', 'client.boards.cards.comments.store'],
             'edit comment' => ['patch', 'client.boards.cards.comments.update'],
             'delete comment' => ['delete', 'client.boards.cards.comments.destroy'],
+            'add attachment' => ['post', 'client.boards.cards.attachments.store'],
+            'download attachment' => ['get', 'client.boards.cards.attachments.show'],
+            'delete attachment' => ['delete', 'client.boards.cards.attachments.destroy'],
             'add label' => ['post', 'client.boards.labels.store'],
             'edit label' => ['patch', 'client.boards.labels.update'],
             'delete label' => ['delete', 'client.boards.labels.destroy'],
@@ -150,6 +154,7 @@ class SetCurrentClientTest extends TestCase
             'admin' => $boardAdmin,
             'member' => $boardMember,
             'comment' => $comment,
+            'attachment' => in_array($route, ['client.boards.cards.attachments.show', 'client.boards.cards.attachments.destroy'], true) ? Attachment::factory()->for($card)->create() : null,
             'label' => in_array($route, ['client.boards.labels.update', 'client.boards.labels.destroy'], true) ? Label::factory()->for($board)->create() : null,
             'checklistItem' => str_contains($route, '.checklist.') && $route !== 'client.boards.cards.checklist.store' ? ChecklistItem::factory()->for($card)->create() : null,
             'report' => str_starts_with($route, 'client.reports.') && $route !== 'client.reports.index' ? 'open' : null,

@@ -47,6 +47,25 @@ return [
             'report' => false,
         ],
 
+        // Card attachments (ADR-36). Live: the i2w-taskboard bucket under production/uploads, with credentials
+        // from the server's instance role when AWS_ACCESS_KEY_ID is empty. Elsewhere: a private local folder.
+        'uploads' => env('UPLOADS_DRIVER', 'local') === 's3' ? [
+            'driver' => 's3',
+            'key' => env('AWS_ACCESS_KEY_ID'),
+            'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'region' => env('AWS_DEFAULT_REGION'),
+            'bucket' => env('UPLOADS_BUCKET', 'i2w-taskboard'),
+            'root' => env('UPLOADS_ROOT', 'production/uploads'),
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => true,
+        ] : [
+            'driver' => 'local',
+            'root' => storage_path('app/private/uploads'),
+            'throw' => true,
+            'report' => true,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
