@@ -18,7 +18,7 @@
 - API clients or integrations: none.
 
 ## Validation
-Committed on branch feature/upload-size-setting and fast-forwarded into main on 2026-12-03. Not pushed or deployed when this note was written. Full suite passed locally: 805 tests. New test: `test_a_lower_limit_for_a_proxy_in_front_is_shown_and_enforced` in `tests/Feature/Client/CardAttachmentControllerTest.php`. The browser-side check and the 413 message were not tested in a browser.
+Committed on branch feature/upload-size-setting and fast-forwarded into main on 2026-12-03 (main at 2134972). Pushed to origin on 2026-12-03; not deployed yet. Full suite passed locally: 805 tests. New test: `test_a_lower_limit_for_a_proxy_in_front_is_shown_and_enforced` in `tests/Feature/Client/CardAttachmentControllerTest.php`. The browser-side check and the 413 message were not tested in a browser.
 
 ## Customer release note (draft)
 None needed (internal change; clearer message when a file is too large).
