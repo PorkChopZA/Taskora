@@ -62,4 +62,4 @@ Option 1.
 
 ## Approval and evidence
 Approved by Charl on 2026-12-03 (Claude Code session, answer "Approve as written").
-Implemented in: not yet committed. Tests: tests/Feature/LandingPageTest.php, tests/Feature/RegisteredUserControllerTest.php, tests/Feature/AuthenticatedSessionControllerTest.php.
+Implemented in: commit 6989ded (branch feature/landing-page-and-sign-up, see REL-56). Tests: tests/Feature/LandingPageTest.php, tests/Feature/RegisteredUserControllerTest.php, tests/Feature/AuthenticatedSessionControllerTest.php.
