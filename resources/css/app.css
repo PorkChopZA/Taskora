@@ -120,3 +120,31 @@
         }
     }
 }
+
+/* Floating shapes behind the sign-in and sign-up pages (x-showcase-backdrop), as in i2wS. */
+@media (prefers-reduced-motion: no-preference) {
+    .showcase-float-1 {
+        animation: showcase-float-1 5s infinite;
+    }
+    .showcase-float-2 {
+        animation: showcase-float-2 4s infinite;
+    }
+    .showcase-float-3 {
+        animation: showcase-float-3 6s infinite;
+    }
+}
+@keyframes showcase-float-1 {
+    50% {
+        transform: translate(-10px, 0);
+    }
+}
+@keyframes showcase-float-2 {
+    50% {
+        transform: translate(-5px, -5px);
+    }
+}
+@keyframes showcase-float-3 {
+    50% {
+        transform: translate(0, -10px);
+    }
+}

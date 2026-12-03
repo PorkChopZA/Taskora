@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 /**
  * A plan with its prices and limits (ADR-33). Limits live in the limits column, so platform administrators change
@@ -109,6 +110,29 @@ class Plan extends Model
     public function isPurchasable(BillingPeriod $period): bool
     {
         return $this->is_active && ! $this->isFree() && $this->priceCents($period, $this->included_members) > 0;
+    }
+
+    /**
+     * The plan's limits in words, for the plan cards on the landing page and the Plan page. A null limit means
+     * unlimited; never `?? 0` on it (i2wS KN-27).
+     *
+     * @return list<string>
+     */
+    public function featureList(): array
+    {
+        $limits = $this->limits ?? [];
+        $maxBoards = array_key_exists('max_boards', $limits) ? $limits['max_boards'] : 0;
+        $reportLabels = ['basic' => 'Basic reports', 'advanced' => 'Advanced reports', 'custom' => 'Advanced and custom reports'];
+
+        return array_values(array_filter([
+            $maxBoards === null ? 'Unlimited boards' : $maxBoards.' '.Str::plural('board', $maxBoards),
+            $this->chargesPerMember() ? "Team members, {$this->included_members} included" : 'For one person',
+            ($limits['file_uploads'] ?? false) ? 'File uploads' : 'No file uploads',
+            ($limits['team_calendar'] ?? false) ? 'Member and team calendar' : (($limits['calendar'] ?? false) ? 'Calendar' : null),
+            $reportLabels[$limits['reports'] ?? ''] ?? null,
+            ($limits['api'] ?? false) ? 'API for DevOps integrations' : null,
+            'Support',
+        ]));
     }
 
     public static function free(): self

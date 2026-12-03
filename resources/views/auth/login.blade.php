@@ -1,8 +1,8 @@
-<x-layouts.guest title="Sign in">
-    <h1 class="text-xl font-semibold text-ink">Sign in</h1>
-    <p class="mt-1 text-sm">Sign in to your {{ config('app.name') }} account.</p>
+<x-layouts.showcase variant="login" title="Sign in">
+    <h1 class="text-center text-3xl font-bold tracking-tight text-ink">Welcome back</h1>
+    <p class="mt-2 text-center text-sm">Sign in to your {{ config('app.name') }} account.</p>
 
-    <form method="POST" action="{{ route('login.store') }}" class="mt-6 flex flex-col gap-5">
+    <form method="POST" action="{{ route('login.store') }}" class="mt-8 flex flex-col gap-5">
         @csrf
 
         <div class="flex flex-col gap-1.5">
@@ -42,4 +42,9 @@
 
         <x-button size="lg" type="submit" variant="primary" class="mt-1 w-full">Sign in</x-button>
     </form>
-</x-layouts.guest>
+
+    <p class="mt-6 text-center text-xs">New to {{ config('app.name') }}? <a href="{{ route('register') }}" class="font-medium text-primary hover:underline">Create an account</a></p>
+    <p class="mt-4 text-center text-xs">
+        <a href="{{ route('home') }}" class="font-medium text-ink-muted hover:text-ink" data-home-link>&larr; Back to the home page</a>
+    </p>
+</x-layouts.showcase>

@@ -12,7 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Sign-in lives at the front page (ADR-2).
+        // Guests sign in at /login; signed-in users skip the landing page and sign-in (ADR-2, ADR-35).
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('dashboard'));
 

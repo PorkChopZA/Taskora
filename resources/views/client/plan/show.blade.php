@@ -1,22 +1,6 @@
 {{-- A client's plan (ADR-33): current plan and usage, Team members, cancelling, the plans to choose from, and payments. --}}
 @php
     $selectClasses = 'h-9 rounded-lg border border-line bg-white px-2 text-xs text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20';
-    $count = fn (?int $value, string $noun): string => $value === null ? 'Unlimited '.Str::plural($noun) : $value.' '.Str::plural($noun, $value);
-    $reportLabels = ['basic' => 'Basic reports', 'advanced' => 'Advanced reports', 'custom' => 'Advanced and custom reports'];
-    $features = function (App\Models\Plan $option) use ($count, $reportLabels): array {
-        $limits = $option->limits;
-
-        return array_values(array_filter([
-            // A null limit means unlimited; never `?? 0` on it.
-            $count(array_key_exists('max_boards', $limits) ? $limits['max_boards'] : 0, 'board'),
-            $option->chargesPerMember() ? "Team members, {$option->included_members} included" : 'For one person',
-            ($limits['file_uploads'] ?? false) ? 'File uploads' : 'No file uploads',
-            ($limits['team_calendar'] ?? false) ? 'Member and team calendar' : (($limits['calendar'] ?? false) ? 'Calendar' : null),
-            $reportLabels[$limits['reports'] ?? ''] ?? null,
-            ($limits['api'] ?? false) ? 'API for DevOps integrations' : null,
-            'Support',
-        ]));
-    };
 @endphp
 
 <x-layouts.dashboard title="Plan · {{ $client->name }}">
@@ -152,7 +136,7 @@
                         </div>
 
                         <ul class="flex grow flex-col gap-1 text-xs">
-                            @foreach ($features($option) as $feature)
+                            @foreach ($option->featureList() as $feature)
                                 <li class="flex items-start gap-1.5"><x-icon name="check-circle" class="mt-px size-3.5 shrink-0 text-primary" />{{ $feature }}</li>
                             @endforeach
                         </ul>

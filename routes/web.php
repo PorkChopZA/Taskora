@@ -45,17 +45,22 @@ use App\Http\Controllers\Client\SwimlaneController;
 use App\Http\Controllers\Client\SwimlaneMoveController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvitationAcceptanceController;
+use App\Http\Controllers\LandingPageController;
 use App\Http\Controllers\NewPasswordController;
 use App\Http\Controllers\PasswordResetLinkController;
 use App\Http\Controllers\PayFastNotificationController;
+use App\Http\Controllers\RegisteredUserController;
 use App\Http\Middleware\EnsureClientIsWritable;
 use App\Http\Middleware\SetCurrentClient;
 use Illuminate\Support\Facades\Route;
 
-// Sign-in is the front page (ADR-2).
+// The landing page is the front page; sign-in and sign-up are linked from it (ADR-35).
 Route::middleware('guest')->group(function () {
-    Route::get('/', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::get('/', LandingPageController::class)->name('home');
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+    Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
+    Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:5,60')->name('register.store');
 
     // Password reset (ADR-9). Laravel's reset email links to the route named password.reset.
     Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');

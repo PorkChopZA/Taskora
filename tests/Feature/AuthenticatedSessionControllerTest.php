@@ -13,20 +13,23 @@ class AuthenticatedSessionControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_front_page_renders_the_sign_in_form_for_guests(): void
+    public function test_sign_in_page_renders_the_sign_in_form_for_guests(): void
     {
-        $response = $this->get('/');
+        $response = $this->get('/login');
 
         $response->assertOk();
         $response->assertSee('Sign in');
         $response->assertSee('action="'.route('login.store').'"', false);
+        $response->assertSee('data-showcase="login"', false);
+        $response->assertSee('href="'.route('register').'"', false);
+        $response->assertSee('href="'.route('home').'"', false);
     }
 
-    public function test_front_page_redirects_signed_in_users_to_the_dashboard(): void
+    public function test_sign_in_page_redirects_signed_in_users_to_the_dashboard(): void
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->get('/');
+        $response = $this->actingAs($user)->get('/login');
 
         $response->assertRedirect(route('dashboard'));
     }
@@ -61,19 +64,19 @@ class AuthenticatedSessionControllerTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->from('/')->post(route('login.store'), [
+        $response = $this->from('/login')->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'wrong-password',
         ]);
 
-        $response->assertRedirect('/');
+        $response->assertRedirect('/login');
         $response->assertSessionHasErrors(['email' => 'These credentials do not match our records.']);
         $this->assertGuest();
     }
 
     public function test_unknown_email_gets_the_same_message_as_a_wrong_password(): void
     {
-        $response = $this->from('/')->post(route('login.store'), [
+        $response = $this->from('/login')->post(route('login.store'), [
             'email' => 'nobody@example.com',
             'password' => 'password',
         ]);
@@ -84,7 +87,7 @@ class AuthenticatedSessionControllerTest extends TestCase
 
     public function test_empty_form_is_rejected_with_both_fields_required(): void
     {
-        $response = $this->from('/')->post(route('login.store'), []);
+        $response = $this->from('/login')->post(route('login.store'), []);
 
         $response->assertSessionHasErrors([
             'email' => 'The email field is required.',
@@ -102,7 +105,7 @@ class AuthenticatedSessionControllerTest extends TestCase
             $this->post(route('login.store'), ['email' => $user->email, 'password' => 'wrong-password']);
         }
 
-        $response = $this->from('/')->post(route('login.store'), [
+        $response = $this->from('/login')->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'password',
         ]);
@@ -126,7 +129,7 @@ class AuthenticatedSessionControllerTest extends TestCase
         $this->assertNotNull($user->fresh()->remember_token);
     }
 
-    public function test_sign_out_ends_the_session_and_returns_to_the_front_page(): void
+    public function test_sign_out_ends_the_session_and_returns_to_the_sign_in_page(): void
     {
         $user = User::factory()->create();
 
@@ -136,7 +139,7 @@ class AuthenticatedSessionControllerTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_sign_out_redirects_guests_to_the_front_page(): void
+    public function test_sign_out_redirects_guests_to_the_sign_in_page(): void
     {
         $response = $this->post(route('logout'));
 

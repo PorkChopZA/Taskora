@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 /**
  * A tenant (ADR-5): a company or team using i2wT. Platform administrators create and suspend clients.
@@ -133,6 +134,33 @@ class Client extends Model
     public function invitations(): HasMany
     {
         return $this->hasMany(Invitation::class);
+    }
+
+    /**
+     * A free slug for a new client called $name (ADR-35): the name as a slug, with -2, -3… added when it is taken
+     * or reserved. Too short or all-digit slugs get "team-" in front, as ClientRequest would refuse them.
+     */
+    public static function availableSlugFor(string $name): string
+    {
+        $base = Str::of(Str::slug($name))->limit(36, '')->rtrim('-')->toString();
+
+        if (strlen($base) < 3 || ctype_digit($base)) {
+            $base = rtrim('team-'.$base, '-');
+        }
+
+        $slug = $base;
+
+        for ($number = 2; self::slugIsTaken($slug); $number++) {
+            $slug = "{$base}-{$number}";
+        }
+
+        return $slug;
+    }
+
+    private static function slugIsTaken(string $slug): bool
+    {
+        return in_array($slug, self::RESERVED_SLUGS, true)
+            || self::withTrashed()->where('slug', $slug)->exists();
     }
 
     public function isSuspended(): bool
