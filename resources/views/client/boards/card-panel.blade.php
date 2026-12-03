@@ -386,14 +386,14 @@
                         @if ($editable && $canUpload)
                             <form method="POST" action="{{ route('client.boards.cards.attachments.store', ['board' => $board, 'card' => $openCard]) }}" enctype="multipart/form-data"
                                 class="flex flex-col items-center gap-1.5 rounded-lg border-2 border-dashed border-line px-4 py-5 text-center text-xs transition-colors data-dragging:border-primary data-dragging:bg-primary/5"
-                                data-attachment-form>
+                                data-attachment-form data-attachment-max-mb="{{ App\Models\Attachment::maxMegabytes() }}">
                                 @csrf
                                 <x-icon name="document-text" class="size-6 text-ink-subtle" />
                                 <p>
                                     <label for="attachment-file" class="cursor-pointer font-medium text-primary hover:underline">Choose a file</label>,
                                     drag files here or paste a screenshot.
                                 </p>
-                                <p class="text-ink-subtle">Images, PDFs and office documents, up to 10 MB each.</p>
+                                <p class="text-ink-subtle">Images, PDFs and office documents, up to {{ App\Models\Attachment::maxMegabytes() }} MB each.</p>
                                 <input id="attachment-file" type="file" name="file" multiple required class="sr-only" data-attachment-input
                                     accept="{{ collect(App\Models\Attachment::EXTENSIONS)->map(fn (string $extension): string => '.'.$extension)->implode(',') }}">
                                 @error('file', 'attachments')

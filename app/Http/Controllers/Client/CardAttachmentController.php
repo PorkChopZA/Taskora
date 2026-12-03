@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
- * Files attached to cards (ADR-36): screenshots and images, PDFs and office documents, up to 10 MB each, on plans
+ * Files attached to cards (ADR-36): screenshots and images, PDFs and office documents, up to 10 MB each (or UPLOADS_MAX_MB), on plans
  * with file_uploads. Files go to the uploads disk (the i2w-taskboard bucket when live). Downloading is open to
  * everyone who sees the board, so files stay reachable after a downgrade.
  */
@@ -46,13 +46,13 @@ class CardAttachmentController extends Controller
             'file' => [
                 'required',
                 'file',
-                'max:'.Attachment::MAX_KILOBYTES,
+                'max:'.Attachment::maxKilobytes(),
                 'mimes:'.implode(',', Attachment::EXTENSIONS),
                 'extensions:'.implode(',', Attachment::EXTENSIONS),
             ],
         ], [
             'file.required' => 'Choose a file to attach.',
-            'file.max' => 'Files can be up to 10 MB.',
+            'file.max' => 'Files can be up to '.Attachment::maxMegabytes().' MB.',
             'file.mimes' => 'Only screenshots and images, PDFs and office documents can be attached.',
             'file.extensions' => 'Only screenshots and images, PDFs and office documents can be attached.',
         ])['file'];

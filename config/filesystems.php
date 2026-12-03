@@ -83,6 +83,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Largest card attachment
+    |--------------------------------------------------------------------------
+    |
+    | In megabytes, 1 to 10 (ADR-36). PHP and nginx in the image allow 10 MB; set it lower when a proxy in
+    | front allows less, so people see the real limit instead of a failed upload. With i2w-web at
+    | client_max_body_size 4m, use 3.
+    |
+    */
+
+    'uploads_max_megabytes' => max(1, min(10, (int) env('UPLOADS_MAX_MB', 10))),
+
+    /*
+    |--------------------------------------------------------------------------
     | Symbolic Links
     |--------------------------------------------------------------------------
     |

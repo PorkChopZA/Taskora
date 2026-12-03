@@ -132,10 +132,28 @@ class CardAttachmentControllerTest extends TestCase
     public function test_files_over_ten_megabytes_are_refused(): void
     {
         $this->actingAs($this->member)
-            ->post($this->storeUrl(), ['file' => UploadedFile::fake()->create('scan.pdf', Attachment::MAX_KILOBYTES + 1, 'application/pdf')])
+            ->post($this->storeUrl(), ['file' => UploadedFile::fake()->create('scan.pdf', 10 * 1024 + 1, 'application/pdf')])
             ->assertSessionHasErrorsIn('attachments', ['file' => 'Files can be up to 10 MB.']);
 
         $this->assertSame(0, Attachment::count());
+    }
+
+    public function test_a_lower_limit_for_a_proxy_in_front_is_shown_and_enforced(): void
+    {
+        config(['filesystems.uploads_max_megabytes' => 3]);
+
+        $this->actingAs($this->member)
+            ->post($this->storeUrl(), ['file' => UploadedFile::fake()->create('scan.pdf', 3 * 1024 + 1, 'application/pdf')])
+            ->assertSessionHasErrorsIn('attachments', ['file' => 'Files can be up to 3 MB.']);
+        $this->actingAs($this->member)
+            ->post($this->storeUrl(), ['file' => UploadedFile::fake()->create('scan.pdf', 3 * 1024, 'application/pdf')])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1, Attachment::count());
+        $this->actingAs($this->member)
+            ->get(route('client.cards.panel', [$this->client, $this->card]))
+            ->assertSee('up to 3 MB each')
+            ->assertSee('data-attachment-max-mb="3"', false);
     }
 
     public function test_a_plan_without_file_uploads_cannot_attach(): void

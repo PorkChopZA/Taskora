@@ -22,9 +22,18 @@ class Attachment extends Model
     public const DISK = 'uploads';
 
     /**
-     * The largest file, in kilobytes (10 MB, ADR-36). PHP and nginx allow a little more for the rest of the form.
+     * The largest file, in megabytes: 10 (ADR-36) unless UPLOADS_MAX_MB sets it lower, for a proxy in front that
+     * allows less. PHP and nginx in the image allow a little more than 10 MB for the rest of the form.
      */
-    public const MAX_KILOBYTES = 10240;
+    public static function maxMegabytes(): int
+    {
+        return (int) config('filesystems.uploads_max_megabytes', 10);
+    }
+
+    public static function maxKilobytes(): int
+    {
+        return self::maxMegabytes() * 1024;
+    }
 
     /**
      * Extensions that can be uploaded: screenshots and images, PDF and office documents. Never SVG or HTML,

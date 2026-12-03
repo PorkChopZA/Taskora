@@ -541,6 +541,10 @@ async function failureMessage(response) {
         return 'Your session has expired. Reload the page and try again.';
     }
 
+    if (response?.status === 413) {
+        return 'That file is too large to upload.';
+    }
+
     if (response?.status === 422) {
         const errors = (await response.json().catch(() => ({}))).errors ?? {};
 
@@ -677,8 +681,8 @@ document.addEventListener('submit', (event) => {
 
 // Attachments in the card drawer (ADR-36). Choosing files, dropping them on the Files tab, or pasting a screenshot
 // while the tab is open uploads them one at a time through savePanelForm, so the list, the tab count and the
-// logs refresh like any other background save. Files over 10 MB are refused here before they are sent.
-const attachmentMaxBytes = 10 * 1024 * 1024;
+// logs refresh like any other background save. Files over the limit (data-attachment-max-mb, 10 MB unless
+// UPLOADS_MAX_MB lowers it) are refused here before they are sent.
 
 function screenshotName(file) {
     const extension = file.type.split('/')[1] ?? 'png';
@@ -690,6 +694,8 @@ function screenshotName(file) {
 }
 
 async function uploadAttachments(panel, files) {
+    const maxMegabytes = Number(panel.querySelector('[data-attachment-form]')?.dataset.attachmentMaxMb) || 10;
+    const attachmentMaxBytes = maxMegabytes * 1024 * 1024;
     const tooBig = files.filter((file) => file.size > attachmentMaxBytes);
 
     for (const file of files.filter((candidate) => candidate.size <= attachmentMaxBytes)) {
@@ -709,7 +715,7 @@ async function uploadAttachments(panel, files) {
     }
 
     if (tooBig.length > 0) {
-        panelMessage(panel, '[data-card-panel-error]', `${tooBig.map((file) => file.name).join(', ')} ${tooBig.length === 1 ? 'is' : 'are'} larger than 10 MB, so ${tooBig.length === 1 ? 'it was' : 'they were'} not uploaded.`);
+        panelMessage(panel, '[data-card-panel-error]', `${tooBig.map((file) => file.name).join(', ')} ${tooBig.length === 1 ? 'is' : 'are'} larger than ${maxMegabytes} MB, so ${tooBig.length === 1 ? 'it was' : 'they were'} not uploaded.`);
     }
 }
 

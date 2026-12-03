@@ -492,6 +492,8 @@ aws ec2 modify-instance-metadata-options --instance-id <instance-id> --http-put-
 
 The image allows requests up to 12 MB (PHP `upload_max_filesize` 10M and `post_max_size` 12M, nginx `client_max_body_size 12m`). Ideas2Web's `i2w-web` proxy sits in front and has its own limit; set `client_max_body_size 12m;` in its server block for `taskboard.i2w.co.za`, or larger files fail with `413 Request Entity Too Large` before they reach i2wT.
 
+If `i2w-web` allows less (for example `client_max_body_size 4m;` during the trial), set `UPLOADS_MAX_MB` to a whole number of megabytes below it (`UPLOADS_MAX_MB=3` for 4m) and restart the app and queue containers. The card page then says "up to 3 MB each" and refuses larger files before sending them. When `i2w-web` goes to `12m`, set it back to `10`.
+
 ### 21.4 Check it
 
 Attach a file to a card on a client with a paid plan, then:
