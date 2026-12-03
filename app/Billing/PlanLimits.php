@@ -2,18 +2,29 @@
 
 namespace App\Billing;
 
+use App\Enums\Role;
 use App\Enums\SubscriptionStatus;
+use App\Models\Board;
 use App\Models\Client;
 use App\Models\Plan;
 use App\Models\Subscription;
+use App\Models\User;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The only place that answers plan questions for a client (ADR-33). The plan comes from the client's live
  * subscription, or Free. A null limit means unlimited; a missing key means not included (never `?? 0` on a
- * nullable limit). Over a limit, nothing is removed or locked: only adding more is refused.
+ * nullable limit). Over a limit, nothing is removed: a client administrator chooses which boards and members to keep,
+ * and the rest is read-only (ADR-34, which replaced ADR-33's "nothing is locked").
  */
 class PlanLimits
 {
+    /**
+     * Days before a client administrator can change what the client keeps (ADR-34).
+     */
+    public const NOMINATION_DAYS = 30;
+
     /**
      * The subscription whose plan applies: active, past due or read-only. Pending and cancelled ones don't count.
      */
@@ -140,6 +151,203 @@ class PlanLimits
     public function isReadOnly(Client $client): bool
     {
         return $this->subscriptionFor($client)?->status === SubscriptionStatus::ReadOnly;
+    }
+
+    /**
+     * More active boards than the plan allows (ADR-34).
+     */
+    public function isOverBoardLimit(Client $client): bool
+    {
+        $max = $this->maxBoards($client);
+
+        return $max !== null && $this->boardCount($client) > $max;
+    }
+
+    /**
+     * More members than the plan allows (ADR-34). Open invitations don't count here: they can't be accepted while
+     * there is no room (canAcceptInvitation).
+     */
+    public function isOverMemberLimit(Client $client): bool
+    {
+        $capacity = $this->memberCapacity($client);
+
+        return $capacity !== null && $client->memberships()->count() > $capacity;
+    }
+
+    public function isOverLimits(Client $client): bool
+    {
+        return $this->isOverBoardLimit($client) || $this->isOverMemberLimit($client);
+    }
+
+    /**
+     * Whether an over-limit client's administrators have chosen what to keep, within the limits (ADR-34). For each
+     * limit the client is over: at least one and at most the allowed number of active boards kept, and at most the
+     * allowed number of members kept, at least one of them a client administrator. Without it, every board and
+     * member of an over-limit client is read-only.
+     */
+    public function hasValidNomination(Client $client): bool
+    {
+        return once(function () use ($client): bool {
+            if ($client->plan_nominated_at === null) {
+                return false;
+            }
+
+            if ($this->isOverBoardLimit($client)) {
+                $kept = $this->keptBoardsQuery($client)->count();
+
+                if ($kept < 1 || $kept > (int) $this->maxBoards($client)) {
+                    return false;
+                }
+            }
+
+            if ($this->isOverMemberLimit($client)) {
+                $kept = $client->memberships()->whereNotNull('kept_at');
+
+                if ((clone $kept)->count() > (int) $this->memberCapacity($client) || ! (clone $kept)->where('role', Role::Admin)->exists()) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+    }
+
+    /**
+     * Over the limits without a valid nomination: everything is read-only until a client administrator chooses.
+     */
+    public function needsNomination(Client $client): bool
+    {
+        return $this->isOverLimits($client) && ! $this->hasValidNomination($client);
+    }
+
+    /**
+     * Whether changes can be made on the board under the plan (ADR-34): always within the limits; over them, only
+     * on boards kept by a valid nomination. Archived boards follow their own rules (BoardPolicy::restore).
+     */
+    public function isBoardKept(Board $board): bool
+    {
+        $client = $board->client;
+
+        if (! $this->isOverLimits($client)) {
+            return true;
+        }
+
+        if (! $this->hasValidNomination($client)) {
+            return false;
+        }
+
+        return ! $this->isOverBoardLimit($client) || $board->kept_at !== null;
+    }
+
+    /**
+     * Whether the user can make changes in the client under the plan (ADR-34): always within the limits, and
+     * platform administrators always (they aren't members, so they don't count). Over the limits, only members kept
+     * by a valid nomination.
+     */
+    public function isMemberKept(Client $client, User $user): bool
+    {
+        if ($user->is_platform_admin && $user->roleIn($client) === null) {
+            return true;
+        }
+
+        if (! $this->isOverLimits($client)) {
+            return true;
+        }
+
+        if (! $this->hasValidNomination($client)) {
+            return false;
+        }
+
+        return ! $this->isOverMemberLimit($client)
+            || $client->memberships()->where('user_id', $user->getKey())->whereNotNull('kept_at')->exists();
+    }
+
+    /**
+     * IDs of the client's members who can't be assigned cards, added to boards or made board administrators
+     * (ADR-34). Empty within the limits.
+     *
+     * @return list<string>
+     */
+    public function unkeptMemberIds(Client $client): array
+    {
+        if (! $this->isOverLimits($client)) {
+            return [];
+        }
+
+        $memberships = $client->memberships();
+
+        if ($this->hasValidNomination($client)) {
+            if (! $this->isOverMemberLimit($client)) {
+                return [];
+            }
+
+            $memberships->whereNull('kept_at');
+        }
+
+        return $memberships->pluck('user_id')->all();
+    }
+
+    /**
+     * Whether an archived board can be restored: not while it would put the client over its board limit.
+     */
+    public function canRestoreBoard(Client $client): bool
+    {
+        return $this->canCreateBoard($client);
+    }
+
+    /**
+     * Whether someone new can join from an invitation: not while it would put the client over its member limit.
+     */
+    public function canAcceptInvitation(Client $client): bool
+    {
+        $capacity = $this->memberCapacity($client);
+
+        return $capacity === null || $client->memberships()->count() < $capacity;
+    }
+
+    /**
+     * When the client administrators may next change what they keep, or null when they may now (ADR-34): a valid
+     * nomination can be changed once every NOMINATION_DAYS days; an invalid or missing one can always be made.
+     */
+    public function nextNominationAt(Client $client): ?CarbonInterface
+    {
+        if ($client->plan_nominated_at === null || ! $this->hasValidNomination($client)) {
+            return null;
+        }
+
+        $next = $client->plan_nominated_at->copy()->addDays(self::NOMINATION_DAYS);
+
+        return $next->isFuture() ? $next : null;
+    }
+
+    /**
+     * Why changes are refused for an over-limit client, for the banner and refused requests.
+     */
+    public function nominationMessage(Client $client): string
+    {
+        $plan = $this->planFor($client);
+        $parts = [];
+
+        if (($max = $this->maxBoards($client)) !== null) {
+            $parts[] = $max.' '.str('board')->plural($max);
+        }
+
+        if (($capacity = $this->memberCapacity($client)) !== null) {
+            $parts[] = $capacity.' '.str('member')->plural($capacity);
+        }
+
+        return "{$client->name} is on {$plan->name}, which allows ".implode(' and ', $parts).'.';
+    }
+
+    /**
+     * @return Builder<Board>
+     */
+    public function keptBoardsQuery(Client $client): Builder
+    {
+        return Board::query()->withoutGlobalScopes()
+            ->where('client_id', $client->getKey())
+            ->whereNull('archived_at')
+            ->whereNotNull('kept_at');
     }
 
     private function countLimit(Plan $plan, string $key): ?int

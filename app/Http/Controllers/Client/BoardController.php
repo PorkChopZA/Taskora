@@ -257,9 +257,12 @@ class BoardController extends Controller
         return mb_strtolower($card->title).' #'.$card->number;
     }
 
-    public function edit(Client $client, Board $board): View
+    public function edit(Client $client, Board $board, PlanLimits $limits): View
     {
         Gate::authorize('update', $board);
+
+        // Members not kept on an over-limit plan can't be added to boards or made board administrators (ADR-34).
+        $unkeptIds = $limits->unkeptMemberIds($client);
 
         $admins = $board->admins()->get();
         $boardMembers = $board->members()->get();
@@ -281,6 +284,7 @@ class BoardController extends Controller
             'candidateMembers' => $client->memberships()
                 ->where('role', Role::Member)
                 ->whereNotIn('user_id', $boardMembers->modelKeys())
+                ->whereNotIn('user_id', $unkeptIds)
                 ->with('user')
                 ->get()
                 ->pluck('user')
@@ -289,6 +293,7 @@ class BoardController extends Controller
             'candidateAdmins' => $client->memberships()
                 ->where('role', Role::Member)
                 ->whereNotIn('user_id', $admins->modelKeys())
+                ->whereNotIn('user_id', $unkeptIds)
                 ->with('user')
                 ->get()
                 ->pluck('user')

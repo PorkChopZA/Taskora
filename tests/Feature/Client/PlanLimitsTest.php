@@ -181,7 +181,7 @@ class PlanLimitsTest extends TestCase
 
     public function test_a_past_due_plan_warns_administrators_and_keeps_working(): void
     {
-        $this->subscribe('standard', SubscriptionStatus::PastDue);
+        $this->subscribe('team', SubscriptionStatus::PastDue, members: 3);
         $member = Membership::factory()->for($this->client)->create()->user;
 
         $this->actingAs($this->admin)->get(route('client.home', $this->client))->assertSee('The last payment for Acme Design failed.');

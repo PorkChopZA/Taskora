@@ -79,8 +79,11 @@
                 </p>
             @endif
 
-            @if ($maxBoards !== null && $boards > $maxBoards || $capacity !== null && $people > $capacity)
-                <p class="mt-4 text-xs">You have more than {{ $plan->name }} allows. Nothing is removed, but you can't add more boards or people until you are within the plan or choose a bigger one.</p>
+            @if ($overLimits)
+                <p class="mt-4 text-xs" data-over-limits>
+                    You have more than {{ $plan->name }} allows. Nothing is removed: choose which boards and members to keep, and the rest stays read-only until you choose a bigger plan.
+                    <a href="{{ route('client.plan.keep') }}" class="font-medium underline">{{ $needsNomination ? 'Choose what to keep' : 'See what you keep' }}</a>.
+                </p>
             @endif
 
             @if ($pending)

@@ -2,7 +2,7 @@
 
 - Created: 2026-12-03 09:55 Africa/Johannesburg
 - Author: Charl (recorded with Claude Code)
-- Status: Accepted
+- Status: Accepted (option 4 superseded by ADR-34)
 - Supersedes: None (narrows ADR-32: reports become a plan feature as well as a per-member grant)
 
 ## Context

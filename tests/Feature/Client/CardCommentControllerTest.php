@@ -32,7 +32,7 @@ class CardCommentControllerTest extends TestCase
     {
         parent::setUp();
 
-        $this->client = Client::factory()->create();
+        $this->client = Client::factory()->onPlan('team')->create();
         $this->board = Board::factory()->for($this->client)->create();
         $this->card = Card::factory()->for(Swimlane::factory()->for($this->board))->create();
         $this->author = Membership::factory()->for($this->client)->onBoards($this->board)->for(User::factory()->state(['name' => 'Lerato Dlamini']))->create()->user;

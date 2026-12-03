@@ -53,6 +53,7 @@ class Client extends Model
     {
         return [
             'suspended_at' => 'datetime',
+            'plan_nominated_at' => 'datetime',
         ];
     }
 

@@ -33,7 +33,7 @@ class CardMoveControllerTest extends TestCase
     {
         parent::setUp();
 
-        $this->client = Client::factory()->create();
+        $this->client = Client::factory()->onPlan('team')->create();
         $this->board = Board::factory()->for($this->client)->create();
         $this->todo = Swimlane::factory()->for($this->board)->create(['name' => 'To do', 'position' => 1024]);
         $this->done = Swimlane::factory()->for($this->board)->create(['name' => 'Done', 'position' => 2048]);

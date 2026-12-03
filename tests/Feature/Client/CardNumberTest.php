@@ -32,7 +32,7 @@ class CardNumberTest extends TestCase
     {
         parent::setUp();
 
-        $this->client = Client::factory()->create(['slug' => 'acme']);
+        $this->client = Client::factory()->onPlan('team')->create(['slug' => 'acme']);
         $this->board = Board::factory()->for($this->client)->create();
         $this->card = Card::factory()->for(Swimlane::factory()->for($this->board))->create(['title' => 'Write brief']);
         $this->member = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;

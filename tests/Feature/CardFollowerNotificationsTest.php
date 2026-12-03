@@ -47,7 +47,7 @@ class CardFollowerNotificationsTest extends TestCase
         parent::setUp();
 
         Mail::fake();
-        $this->client = Client::factory()->create();
+        $this->client = Client::factory()->onPlan('team')->create();
         $this->board = Board::factory()->for($this->client)->create();
         $this->todo = Swimlane::factory()->for($this->board)->create(['name' => 'To do', 'position' => 1024]);
         $this->doing = Swimlane::factory()->for($this->board)->create(['name' => 'Doing', 'position' => 2048]);

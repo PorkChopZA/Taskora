@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Billing\PlanLimits;
 use App\Http\Controllers\Controller;
 use App\Models\Board;
 use App\Models\Client;
@@ -18,7 +19,7 @@ use Illuminate\Validation\ValidationException;
  */
 class BoardMemberController extends Controller
 {
-    public function store(Request $request, Client $client, Board $board): RedirectResponse
+    public function store(Request $request, Client $client, Board $board, PlanLimits $limits): RedirectResponse
     {
         Gate::authorize('manageMembers', $board);
 
@@ -31,6 +32,10 @@ class BoardMemberController extends Controller
         }
 
         $member = $membership->user;
+
+        if (in_array($member->getKey(), $limits->unkeptMemberIds($client), true)) {
+            throw ValidationException::withMessages(['member_id' => "{$member->name} isn't kept on {$client->name}'s plan, so they can't be given access to boards."]);
+        }
 
         if ($board->members()->whereKey($member->getKey())->exists()) {
             throw ValidationException::withMessages(['member_id' => "{$member->name} already has access to {$board->name}."]);

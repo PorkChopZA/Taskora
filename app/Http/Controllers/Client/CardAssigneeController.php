@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Billing\PlanLimits;
 use App\Enums\ActivityType;
 use App\Http\Controllers\Controller;
 use App\Mail\CardAssignedMail;
@@ -23,7 +24,7 @@ use Illuminate\Validation\ValidationException;
  */
 class CardAssigneeController extends Controller
 {
-    public function store(Request $request, Client $client, Board $board, Card $card): RedirectResponse
+    public function store(Request $request, Client $client, Board $board, Card $card, PlanLimits $limits): RedirectResponse
     {
         Gate::authorize('updateContents', $board);
         abort_if($card->isArchived(), 404);
@@ -40,6 +41,10 @@ class CardAssigneeController extends Controller
 
         if (! $board->isVisibleTo($assignee)) {
             throw ValidationException::withMessages(['user_id' => "{$assignee->name} doesn't have access to {$board->name}."]);
+        }
+
+        if (in_array($assignee->getKey(), $limits->unkeptMemberIds($client), true)) {
+            throw ValidationException::withMessages(['user_id' => "{$assignee->name} isn't kept on {$client->name}'s plan, so they can't be assigned cards."]);
         }
 
         if ($card->assignees()->whereKey($assignee->getKey())->exists()) {

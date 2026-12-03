@@ -35,7 +35,7 @@ class CardLabelControllerTest extends TestCase
     {
         parent::setUp();
 
-        $this->client = Client::factory()->create();
+        $this->client = Client::factory()->onPlan('team')->create();
         $this->board = Board::factory()->for($this->client)->create();
         $this->card = Card::factory()->for(Swimlane::factory()->for($this->board))->create(['title' => 'Write brief']);
         $this->member = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;

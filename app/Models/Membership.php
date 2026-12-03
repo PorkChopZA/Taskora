@@ -68,6 +68,7 @@ class Membership extends Model
     {
         return [
             'role' => Role::class,
+            'kept_at' => 'datetime',
         ];
     }
 

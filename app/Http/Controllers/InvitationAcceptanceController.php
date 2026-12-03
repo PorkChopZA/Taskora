@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\PlanLimits;
 use App\Http\Requests\AcceptInvitationRequest;
 use App\Models\Invitation;
 use App\Models\User;
@@ -14,7 +15,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The emailed invitation link (ADR-6). Unknown, used, revoked and expired links, and links to suspended
- * or deleted clients, all get the same "no longer valid" page, so the page reveals nothing about them.
+ * or deleted clients, all get the same "no longer valid" page, so the page reveals nothing about them. A newcomer
+ * can't join while the client already has as many members as its plan allows (ADR-34).
  */
 class InvitationAcceptanceController extends Controller
 {
@@ -27,6 +29,10 @@ class InvitationAcceptanceController extends Controller
         }
 
         $user = $request->user();
+
+        if (! $this->hasRoomFor($invitation, $user)) {
+            return $this->full($invitation);
+        }
 
         if ($user !== null) {
             $state = $invitation->isFor($user) ? 'accept' : 'wrong-account';
@@ -64,6 +70,10 @@ class InvitationAcceptanceController extends Controller
             return redirect()->route('login');
         }
 
+        if (! $this->hasRoomFor($invitation, $user ?? $this->accountFor($invitation))) {
+            return $this->full($invitation);
+        }
+
         // If the invitation stops being usable mid-way (for example a second click), the exception rolls back
         // any account created here and shows the "no longer valid" page.
         $user = DB::transaction(function () use ($request, $invitation, $user): User {
@@ -97,6 +107,23 @@ class InvitationAcceptanceController extends Controller
         $client = $invitation->client;
 
         return $client === null || $client->isSuspended() ? null : $invitation;
+    }
+
+    /**
+     * Someone already in the client can always accept (a new role or boards); a newcomer needs a free place.
+     */
+    private function hasRoomFor(Invitation $invitation, ?User $user): bool
+    {
+        if ($user !== null && $user->roleIn($invitation->client) !== null) {
+            return true;
+        }
+
+        return app(PlanLimits::class)->canAcceptInvitation($invitation->client);
+    }
+
+    private function full(Invitation $invitation): Response
+    {
+        return response()->view('invitations.full', ['invitation' => $invitation], 409);
     }
 
     private function accountFor(Invitation $invitation): ?User

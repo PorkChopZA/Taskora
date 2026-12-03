@@ -39,7 +39,7 @@ class CardFollowerControllerTest extends TestCase
         parent::setUp();
 
         Mail::fake();
-        $this->client = Client::factory()->create(['name' => 'Acme Design']);
+        $this->client = Client::factory()->onPlan('team')->create(['name' => 'Acme Design']);
         $this->board = Board::factory()->for($this->client)->create();
         $this->swimlane = Swimlane::factory()->for($this->board)->create(['name' => 'To do']);
         $this->card = Card::factory()->for($this->swimlane)->create(['title' => 'Write brief']);

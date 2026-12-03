@@ -37,6 +37,8 @@ class PlanController extends Controller
             'maxBoards' => $limits->maxBoards($client),
             'people' => $limits->peopleCount($client),
             'capacity' => $limits->memberCapacity($client),
+            'overLimits' => $limits->isOverLimits($client),
+            'needsNomination' => $limits->needsNomination($client),
             'payments' => $client->payments()->with('subscription.plan')->latest('received_at')->limit(12)->get(),
             'checkoutAvailable' => $payFast->isConfigured(),
         ]);

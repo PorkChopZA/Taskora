@@ -24,7 +24,7 @@ class ChecklistTemplateControllerTest extends TestCase
     {
         parent::setUp();
 
-        $this->client = Client::factory()->create(['name' => 'Acme Design']);
+        $this->client = Client::factory()->onPlan('team')->create(['name' => 'Acme Design']);
         $this->admin = Membership::factory()->for($this->client)->admin()->create()->user;
     }
 

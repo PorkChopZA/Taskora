@@ -52,6 +52,14 @@
         </div>
     @endif
 
+    @if (! $board->isArchived() && ! app(App\Billing\PlanLimits::class)->needsNomination($client) && ! app(App\Billing\PlanLimits::class)->isBoardKept($board))
+        {{-- Over the plan's limits, a board that isn't kept is read-only (ADR-34). --}}
+        <p class="mb-4 flex items-center gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-ink" data-not-kept>
+            <x-icon name="exclamation-triangle" class="size-4 text-warning" />
+            {{ $board->name }} isn't kept on {{ $client->name }}'s plan, so it's read-only. Everything on it is still here.
+        </p>
+    @endif
+
     @if ($board->description)
         <p class="mb-4 max-w-3xl text-sm">{{ $board->description }}</p>
     @endif

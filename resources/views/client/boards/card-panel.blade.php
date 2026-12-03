@@ -449,7 +449,9 @@
                         </ul>
                     @endif
 
-                    @php($unassigned = $members->reject(fn ($member) => $openCard->assignees->contains($member)))
+                    {{-- Members not kept on an over-limit plan can't be given new work (ADR-34). --}}
+                    @php($unkeptIds = app(App\Billing\PlanLimits::class)->unkeptMemberIds($board->client))
+                    @php($unassigned = $members->reject(fn ($member) => $openCard->assignees->contains($member) || in_array($member->id, $unkeptIds, true)))
                     @if ($unassigned->isNotEmpty())
                         <form method="POST" action="{{ route('client.boards.cards.assignees.store', ['board' => $board, 'card' => $openCard]) }}" class="flex flex-col gap-2">
                             @csrf

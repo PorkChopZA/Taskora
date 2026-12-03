@@ -6,6 +6,7 @@ use App\Enums\BillingPeriod;
 use App\Enums\Role;
 use App\Enums\SubscriptionStatus;
 use App\Mail\BillingNoticeMail;
+use App\Models\Board;
 use App\Models\Client;
 use App\Models\Payment;
 use App\Models\Plan;
@@ -20,7 +21,8 @@ use Throwable;
 /**
  * The only place that changes subscriptions (ADR-33): checkouts, PayFast notifications, cancelling, Team member
  * counts, plans set by hand, and the daily grace-period checks. Nothing here deletes a client's data: without a
- * live subscription a client is on Free, and over a limit only adding more is refused.
+ * live subscription a client is on Free. A client left over its new plan's limits chooses what to keep (ADR-34); its
+ * administrators are told when that happens.
  */
 class Subscriptions
 {
@@ -143,6 +145,10 @@ class Subscriptions
         }
 
         $subscription->save();
+
+        if ($subscription->status === SubscriptionStatus::Cancelled) {
+            $this->tellIfOverLimits($subscription->client_id);
+        }
     }
 
     /**
@@ -176,7 +182,7 @@ class Subscriptions
      */
     public function setManually(Client $client, Plan $plan, int $members, User $admin): ?Subscription
     {
-        return DB::transaction(function () use ($client, $plan, $members, $admin): ?Subscription {
+        $subscription = DB::transaction(function () use ($client, $plan, $members, $admin): ?Subscription {
             $this->endLive($client, null);
 
             if ($plan->isFree()) {
@@ -199,18 +205,23 @@ class Subscriptions
 
             return $subscription;
         });
+
+        $this->tellIfOverLimits($client->getKey());
+
+        return $subscription;
     }
 
     /**
      * The daily checks (`i2wt:billing`): a period that ended without a payment starts the grace period; a grace
      * period that ended makes the subscription read-only; a cancelled subscription ends with its period; checkouts
-     * PayFast never confirmed are dropped.
+     * PayFast never confirmed are dropped. Choices of what to keep are cleared for clients back within their limits, so
+     * an old choice doesn't apply to a later downgrade, and clients still waiting for a choice are counted (ADR-34).
      *
-     * @return array{overdue: int, read_only: int, ended: int, dropped: int}
+     * @return array{overdue: int, read_only: int, ended: int, dropped: int, cleared: int, need_choice: int}
      */
     public function runDaily(): array
     {
-        $counts = ['overdue' => 0, 'read_only' => 0, 'ended' => 0, 'dropped' => 0];
+        $counts = ['overdue' => 0, 'read_only' => 0, 'ended' => 0, 'dropped' => 0, 'cleared' => 0, 'need_choice' => 0];
         $base = fn () => Subscription::query()->withoutGlobalScopes();
 
         foreach ($base()->where('status', SubscriptionStatus::Active)->whereNull('cancelled_at')->where('provider', Subscription::PROVIDER_PAYFAST)->where('current_period_ends_at', '<', now()->subDays(self::RENEWAL_LEEWAY_DAYS))->get() as $subscription) {
@@ -229,13 +240,52 @@ class Subscriptions
 
         foreach ($base()->live()->whereNotNull('cancelled_at')->where('current_period_ends_at', '<=', now())->get() as $subscription) {
             $subscription->forceFill(['status' => SubscriptionStatus::Cancelled])->save();
+            $this->tellIfOverLimits($subscription->client_id);
             $counts['ended']++;
         }
 
         $counts['dropped'] = $base()->where('status', SubscriptionStatus::Pending)->where('created_at', '<', now()->subDays(self::PENDING_DAYS))
             ->update(['status' => SubscriptionStatus::Cancelled, 'cancelled_at' => now()]);
 
+        foreach (Client::query()->lazyById() as $client) {
+            $limits = new PlanLimits;
+
+            if ($limits->isOverLimits($client)) {
+                $counts['need_choice'] += $limits->needsNomination($client) ? 1 : 0;
+            } elseif ($client->plan_nominated_at !== null) {
+                $this->clearNomination($client);
+                $counts['cleared']++;
+            }
+        }
+
         return $counts;
+    }
+
+    /**
+     * A platform administrator lets the client change what it keeps before the 30 days are up (ADR-34). What it
+     * keeps now stays in force until then.
+     */
+    public function allowNewNomination(Client $client, User $admin): void
+    {
+        if ($client->plan_nominated_at === null) {
+            return;
+        }
+
+        $client->forceFill(['plan_nominated_at' => now()->subDays(PlanLimits::NOMINATION_DAYS)])->save();
+
+        Log::info('billing.nomination_wait_cleared', ['client_id' => $client->getKey(), 'by' => $admin->getKey()]);
+    }
+
+    /**
+     * Forget what the client chose to keep, once it is back within its limits (ADR-34).
+     */
+    private function clearNomination(Client $client): void
+    {
+        DB::transaction(function () use ($client): void {
+            Board::query()->withoutGlobalScopes()->where('client_id', $client->getKey())->update(['kept_at' => null]);
+            $client->memberships()->update(['kept_at' => null]);
+            $client->forceFill(['plan_nominated_at' => null])->save();
+        });
     }
 
     private function paid(Subscription $subscription, string $token): string
@@ -285,6 +335,7 @@ class Subscriptions
         }
 
         $subscription->forceFill(['status' => SubscriptionStatus::Cancelled, 'cancelled_at' => now()])->save();
+        $this->tellIfOverLimits($subscription->client_id);
 
         return 'cancelled';
     }
@@ -310,6 +361,26 @@ class Subscriptions
 
             $subscription->forceFill(['status' => SubscriptionStatus::Cancelled, 'cancelled_at' => now()])->save();
         }
+    }
+
+    /**
+     * After the plan drops, tell the client's administrators if the client is now over its limits without a choice
+     * of what to keep (ADR-34).
+     */
+    private function tellIfOverLimits(string $clientId): void
+    {
+        $client = Client::query()->find($clientId);
+        $limits = new PlanLimits;
+
+        if ($client === null || ! $limits->needsNomination($client)) {
+            return;
+        }
+
+        $this->tellAdministrators($clientId, 'Choose what to keep on your i2wT plan', [
+            $limits->nominationMessage($client),
+            'Until an administrator chooses which boards and members to keep, every board is read-only. Nothing is deleted.',
+            'Choose what to keep on the Plan page, or move to a bigger plan to keep everything.',
+        ]);
     }
 
     /**

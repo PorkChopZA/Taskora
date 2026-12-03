@@ -22,6 +22,8 @@
                     </div>
                 </x-card>
             @else
+                {{-- Over the plan's limits, boards that aren't kept are read-only (ADR-34). --}}
+                @php($planLimits = app(App\Billing\PlanLimits::class))
                 <ul class="grid gap-4 sm:grid-cols-2">
                     @foreach ($activeBoards as $board)
                         <li>
@@ -31,6 +33,9 @@
                                         <x-icon :name="$board->icon->value" class="size-4" />
                                     </span>
                                     <span class="min-w-0 grow truncate text-sm font-medium text-ink">{{ $board->name }}</span>
+                                    @unless ($planLimits->isBoardKept($board))
+                                        <x-chip tone="warning" data-not-kept>Not on your plan</x-chip>
+                                    @endunless
                                     {{-- Cards still to finish: every active card that isn't in the board's Done swimlane (ADR-29). --}}
                                     @php($unfinished = $unfinishedCards[$board->id] ?? ['count' => 0, 'doneSwimlane' => null])
                                     @php($unfinishedLabel = $unfinished['count'].' '.($unfinished['count'] === 1 ? 'card' : 'cards').($unfinished['doneSwimlane'] !== null ? ' not in '.$unfinished['doneSwimlane'] : ' on the board'))

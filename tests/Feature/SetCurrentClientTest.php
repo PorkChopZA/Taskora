@@ -77,6 +77,8 @@ class SetCurrentClientTest extends TestCase
             'plan return' => ['get', 'client.plan.return'],
             'plan checkout cancelled' => ['get', 'client.plan.cancelled'],
             'plan members' => ['put', 'client.plan.members'],
+            'choose what to keep' => ['get', 'client.plan.keep'],
+            'save what to keep' => ['put', 'client.plan.keep.update'],
             'cancel plan' => ['delete', 'client.plan.cancel'],
             'support' => ['get', 'client.support.index'],
             'open support ticket' => ['post', 'client.support.store'],

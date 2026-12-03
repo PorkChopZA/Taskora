@@ -66,7 +66,7 @@ class RunBillingTest extends TestCase
         $newCheckout = $this->subscription(['status' => SubscriptionStatus::Pending, 'created_at' => now()->subHour()]);
 
         $this->artisan('i2wt:billing')
-            ->expectsOutput('Overdue: 1. Read-only: 1. Ended: 1. Dropped checkouts: 1.')
+            ->expectsOutput('Overdue: 1. Read-only: 1. Ended: 1. Dropped checkouts: 1. Choices cleared: 0. Waiting for a choice: 0.')
             ->assertSuccessful();
 
         $this->assertSame(SubscriptionStatus::PastDue, $missedRenewal->fresh()->status);

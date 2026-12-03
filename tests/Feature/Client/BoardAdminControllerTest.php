@@ -34,7 +34,7 @@ class BoardAdminControllerTest extends TestCase
     {
         parent::setUp();
 
-        $this->client = Client::factory()->create(['name' => 'Acme Design']);
+        $this->client = Client::factory()->onPlan('team')->create(['name' => 'Acme Design']);
         $this->board = Board::factory()->for($this->client)->create(['name' => 'Website']);
         $this->member = Membership::factory()->for($this->client)->onBoards($this->board)->create()->user;
         $this->clientAdmin = Membership::factory()->for($this->client)->admin()->create()->user;

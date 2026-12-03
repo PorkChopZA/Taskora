@@ -36,6 +36,7 @@ use App\Http\Controllers\Client\LabelController;
 use App\Http\Controllers\Client\MemberController;
 use App\Http\Controllers\Client\MyTasksController;
 use App\Http\Controllers\Client\PlanController;
+use App\Http\Controllers\Client\PlanKeepController;
 use App\Http\Controllers\Client\ReportController;
 use App\Http\Controllers\Client\ReportViewerController;
 use App\Http\Controllers\Client\SupportTicketController;
@@ -97,6 +98,8 @@ Route::middleware(['auth', 'can:manage-clients'])->prefix('admin')->name('admin.
     Route::patch('/plans/{plan}', [AdminPlanController::class, 'update'])->whereUuid('plan')->name('plans.update');
     Route::get('/billing', [AdminBillingController::class, 'index'])->name('billing.index');
     Route::put('/clients/{client}/plan', [AdminBillingController::class, 'update'])->whereUuid('client')->name('clients.plan.update');
+    // Let an over-limit client change what it keeps before its 30 days are up (ADR-34).
+    Route::delete('/clients/{client}/plan/keep-wait', [AdminBillingController::class, 'allowNewNomination'])->whereUuid('client')->name('clients.plan.keep-wait.destroy');
     Route::post('/clients/{client}/suspension', [ClientSuspensionController::class, 'store'])->whereUuid('client')->name('clients.suspension.store');
     Route::delete('/clients/{client}/suspension', [ClientSuspensionController::class, 'destroy'])->whereUuid('client')->name('clients.suspension.destroy');
     Route::post('/clients/{client}/invitations', [ClientInvitationController::class, 'store'])->whereUuid('client')->name('clients.invitations.store');
@@ -213,6 +216,9 @@ Route::middleware(['auth', SetCurrentClient::class, EnsureClientIsWritable::clas
             Route::get('/plan/return', [PlanController::class, 'paid'])->name('plan.return');
             Route::get('/plan/cancelled', [PlanController::class, 'abandoned'])->name('plan.cancelled');
             Route::put('/plan/members', [PlanController::class, 'members'])->name('plan.members');
+            // Choosing which boards and members an over-limit client keeps (ADR-34). Open while read-only.
+            Route::get('/plan/keep', [PlanKeepController::class, 'show'])->name('plan.keep');
+            Route::put('/plan/keep', [PlanKeepController::class, 'update'])->name('plan.keep.update');
             Route::delete('/plan', [PlanController::class, 'cancel'])->name('plan.cancel');
             Route::post('/invitations', [InvitationController::class, 'store'])->name('invitations.store');
             Route::post('/invitations/{invitation}/resend', [InvitationController::class, 'resend'])->name('invitations.resend');

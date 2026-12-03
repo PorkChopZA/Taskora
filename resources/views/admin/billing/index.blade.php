@@ -1,4 +1,5 @@
-{{-- Every client's plan (ADR-33). Setting a plan here ends the client's PayFast subscription. --}}
+{{-- Every client's plan (ADR-33). Setting a plan here ends the client's PayFast subscription. Over-limit clients and
+    what they keep (ADR-34). --}}
 @php
     $selectClasses = 'h-8 rounded-lg border border-line bg-white px-2 text-xs text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20';
 @endphp
@@ -15,13 +16,14 @@
     <x-card>
         <p class="text-xs">Setting a plan by hand stops PayFast charging the client. Use it for clients who pay another way, or to fix a plan.</p>
         <div class="mt-4 overflow-x-auto">
-            <table class="w-full min-w-[880px] text-left text-sm" data-billing>
+            <table class="w-full min-w-[1040px] text-left text-sm" data-billing>
                 <thead class="bg-surface-muted text-xs font-medium">
                     <tr>
                         <th scope="col" class="rounded-s-lg px-3 py-2">Client</th>
                         <th scope="col" class="px-3 py-2">Plan</th>
                         <th scope="col" class="px-3 py-2">Status</th>
                         <th scope="col" class="px-3 py-2">Paid until</th>
+                        <th scope="col" class="px-3 py-2">Over limits</th>
                         <th scope="col" class="rounded-e-lg px-3 py-2">Set by hand</th>
                     </tr>
                 </thead>
@@ -44,6 +46,24 @@
                             <td class="px-3 py-3 text-xs">
                                 @if ($subscription?->current_period_ends_at)
                                     <x-time :at="$subscription->current_period_ends_at" format="j M Y" />
+                                @endif
+                            </td>
+                            <td class="px-3 py-3 text-xs" data-keep-status>
+                                @if ($limits->isOverLimits($client))
+                                    @if ($limits->needsNomination($client))
+                                        <x-chip tone="danger">Waiting for a choice</x-chip>
+                                    @else
+                                        <span class="flex flex-wrap items-center gap-2">
+                                            Chose <x-time :at="$client->plan_nominated_at" format="j M Y" />
+                                            @if ($limits->nextNominationAt($client))
+                                                <form method="POST" action="{{ route('admin.clients.plan.keep-wait.destroy', $client) }}">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <x-button type="submit" size="sm">Let them choose again<span class="sr-only"> ({{ $client->name }})</span></x-button>
+                                                </form>
+                                            @endif
+                                        </span>
+                                    @endif
                                 @endif
                             </td>
                             <td class="px-3 py-3">

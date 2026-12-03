@@ -76,7 +76,8 @@ class PlanControllerTest extends TestCase
             ->assertSee('Unlimited boards')
             ->assertSee('0 of 1')
             ->assertSee('2 of 1')
-            ->assertSee('You have more than Free allows. Nothing is removed');
+            ->assertSee('You have more than Free allows. Nothing is removed')
+            ->assertSee('Choose what to keep');
     }
 
     public function test_checkout_is_off_until_payfast_is_configured(): void

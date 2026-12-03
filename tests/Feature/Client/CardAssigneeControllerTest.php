@@ -35,7 +35,7 @@ class CardAssigneeControllerTest extends TestCase
         parent::setUp();
 
         Mail::fake();
-        $this->client = Client::factory()->create(['name' => 'Acme Design']);
+        $this->client = Client::factory()->onPlan('team')->create(['name' => 'Acme Design']);
         $this->board = Board::factory()->for($this->client)->create();
         $this->card = Card::factory()->for(Swimlane::factory()->for($this->board))->create(['title' => 'Write brief']);
         $this->member = Membership::factory()->for($this->client)->onBoards($this->board)->for(User::factory()->state(['name' => 'Lerato Dlamini']))->create()->user;

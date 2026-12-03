@@ -47,6 +47,7 @@ class Board extends Model
     {
         return [
             'archived_at' => 'datetime',
+            'kept_at' => 'datetime',
             'icon' => BoardIcon::class,
             'colour' => LabelColour::class,
         ];

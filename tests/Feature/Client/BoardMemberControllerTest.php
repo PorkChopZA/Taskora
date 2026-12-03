@@ -31,7 +31,7 @@ class BoardMemberControllerTest extends TestCase
     {
         parent::setUp();
 
-        $this->client = Client::factory()->create(['name' => 'Acme Design']);
+        $this->client = Client::factory()->onPlan('team')->create(['name' => 'Acme Design']);
         $this->board = Board::factory()->for($this->client)->create(['name' => 'Website']);
         $this->clientAdmin = Membership::factory()->for($this->client)->admin()->for(User::factory()->state(['name' => 'Zanele Admin']))->create()->user;
         $this->member = Membership::factory()->for($this->client)->for(User::factory()->state(['name' => 'Aisha Patel']))->create()->user;
