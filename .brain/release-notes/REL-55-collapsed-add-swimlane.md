@@ -22,7 +22,7 @@
 - API clients or integrations: none.
 
 ## Validation
-Committed on branch feature/collapsed-add-swimlane on 2026-12-03. Full suite passed locally: 767 tests. A new case in `tests/Feature/Client/SwimlaneControllerTest.php` covers the collapsed default and the form opening after a refused name.
+Committed on branch feature/collapsed-add-swimlane and fast-forwarded into main on 2026-12-03 (main at ab0e7fb). Pushed to origin on 2026-12-03; not deployed yet. Full suite passed locally: 767 tests. A new case in `tests/Feature/Client/SwimlaneControllerTest.php` covers the collapsed default and the form opening after a refused name.
 
 On 2026-12-03 the board was checked in Chromium (Playwright) against throwaway `i2wt:browser-fixture` data:
 - The strip starts collapsed, 48px wide like a collapsed swimlane, with the form hidden.
@@ -30,7 +30,7 @@ On 2026-12-03 the board was checked in Chromium (Playwright) against throwaway `
 - Adding a swimlane worked, and the strip was collapsed again afterwards.
 - There were no page errors.
 
-The fixture data was deleted afterwards. Not deployed.
+The fixture data was deleted afterwards.
 
 ## Customer release note (draft)
 **A tidier board edge**
