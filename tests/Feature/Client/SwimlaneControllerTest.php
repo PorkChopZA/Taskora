@@ -75,6 +75,27 @@ class SwimlaneControllerTest extends TestCase
         $this->assertSame(0, Swimlane::count());
     }
 
+    public function test_the_add_swimlane_form_is_collapsed_until_its_name_is_refused(): void
+    {
+        $addStrip = function (string $html): string {
+            $this->assertSame(1, preg_match('/<li[^>]*data-add-swimlane[^>]*>/', $html, $tag));
+
+            return $tag[0];
+        };
+
+        $page = $this->actingAs($this->boardAdmin)->get(route('client.boards.show', [$this->client, $this->board]))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/\sdata-collapsed[\s>]/', $addStrip($page));
+
+        $page = $this->actingAs($this->boardAdmin)
+            ->from(route('client.boards.show', [$this->client, $this->board]))
+            ->followingRedirects()
+            ->post(route('client.boards.swimlanes.store', [$this->client, $this->board]), ['name' => str_repeat('a', 81)])
+            ->assertOk()
+            ->assertSee('value="'.str_repeat('a', 81).'"', false)
+            ->getContent();
+        $this->assertDoesNotMatchRegularExpression('/\sdata-collapsed[\s>]/', $addStrip($page));
+    }
+
     public function test_a_board_administrator_renames_a_swimlane(): void
     {
         $swimlane = Swimlane::factory()->for($this->board)->create(['name' => 'Doing']);

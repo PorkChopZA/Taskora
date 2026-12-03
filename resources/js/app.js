@@ -210,6 +210,44 @@ if (boardList) {
     });
 }
 
+// The "Add a swimlane" strip at the end of the board: collapsed until it is double-clicked or its + button is used.
+// Opening it puts the cursor in the name field; double-clicking its header again, or Escape in the field, closes it.
+const addSwimlane = document.querySelector('[data-add-swimlane]');
+
+function setAddSwimlaneOpen(open) {
+    addSwimlane.toggleAttribute('data-collapsed', !open);
+    addSwimlane.querySelector('[data-add-swimlane-toggle]').setAttribute('aria-expanded', String(open));
+
+    if (open) {
+        addSwimlane.querySelector('input[name="name"]').focus();
+    }
+}
+
+if (addSwimlane) {
+    addSwimlane.querySelector('[data-add-swimlane-toggle]').addEventListener('click', () => {
+        setAddSwimlaneOpen(addSwimlane.hasAttribute('data-collapsed'));
+    });
+
+    addSwimlane.addEventListener('dblclick', (event) => {
+        const onHeader = addSwimlane.hasAttribute('data-collapsed') || event.target.closest('[data-add-swimlane-header]');
+
+        if (!onHeader || event.target.closest('button, input')) {
+            return;
+        }
+
+        window.getSelection()?.removeAllRanges();
+        setAddSwimlaneOpen(addSwimlane.hasAttribute('data-collapsed'));
+    });
+
+    addSwimlane.querySelector('input[name="name"]').addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            event.stopPropagation();
+            setAddSwimlaneOpen(false);
+            addSwimlane.querySelector('[data-add-swimlane-toggle]').focus();
+        }
+    });
+}
+
 // Archived cards drawer on the board page: the button opens it in place, the search box filters as you type,
 // and the close button, the backdrop or Escape close it. Opening a card closes it, so the card drawer shows.
 const archivedDrawer = document.querySelector('[data-archived-cards]');

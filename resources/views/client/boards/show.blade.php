@@ -249,11 +249,32 @@
             @endforeach
 
             @if ($canManage)
-                <li class="w-72 shrink-0 rounded-card border border-dashed border-line p-3">
-                    <form method="POST" action="{{ route('client.boards.swimlanes.store', ['board' => $board]) }}" class="flex flex-col gap-2">
+                {{-- Collapsed to a narrow strip like a collapsed swimlane; double-click it, or use its + button, to open the
+                     form (resources/js/app.js). It opens by itself when the name was refused, so the error shows. --}}
+                {{-- Renaming a swimlane also sends "name", with a PATCH method field; only the add form's errors open it. --}}
+                @php($addSwimlaneOpen = $errors->has('name') && old('_method') === null)
+                <li
+                    class="group/lane w-72 shrink-0 rounded-card border border-dashed border-line data-collapsed:w-12"
+                    data-add-swimlane
+                    @unless ($addSwimlaneOpen) data-collapsed @endunless
+                >
+                    <div class="flex cursor-pointer items-center gap-2 px-3 pt-3 pb-2 select-none group-data-collapsed/lane:flex-col group-data-collapsed/lane:px-0 group-data-collapsed/lane:py-3" data-add-swimlane-header title="Double-click to add a swimlane">
+                        <button
+                            type="button"
+                            class="flex size-5 shrink-0 items-center justify-center rounded-full text-ink-subtle hover:bg-surface-muted hover:text-ink"
+                            aria-expanded="{{ $addSwimlaneOpen ? 'true' : 'false' }}"
+                            aria-controls="new-swimlane-form"
+                            data-add-swimlane-toggle
+                        >
+                            <x-icon name="plus" class="size-4" />
+                            <span class="sr-only">Add a swimlane</span>
+                        </button>
+                        <span class="text-xs font-medium text-ink group-data-collapsed/lane:text-sm group-data-collapsed/lane:[writing-mode:vertical-rl]" aria-hidden="true">Add a swimlane</span>
+                    </div>
+                    <form id="new-swimlane-form" method="POST" action="{{ route('client.boards.swimlanes.store', ['board' => $board]) }}" class="flex flex-col gap-2 px-3 pb-3 group-data-collapsed/lane:hidden">
                         @csrf
-                        <label for="new-swimlane" class="text-xs font-medium text-ink">Add a swimlane</label>
-                        <input id="new-swimlane" name="name" maxlength="80" required placeholder="For example: Review" class="h-9 rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-primary/20">
+                        <label for="new-swimlane" class="sr-only">Swimlane name</label>
+                        <input id="new-swimlane" name="name" maxlength="80" required placeholder="For example: Review" value="{{ $addSwimlaneOpen ? old('name') : '' }}" class="h-9 rounded-lg border border-line bg-white px-2 text-sm text-ink outline-none placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-primary/20">
                         <x-button type="submit" size="sm">Add swimlane</x-button>
                     </form>
                 </li>
