@@ -2,7 +2,7 @@
 
 Date: 2026-11-29
 
-This guide installs i2wT on the live server, which already runs Ideas2Web's production stack and the shared MySQL server. It covers the first installation, each later deploy, and rollback. The design is recorded in ADR-25 (`.brain/decisions/`).
+This guide installs i2wT on the live server, which already runs Ideas2Web's production stack and the shared MySQL server. It covers the first installation, each later deploy, rollback, and backups. The design is recorded in ADR-25 (`.brain/decisions/`).
 
 ## 1. Overview
 
@@ -247,11 +247,10 @@ docker image prune -f
 
 - `up -d` recreates all three containers on the new images, including the queue worker, so it picks up new code. The entrypoint rebuilds Laravel's config, route, view and event caches every time a container starts.
 - A change to `.env` needs only `docker compose -f docker-compose.prod.yml up -d`, because the settings are read when the containers start.
-- If a release has migrations that change or remove data, back up the database first:
+- If a release has migrations that change or remove data, take a backup first (section 17):
 
   ```bash
-  docker exec shared-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines i2wt' \
-      | gzip > ~/i2wt-$(date +%Y%m%d%H%M).sql.gz
+  sudo /opt/i2wt/docker/production/backup.sh
   ```
 
 ## 16. Rolling back
@@ -266,9 +265,124 @@ docker compose -f docker-compose.prod.yml build
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-Migrations are not undone automatically. If the release you are leaving added migrations, either run `php artisan migrate:rollback --step=<n>` before checking out the older commit, or restore the backup from section 15. Return to normal deploys with `git checkout main`.
+Migrations are not undone automatically. If the release you are leaving added migrations, either run `php artisan migrate:rollback --step=<n>` before checking out the older commit, or restore the backup taken before the deploy (section 17). Return to normal deploys with `git checkout main`.
 
-## 17. Everyday commands
+## 17. Backups
+
+`docker/production/backup.sh` backs up the `i2wt` database and the `i2wt_storage` volume to the S3 bucket `i2w-taskboard`. Cron runs it twice a day, at 02:00 and 14:00 Africa/Johannesburg.
+
+Each run:
+
+1. Dumps the `i2wt` database from `shared-mysql` as the app's own `i2wt` user. It reads `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` from `/opt/i2wt/.env`, so it doesn't need MySQL root.
+2. Archives the `i2wt_storage` volume (`storage/app`).
+3. Checks that both archives are complete, then uploads them to `s3://i2w-taskboard/production/YYYY/MM/DD/HHMM/` as `database.sql.gz` and `storage.tar.gz`. The time in the path is UTC.
+
+A lock file (`/var/lock/i2wt-backup.lock`) stops two runs from overlapping. The script never deletes old backups.
+
+### 17.1 Install the AWS CLI and credentials
+
+The script needs the AWS CLI on the host and credentials that can `s3:PutObject` to `i2w-taskboard`, either from an instance role or from a profile. Cron runs the script as root, so a profile must belong to root (`sudo aws configure`), not to your own user.
+
+```bash
+aws --version
+which aws
+sudo aws s3 ls s3://i2w-taskboard/
+```
+
+### 17.2 Run it once by hand
+
+```bash
+sudo /opt/i2wt/docker/production/backup.sh
+```
+
+It prints one line per step and ends with `done:` and the size of each archive.
+
+### 17.3 Schedule it with cron
+
+Cron uses the server's clock. Check the timezone first:
+
+```bash
+timedatectl | grep 'Time zone'
+```
+
+The entry below assumes the server is on UTC, so `0 0,12` (00:00 and 12:00 UTC) is 02:00 and 14:00 in South Africa. If the server is on Africa/Johannesburg, use `0 2,14` instead.
+
+```bash
+sudo tee /etc/cron.d/i2wt-backup > /dev/null <<'EOF'
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# i2wT backup to S3 at 02:00 and 14:00 Africa/Johannesburg (00:00 and 12:00 UTC)
+0 0,12 * * * root /opt/i2wt/docker/production/backup.sh >> /var/log/i2wt-backup.log 2>&1
+EOF
+sudo chmod 644 /etc/cron.d/i2wt-backup
+sudo chmod +x /opt/i2wt/docker/production/backup.sh
+```
+
+- Cron picks the file up without a restart. The file name must not contain a dot, or cron ignores it.
+- Keep the `PATH` line. Cron's default PATH often leaves out `/usr/local/bin`, where the AWS CLI usually installs. Without it the script stops with `the aws CLI is not installed`.
+
+Test it with the same bare environment cron uses:
+
+```bash
+sudo env -i SHELL=/bin/bash PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /opt/i2wt/docker/production/backup.sh
+```
+
+After the next scheduled time, check that it ran:
+
+```bash
+sudo tail -n 20 /var/log/i2wt-backup.log
+sudo aws s3 ls s3://i2w-taskboard/production/ --recursive | tail -n 4
+```
+
+### 17.4 Retention
+
+The script keeps every backup. Add an S3 lifecycle rule on `i2w-taskboard` that expires objects under the `production/` prefix after the number of days you want to keep (for example 30).
+
+### 17.5 Restore
+
+Restoring overwrites live data. Put the site in maintenance mode and stop the queue worker first:
+
+```bash
+cd /opt/i2wt
+docker compose -f docker-compose.prod.yml exec app php artisan down
+docker compose -f docker-compose.prod.yml stop queue
+```
+
+Choose a backup and download it:
+
+```bash
+sudo aws s3 ls s3://i2w-taskboard/production/ --recursive | tail -n 10
+BACKUP=s3://i2w-taskboard/production/YYYY/MM/DD/HHMM
+sudo aws s3 cp "$BACKUP/database.sql.gz" /var/tmp/i2wt-database.sql.gz
+sudo aws s3 cp "$BACKUP/storage.tar.gz" /var/tmp/i2wt-storage.tar.gz
+```
+
+Load the database. The dump replaces each table it contains. Enter the `i2wt` user's password (`DB_PASSWORD` in `.env`) at the prompt:
+
+```bash
+read -rsp 'i2wt database password: ' MYSQL_PWD && echo && export MYSQL_PWD
+sudo zcat /var/tmp/i2wt-database.sql.gz | docker exec -i -e MYSQL_PWD shared-mysql mysql -ui2wt i2wt
+unset MYSQL_PWD
+```
+
+Restore the files. This writes the archived files over the volume but leaves files added since the backup in place:
+
+```bash
+sudo cat /var/tmp/i2wt-storage.tar.gz | docker run --rm -i -v i2wt_storage:/data alpine:3.20 tar -xzf - -C /data
+```
+
+Bring the site back and clean up:
+
+```bash
+docker compose -f docker-compose.prod.yml start queue
+docker compose -f docker-compose.prod.yml exec app php artisan up
+sudo rm /var/tmp/i2wt-database.sql.gz /var/tmp/i2wt-storage.tar.gz
+```
+
+If the backup is older than the running code, run the migrations after loading it (`docker compose -f docker-compose.prod.yml run --rm app php artisan migrate --force`).
+
+## 18. Everyday commands
 
 All commands are run from `/opt/i2wt`.
 
@@ -285,7 +399,7 @@ Never add `-v` to `down`. It deletes the `i2wt_storage` volume. The database is 
 
 Note that `php artisan down` keeps its flag inside the `app` container. A rebuild or `up -d` that recreates the container brings the site back up.
 
-## 18. Troubleshooting
+## 19. Troubleshooting
 
 | Symptom | Likely cause |
 |---|---|
