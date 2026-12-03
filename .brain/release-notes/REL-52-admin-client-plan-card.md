@@ -18,7 +18,7 @@
 - API clients or integrations: none.
 
 ## Validation
-Committed on branch feature/billing. Full suite passed locally: 750 tests. New cases are in `tests/Feature/Admin/BillingControllerTest.php`: the client page shows and sets the plan, and warns about PayFast. A debug line left in `tests/Feature/Client/PlanControllerTest.php` by REL-51 was removed. On 2026-12-03 the card was checked in Chromium (Playwright) against throwaway `i2wt:browser-fixture` data. Setting the client to Team with 8 members returned to the client page with the plan, "Set by hand." and "1 of 8" people shown, and no page errors. The fixture data was deleted afterwards.
+Committed on branch feature/billing and fast-forwarded into main on 2026-12-03 (main at c97863f). Not pushed or deployed yet. Full suite passed locally: 750 tests. New cases are in `tests/Feature/Admin/BillingControllerTest.php`: the client page shows and sets the plan, and warns about PayFast. A debug line left in `tests/Feature/Client/PlanControllerTest.php` by REL-51 was removed. On 2026-12-03 the card was checked in Chromium (Playwright) against throwaway `i2wt:browser-fixture` data. Setting the client to Team with 8 members returned to the client page with the plan, "Set by hand." and "1 of 8" people shown, and no page errors. The fixture data was deleted afterwards.
 
 ## Customer release note (draft)
 None: this is for platform administrators only.
