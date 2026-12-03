@@ -23,7 +23,7 @@ Minor: a new feature; existing behaviour keeps working.
 - API clients or integrations: none.
 
 ## Validation
-Committed on branch feature/card-reports (not merged or deployed). Full suite passed locally: 695 tests. The new tests are `tests/Feature/Client/ReportControllerTest.php`, `tests/Feature/Client/ReportViewerControllerTest.php` and `tests/Feature/CardSwimlaneEnteredAtMigrationTest.php`, plus new cases in `tests/Feature/Client/CardMoveControllerTest.php`, `tests/Feature/Client/HomeControllerTest.php` and `tests/Feature/SetCurrentClientTest.php`. On 2026-12-03 the pages were checked in Chromium (Playwright, desktop and phone widths) against throwaway `i2wt:browser-fixture` data. The Reports list, both reports, the Members page tick boxes and the CSV download worked, with no page errors. The data was deleted afterwards.
+Committed on branch feature/card-reports and fast-forwarded into main on 2026-12-03 (main at 09d3774). Not deployed yet. Full suite passed locally: 695 tests. The new tests are `tests/Feature/Client/ReportControllerTest.php`, `tests/Feature/Client/ReportViewerControllerTest.php` and `tests/Feature/CardSwimlaneEnteredAtMigrationTest.php`, plus new cases in `tests/Feature/Client/CardMoveControllerTest.php`, `tests/Feature/Client/HomeControllerTest.php` and `tests/Feature/SetCurrentClientTest.php`. On 2026-12-03 the pages were checked in Chromium (Playwright, desktop and phone widths) against throwaway `i2wt:browser-fixture` data. The Reports list, both reports, the Members page tick boxes and the CSV download worked, with no page errors. The data was deleted afterwards.
 
 ## Customer release note (draft)
 **New: reports on completed and open work**

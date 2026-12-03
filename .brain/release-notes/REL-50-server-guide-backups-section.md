@@ -19,7 +19,7 @@ No user-visible change. `docs/Installation_on_server.md` gains section 17, "Back
 - API clients or integrations: none.
 
 ## Validation
-Committed on branch feature/card-reports. Documentation only; no tests run for it. Whether the cron entry is installed on the server is unknown.
+Committed on branch feature/card-reports and fast-forwarded into main on 2026-12-03 (main at 09d3774). Not deployed yet. Documentation only; no tests run for it. Whether the cron entry is installed on the server is unknown.
 
 ## Customer release note (draft)
 None: internal documentation.
