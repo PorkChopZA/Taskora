@@ -82,4 +82,4 @@ Clients pay through PayFast and plans gate boards, people, Calendar and Reports 
 
 ## Approval and evidence
 Approved by Charl on 2026-12-03 (Claude Code session, answers "Approve as drafted", "Monthly and yearly", "Set later on Plans page", "Read-only").
-Implemented in: pending.
+Implemented in: commit 633f71a (branch feature/billing, see REL-51). Tests: `tests/Feature/Client/PlanLimitsTest.php`, `tests/Feature/Client/PlanControllerTest.php`, `tests/Feature/PayFastNotificationTest.php`, `tests/Feature/RunBillingTest.php`, `tests/Feature/Admin/PlanControllerTest.php`, `tests/Feature/Admin/BillingControllerTest.php` (full suite on that commit: 748 passed on 2026-12-03). Not yet checked against the PayFast sandbox (KN-21).
