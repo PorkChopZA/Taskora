@@ -21,7 +21,7 @@
 - The shared tab components `resources/views/components/tabs.blade.php` and `tab-panel.blade.php` take an optional `selected` tab (default the first). The card drawer's tabs are unchanged.
 
 ## Validation
-Committed on branch feature/board-settings-tabs (not merged, pushed or deployed). Full suite passed locally: 752 tests. New cases in `tests/Feature/Client/BoardControllerTest.php` cover the tabs and their order, and the error case for labels, access and administrators. `tests/Feature/Client/BoardMemberControllerTest.php` now expects the new section order.
+Committed on branch feature/board-settings-tabs and fast-forwarded into main on 2026-12-03 (main at 02b0a74). Pushed to origin on 2026-12-03; not deployed yet. Full suite passed locally: 752 tests. New cases in `tests/Feature/Client/BoardControllerTest.php` cover the tabs and their order, and the error case for labels, access and administrators. `tests/Feature/Client/BoardMemberControllerTest.php` now expects the new section order.
 
 On 2026-12-03 the page was checked in Chromium (Playwright) against throwaway `i2wt:browser-fixture` data, at desktop and phone widths:
 - Clicking each tab showed only its section, and the arrow keys moved between tabs.
