@@ -58,4 +58,4 @@ Administrators can see throughput and stuck work without a new dependency. The c
 
 ## Approval and evidence
 Approved by Charl on 2026-12-03 (Claude Code session, answers "Approve", "Per report", "Only their boards", and the extras "Board filter", "CSV download", "Include archived done cards").
-Implemented in: pending.
+Implemented in: commit 7530a08 (branch feature/card-reports, see REL-49). Tests: `tests/Feature/Client/ReportControllerTest.php`, `tests/Feature/Client/ReportViewerControllerTest.php`, `tests/Feature/CardSwimlaneEnteredAtMigrationTest.php`, and new cases in `tests/Feature/Client/CardMoveControllerTest.php` (full suite on that commit: 695 passed on 2026-12-03).
