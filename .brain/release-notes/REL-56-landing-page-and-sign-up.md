@@ -21,7 +21,7 @@
 - API clients or integrations: none.
 
 ## Validation
-Committed on branch feature/landing-page-and-sign-up and fast-forwarded into main on 2026-12-03. Not pushed or deployed when this note was written. Full suite passed locally: 780 tests. New tests: `tests/Feature/LandingPageTest.php`, `tests/Feature/RegisteredUserControllerTest.php`; `tests/Feature/AuthenticatedSessionControllerTest.php` now covers `/login` and the showcase layout. The stock `tests/Feature/ExampleTest.php` was removed (LandingPageTest covers `/`).
+Committed on branch feature/landing-page-and-sign-up and fast-forwarded into main on 2026-12-03 (main at 94f3be4). Pushed to origin on 2026-12-03; not deployed yet. Full suite passed locally: 780 tests. New tests: `tests/Feature/LandingPageTest.php`, `tests/Feature/RegisteredUserControllerTest.php`; `tests/Feature/AuthenticatedSessionControllerTest.php` now covers `/login` and the showcase layout. The stock `tests/Feature/ExampleTest.php` was removed (LandingPageTest covers `/`).
 
 On 2026-12-03 the sign-in and sign-up pages were screenshotted at 1440 wide in headless Chrome against the local app; the layout, stencils and illustration showed as intended.
 
