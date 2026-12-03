@@ -156,7 +156,7 @@ class BoardMemberControllerTest extends TestCase
 
         $this->actingAs($this->clientAdmin)->get(route('client.boards.edit', [$this->client, $this->board]))
             ->assertOk()
-            ->assertSeeInOrder(['Board access', 'Zanele Admin', 'Client administrator', 'Aisha Patel', 'Remove', 'Give a member access', 'Sipho Nkosi', 'Board administrators'])
+            ->assertSeeInOrder(['Board access', 'Zanele Admin', 'Client administrator', 'Aisha Patel', 'Remove', 'Give a member access', 'Sipho Nkosi', 'Labels'])
             ->assertSee(route('client.boards.members.destroy', [$this->client, $this->board, $this->member]), false);
     }
 

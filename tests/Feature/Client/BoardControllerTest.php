@@ -282,6 +282,62 @@ class BoardControllerTest extends TestCase
         $this->assertSame('New name', $board->fresh()->name);
     }
 
+    /**
+     * The settings page's tab labels and which one is selected.
+     *
+     * @return array{tabs: list<string>, selected: string, panels: list<string>}
+     */
+    private function settingsTabs(string $html): array
+    {
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $tabs = [];
+        $selected = '';
+        foreach ($document->querySelectorAll('[data-board-settings-tabs] [role=tab]') as $tab) {
+            $tabs[] = trim($tab->textContent);
+            if ($tab->getAttribute('aria-selected') === 'true') {
+                $selected = trim($tab->textContent);
+            }
+        }
+        $panels = [];
+        foreach ($document->querySelectorAll('[role=tabpanel][id^=board-settings-panel] > [id]') as $card) {
+            $panels[] = $card->getAttribute('id');
+        }
+
+        return ['tabs' => $tabs, 'selected' => $selected, 'panels' => $panels];
+    }
+
+    public function test_board_settings_are_in_tabs(): void
+    {
+        $board = Board::factory()->for($this->client)->create();
+
+        $response = $this->actingAs($this->admin)->get(route('client.boards.edit', [$this->client, $board]))->assertOk();
+
+        $this->assertSame([
+            'tabs' => ['Board details', 'Board administrators', 'Board access', 'Labels'],
+            'selected' => 'Board details',
+            'panels' => ['details', 'admins', 'access', 'labels'],
+        ], $this->settingsTabs($response->getContent()));
+    }
+
+    public function test_a_form_sent_back_with_errors_opens_its_tab(): void
+    {
+        $board = Board::factory()->for($this->client)->create(['name' => 'Website']);
+        $page = route('client.boards.edit', [$this->client, $board]);
+        $outsider = User::factory()->create();
+
+        $labels = $this->actingAs($this->admin)->from($page)->followingRedirects()
+            ->post(route('client.boards.labels.store', [$this->client, $board]), ['name' => '', 'colour' => 'red']);
+        $this->assertSame('Labels', $this->settingsTabs($labels->getContent())['selected']);
+
+        $access = $this->actingAs($this->admin)->from($page)->followingRedirects()
+            ->post(route('client.boards.members.store', [$this->client, $board]), ['user_id' => $outsider->id]);
+        $this->assertSame('Board access', $this->settingsTabs($access->getContent())['selected']);
+
+        $admins = $this->actingAs($this->admin)->from($page)->followingRedirects()
+            ->post(route('client.boards.admins.store', [$this->client, $board]), ['user_id' => $outsider->id]);
+        $this->assertSame('Board administrators', $this->settingsTabs($admins->getContent())['selected']);
+    }
+
     public function test_a_board_administrator_chooses_the_boards_icon_and_colour(): void
     {
         $board = Board::factory()->for($this->client)->create(['name' => 'Website relaunch']);
