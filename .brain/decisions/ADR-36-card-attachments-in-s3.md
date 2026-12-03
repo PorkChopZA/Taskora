@@ -95,3 +95,4 @@ A1, B1, C1, D2. Files can be up to 10 MB each (Charl, 2026-12-03).
 
 ## Approval and evidence
 Approved by Charl on 2026-12-03 (Claude Code session: "Approve as written", 10 MB, instance role).
+Implemented in: commit 6ec8933 (branch feature/card-attachments, see REL-57). Tests: tests/Feature/Client/CardAttachmentControllerTest.php, tests/Feature/Admin/IncomingCardsControllerTest.php, tests/Feature/SetCurrentClientTest.php.
