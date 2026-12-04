@@ -11,6 +11,9 @@ const sortableOptions = {
     animation: 150,
     forceFallback: true,
     fallbackOnBody: true,
+    // A drag starts only after the mouse moves 8px with the button down, so a click with a slight wobble still
+    // opens the card. Sortable's default (0) turned any 1px movement into a drag and swallowed the click.
+    fallbackTolerance: 8,
     delayOnTouchOnly: true,
     delay: 150,
     ghostClass: 'opacity-40',

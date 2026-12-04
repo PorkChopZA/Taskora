@@ -152,6 +152,18 @@ with sync_playwright() as p:
     check(page.locator("[data-card-panel]").count() == 0 and urlsplit(page.url).path == board_path and "card=" not in page.url,
           "Back closes a drawer opened by a click and stays on the board")
 
+    # 4a. A click where the mouse wobbles a few pixels still opens the card instead of starting a drag.
+    link_box = page.locator("[data-card] a").first.bounding_box()
+    middle = (link_box["x"] + link_box["width"] / 2, link_box["y"] + link_box["height"] / 2)
+    page.mouse.move(*middle)
+    page.mouse.down()
+    page.mouse.move(middle[0] + 4, middle[1] + 3, steps=4)
+    page.mouse.up()
+    page.locator("[data-card-panel-root] [data-card-panel]").wait_for(timeout=3000)
+    check(page.locator("body > .board-drag-fallback").count() == 0, "a click with a slight wobble opens the card, not a drag")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
+
     # 4b. Clicking a swimlane's node on the drawer's progress line moves the card there, and the drawer stays.
     card_link = column(page, "To do").locator("[data-card] a").first
     moved = card_link.locator("[data-card-title]").inner_text().strip()
