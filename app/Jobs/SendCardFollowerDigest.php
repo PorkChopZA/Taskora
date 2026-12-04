@@ -60,7 +60,7 @@ class SendCardFollowerDigest implements ShouldQueue
             $changes = $activities
                 ->reject(fn (CardActivity $activity): bool => $activity->user_id === $follower->getKey())
                 ->map(fn (CardActivity $activity): array => [
-                    'who' => $activity->user?->name ?? 'Someone',
+                    'who' => $activity->actorName(),
                     'what' => $activity->description(),
                     'at' => $follower->localTime($activity->created_at)->format('j M Y, H:i'),
                 ])

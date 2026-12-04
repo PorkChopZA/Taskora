@@ -528,7 +528,7 @@
                                             <x-icon name="clock" class="size-3" />
                                         </span>
                                         <p class="min-w-0">
-                                            <span class="font-medium text-ink">{{ $entry->user?->name ?? 'Someone' }}</span>
+                                            <span class="font-medium break-all text-ink">{{ $entry->actorName() }}</span>
                                             {{ $entry->description() }}
                                             · <x-time :at="$entry->created_at" relative />
                                         </p>

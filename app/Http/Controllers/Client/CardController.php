@@ -73,14 +73,16 @@ class CardController extends Controller
 
     /**
      * The card's comments and activity in one list, newest first (ADR-12). "Commented" entries are left out,
-     * because the comment itself is shown.
+     * because the comment itself is shown, except a comment from someone outside the client, which the Logs list too
+     * (ADR-38).
      *
      * @return Collection<int, CardComment|CardActivity>
      */
     public static function timeline(Card $card): Collection
     {
         $comments = $card->comments()->with('author', 'commentRequest')->get();
-        $activities = $card->activities()->where('type', '!=', ActivityType::Commented)->with('user')->get();
+        $activities = $card->activities()->with('user')->get()
+            ->reject(fn (CardActivity $activity): bool => $activity->type === ActivityType::Commented && ! $activity->isOutsideComment());
 
         return $comments->toBase()->merge($activities)
             ->sortByDesc(fn ($entry): string => $entry->created_at->format('Y-m-d H:i:s.u').$entry->getKey())

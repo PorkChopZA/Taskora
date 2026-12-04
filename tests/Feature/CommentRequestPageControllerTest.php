@@ -184,6 +184,22 @@ class CommentRequestPageControllerTest extends TestCase
         $this->assertSame(['Still fine.'], CardComment::query()->pluck('body')->all());
     }
 
+    public function test_the_response_shows_in_the_card_logs_under_the_recipients_email(): void
+    {
+        $this->request();
+        $teamComment = CardComment::factory()->for($this->card)->create(['user_id' => $this->sender->id, 'body' => 'Team note']);
+        $this->card->recordActivity(ActivityType::Commented, $this->sender, ['comment_id' => $teamComment->id]);
+
+        $this->post(route('comment-requests.store', self::TOKEN), ['body' => 'Delivery is on Friday.']);
+
+        $html = $this->actingAs($this->sender)->get(route('client.cards.panel', [$this->client, $this->card]))->assertOk()->getContent();
+        $logs = substr($html, strpos($html, 'id="logs"'));
+
+        $this->assertStringContainsString('supplier@example.com', $logs);
+        $this->assertStringContainsString('commented through an outside comment request', $logs);
+        $this->assertSame(1, substr_count($logs, 'commented'), 'Members\' comments stay out of the Logs.');
+    }
+
     public function test_a_second_comment_is_refused(): void
     {
         $this->request();

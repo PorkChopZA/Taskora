@@ -76,7 +76,8 @@ class CommentRequestPageController extends Controller
             ]);
             $comment->save();
             $locked->forceFill(['commented_at' => now()])->save();
-            $card->recordActivity(ActivityType::Commented, null, ['comment_id' => $comment->getKey()]);
+            // The email names the outside person in the card's Logs (ADR-38).
+            $card->recordActivity(ActivityType::Commented, null, ['comment_id' => $comment->getKey(), 'outside_email' => $locked->recipient_email]);
 
             // Tell the person who asked, while they can still see the board (ADR-30). Queued after the commit.
             $requester = $locked->requester;

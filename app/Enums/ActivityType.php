@@ -49,7 +49,7 @@ enum ActivityType: string
             self::Unassigned => 'unassigned '.($data['name'] ?? 'someone'),
             self::Archived => 'archived this card',
             self::Restored => 'restored this card',
-            self::Commented => 'commented',
+            self::Commented => isset($data['outside_email']) ? 'commented through an outside comment request' : 'commented',
             self::LabelAdded => 'added the label '.($data['name'] ?? '?'),
             self::LabelRemoved => 'removed the label '.($data['name'] ?? '?'),
             self::ChecklistItemAdded => 'added "'.($data['body'] ?? '').'" to the checklist',

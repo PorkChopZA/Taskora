@@ -56,6 +56,23 @@ class CardActivity extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Who did it, as the card's Logs show it: the member's name, the email address of someone outside the client who
+     * answered a comment request (ADR-38), or "Someone".
+     */
+    public function actorName(): string
+    {
+        return $this->user?->name ?? $this->data['outside_email'] ?? 'Someone';
+    }
+
+    /**
+     * A comment from someone outside the client (ADR-38). Unlike members' comments, it is also listed in the Logs.
+     */
+    public function isOutsideComment(): bool
+    {
+        return $this->type === ActivityType::Commented && isset($this->data['outside_email']);
+    }
+
     public function description(): string
     {
         return $this->type->describe($this->data ?? []);
