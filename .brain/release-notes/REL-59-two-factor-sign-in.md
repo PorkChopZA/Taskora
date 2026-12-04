@@ -21,7 +21,7 @@
 - API clients or integrations: page scripts get a JSON 403 with a message if a user still has to set up 2FA. The slug `two-factor-challenge` is now reserved.
 
 ## Validation
-Committed on branch feature/two-factor-sign-in as ed0e187. Not merged, pushed or deployed yet. The full suite passed locally: 855 tests. New tests are in `tests/Feature/TwoFactorChallengeTest.php`, `tests/Feature/TwoFactorControllerTest.php`, `tests/Feature/EnsureTwoFactorIsEnabledTest.php` and `tests/Feature/Client/MemberTwoFactorControllerTest.php`. `tests/Browser/run.sh` signed in through the code challenge in Chromium and passed the board and drawer checks up to the calendar check. The calendar check failed for a reason not related to this change (KN-24). The new pages were not reviewed visually by a person. ADR-37 was approved by Charl on 2026-12-04.
+Committed on branch feature/two-factor-sign-in as ed0e187 and fast-forwarded into main on 2026-12-04 (main at 63c26ca). Pushed to origin on 2026-12-04; not deployed yet. The full suite passed locally: 855 tests. New tests are in `tests/Feature/TwoFactorChallengeTest.php`, `tests/Feature/TwoFactorControllerTest.php`, `tests/Feature/EnsureTwoFactorIsEnabledTest.php` and `tests/Feature/Client/MemberTwoFactorControllerTest.php`. `tests/Browser/run.sh` signed in through the code challenge in Chromium and passed the board and drawer checks up to the calendar check. The calendar check failed for a reason not related to this change (KN-24). The new pages were not reviewed visually by a person. ADR-37 was approved by Charl on 2026-12-04.
 
 ## Customer release note (draft)
 ### Two-factor authentication
