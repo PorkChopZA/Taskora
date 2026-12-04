@@ -69,5 +69,5 @@ Accounts with the most power get a second factor, and clients can raise the bar 
 
 ## Approval and evidence
 Approved by Charl on 2026-12-04 (Claude Code session, answers "Approve ADR-37" and "Own-client only").
-Implemented on branch feature/two-factor-sign-in (not yet committed). Tests: tests/Feature/TwoFactorChallengeTest.php, tests/Feature/TwoFactorControllerTest.php, tests/Feature/EnsureTwoFactorIsEnabledTest.php, tests/Feature/Client/MemberTwoFactorControllerTest.php, tests/Feature/BrowserFixtureTest.php; real-browser sign-in through the challenge with tests/Browser/run.sh.
+Implemented in commit ed0e187 (branch feature/two-factor-sign-in, see REL-59). Tests: tests/Feature/TwoFactorChallengeTest.php, tests/Feature/TwoFactorControllerTest.php, tests/Feature/EnsureTwoFactorIsEnabledTest.php, tests/Feature/Client/MemberTwoFactorControllerTest.php, tests/Feature/BrowserFixtureTest.php; real-browser sign-in through the challenge with tests/Browser/run.sh.
 Implementation note: platform administrators reset a member's two-factor from that client's Members page, which they can open for every client, rather than from a separate button on the admin client page. Most feature tests switch the enforcement middleware off (`Tests\TestCase::$enforcesTwoFactor`); EnsureTwoFactorIsEnabledTest switches it on.
