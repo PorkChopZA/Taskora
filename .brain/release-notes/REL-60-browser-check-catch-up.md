@@ -19,7 +19,7 @@ The real-browser check (`tests/Browser/run.sh`) runs to the end again. The fixtu
 - API clients or integrations: none.
 
 ## Validation
-Committed on branch fix/browser-check-catch-up as 773c691. `tests/Browser/run.sh` passed all 67 checks (exit 0), and the full feature suite passed with 855 tests, run as `www-data`. Both ran locally on 2026-12-04. Not deployed (nothing to deploy).
+Committed on branch fix/browser-check-catch-up as 773c691 and fast-forwarded into main on 2026-12-04 (main at 9c4f9a8). Pushed to origin on 2026-12-04. `tests/Browser/run.sh` passed all 67 checks (exit 0), and the full feature suite passed with 855 tests, run as `www-data`. Both ran locally on 2026-12-04. Not deployed (nothing to deploy).
 
 ## Customer release note (draft)
 None needed (internal change).
