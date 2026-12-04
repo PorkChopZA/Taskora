@@ -2,11 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Billing\Subscriptions;
 use App\Enums\Role;
 use App\Models\Board;
 use App\Models\Card;
 use App\Models\Client;
 use App\Models\Membership;
+use App\Models\Plan;
 use App\Models\Swimlane;
 use App\Models\User;
 use Illuminate\Console\Attributes\Description;
@@ -17,8 +19,8 @@ use Illuminate\Support\Str;
 use PragmaRX\Google2FA\Google2FA;
 
 /**
- * Throwaway data for the browser check in tests/Browser (ADR-14): a client, one member and a board with
- * cards. "create" prints KEY=value lines for tests/Browser/run.sh; "delete" removes everything again.
+ * Throwaway data for the browser check in tests/Browser (ADR-14): a client on the Team plan, one member and a
+ * board with cards. "create" prints KEY=value lines for tests/Browser/run.sh; "delete" removes everything again.
  * Refuses to run outside the local and testing environments.
  */
 #[Signature('i2wt:browser-fixture {action : create or delete} {--slug= : The fixture client slug to delete}')]
@@ -86,6 +88,9 @@ class BrowserFixture extends Command
 
             return [$client, $board, $user];
         });
+
+        // The Team plan, set by hand, so plan-gated pages such as the Calendar open (ADR-33).
+        app(Subscriptions::class)->setManually($client, Plan::query()->where('code', 'team')->sole(), 3, $user);
 
         $this->line('SLUG='.$client->slug);
         $this->line('EMAIL='.$user->email);

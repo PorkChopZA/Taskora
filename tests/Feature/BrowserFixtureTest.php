@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Billing\PlanLimits;
 use App\Enums\Role;
 use App\Models\Card;
 use App\Models\Client;
@@ -37,6 +38,8 @@ class BrowserFixtureTest extends TestCase
         $this->assertTrue(Hash::check($fixture['PASSWORD'], $user->password));
         $this->assertSame(Role::Admin, $user->roleIn($client));
         $this->assertTrue($user->hasTwoFactorEnabled());
+        $this->assertSame('team', app(PlanLimits::class)->planFor($client)->code);
+        $this->assertTrue(app(PlanLimits::class)->has($client, 'calendar'));
         $this->assertSame($user->two_factor_secret, $fixture['TWO_FACTOR_SECRET']);
         $this->assertSame(['To do', 'Doing', 'Done'], $client->boards()->sole()->swimlanes()->orderBy('position')->pluck('name')->all());
         $this->assertSame(3, Card::count());

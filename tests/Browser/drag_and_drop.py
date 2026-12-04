@@ -289,7 +289,7 @@ with sync_playwright() as p:
         page.wait_for_load_state("networkidle")
     check(page.get_by_text("Created the template Onboarding.").is_visible() and page.get_by_text("3 items").is_visible(),
           "an administrator creates checklist templates")
-    page.goto(BOARD_URL.rstrip("/") + "/edit")
+    page.goto(BOARD_URL.rstrip("/") + "/edit#labels")
     page.fill("#new-label-name", "Urgent")
     page.click("button:has-text('Add label')")
     page.wait_for_load_state("networkidle")
@@ -322,9 +322,9 @@ with sync_playwright() as p:
     toast.wait_for(state="detached", timeout=5000)
     check(page.locator("[data-toasts] p").count() == 0, "the toast disappears after a few seconds")
     check(panel.locator("[data-card-panel-header] button:has-text('Archive card')").is_visible(), "board administrators get Archive card in the drawer's header")
-    check(panel.get_by_role("tab").evaluate_all("tabs => tabs.map(tab => tab.firstChild.textContent.trim())") == ["Edit", "Comments", "Checklist", "Logs"]
+    check(panel.get_by_role("tab").evaluate_all("tabs => tabs.map(tab => tab.firstChild.textContent.trim())") == ["Edit", "Comments", "Checklist", "Files", "Logs"]
           and panel.locator("[data-title-display]").is_visible() and panel.locator("#new-checklist-item").is_hidden(),
-          "the card drawer has Edit, Comments, Checklist and Logs tabs, starting on Edit")
+          "the card drawer has Edit, Comments, Checklist, Files and Logs tabs, starting on Edit")
     panel.get_by_role("tab", name="Checklist").click()
     check(panel.locator("#new-checklist-item").is_visible() and panel.locator("#title").is_hidden(),
           "the Checklist tab shows the checklist")
