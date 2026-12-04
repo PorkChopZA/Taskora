@@ -19,8 +19,8 @@
             'height' => 757,
             'eyebrow' => 'Cards',
             'title' => 'Everything about a task in one place',
-            'text' => 'Each card has a rich-text description, priority, labels, checklists, assignees and a conversation. Every card gets a short ID, so you can type it in to jump straight to it.',
-            'points' => ['Checklist templates for repeated work', 'Comments and a full activity history', 'Followers get emailed when something changes'],
+            'text' => 'Each card has a rich-text description, priority, labels, checklists, assignees and a conversation. Need input from a client or supplier? Send them the card by email and they can reply once, without an account. Every card gets a short ID, so you can type it in to jump straight to it.',
+            'points' => ['Checklist templates for repeated work', 'Comments and a full activity history', 'Ask people outside your team for feedback on a card', 'Followers get emailed when something changes'],
         ],
         [
             'image' => 'feature-overview.png',

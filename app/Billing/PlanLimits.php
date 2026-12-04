@@ -45,7 +45,7 @@ class PlanLimits
     }
 
     /**
-     * Whether the plan includes a feature: file_uploads, calendar, team_calendar or api.
+     * Whether the plan includes a feature: file_uploads, outside_comments, calendar, team_calendar or api.
      */
     public function has(Client $client, string $feature): bool
     {

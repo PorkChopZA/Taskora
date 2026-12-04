@@ -28,6 +28,8 @@ enum ActivityType: string
     case PriorityChanged = 'priority_changed';
     case AttachmentAdded = 'attachment_added';
     case AttachmentRemoved = 'attachment_removed';
+    case CommentRequested = 'comment_requested';
+    case CommentRequestRevoked = 'comment_request_revoked';
 
     /**
      * What happened, after the person's name: "moved this card from To do to Doing".
@@ -57,6 +59,8 @@ enum ActivityType: string
             self::PriorityChanged => 'changed the priority from '.($data['from'] ?? '?').' to '.($data['to'] ?? '?'),
             self::AttachmentAdded => 'attached "'.($data['name'] ?? '').'"',
             self::AttachmentRemoved => 'removed the attachment "'.($data['name'] ?? '').'"',
+            self::CommentRequested => 'asked '.($data['email'] ?? 'someone outside the team').' for a comment',
+            self::CommentRequestRevoked => 'revoked the comment request to '.($data['email'] ?? 'someone outside the team'),
             self::ChecklistTemplateApplied => 'added the checklist template '.($data['name'] ?? '?').' ('.($data['count'] ?? 0).' '.(($data['count'] ?? 0) === 1 ? 'item' : 'items').')',
         };
     }

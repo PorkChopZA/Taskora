@@ -56,6 +56,7 @@ class PlanController extends Controller
                 'max_boards' => $validated['max_boards'] === null ? null : (int) $validated['max_boards'],
                 'max_members' => $validated['max_members'] === null ? null : (int) $validated['max_members'],
                 'file_uploads' => $request->boolean('file_uploads'),
+                'outside_comments' => $request->boolean('outside_comments'),
                 'calendar' => $request->boolean('calendar'),
                 'team_calendar' => $request->boolean('team_calendar'),
                 'reports' => $validated['reports'],
@@ -65,6 +66,6 @@ class PlanController extends Controller
 
         Log::info('billing.plan_changed', ['plan' => $plan->code, 'by' => $request->user()->getKey(), 'changed' => array_keys(array_diff_assoc(array_map('json_encode', $plan->only(array_keys($before))), array_map('json_encode', $before)))]);
 
-        return redirect()->route('admin.plans.index')->with('status', "Saved {$plan->name}.");
+        return redirect()->to(route('admin.plans.index').'#plan-'.$plan->code)->with('status', "Saved {$plan->name}.");
     }
 }

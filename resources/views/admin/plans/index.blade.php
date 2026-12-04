@@ -1,8 +1,13 @@
-{{-- Platform administrators edit the plans (ADR-33). Prices in rand; an empty limit means unlimited. --}}
+{{--
+    Platform administrators edit the plans (ADR-33). Prices in rand; an empty limit means unlimited. Each plan has its
+    own tab (<x-tabs>). Saving goes back to #plan-{code}, and resources/js/app.js opens that plan's tab; a form sent back
+    with errors opens its own tab through the hidden plan field.
+--}}
 @php
     $inputClasses = 'h-9 w-full rounded-lg border border-line bg-white px-2 text-xs text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20';
     $rand = fn (int $cents): string => number_format($cents / 100, 2, '.', '');
-    $features = ['file_uploads' => 'File uploads', 'calendar' => 'Calendar', 'team_calendar' => 'Member and team calendar', 'api' => 'API'];
+    $selectedTab = max(0, (int) $plans->search(fn ($plan) => $plan->code === old('plan')));
+    $features = ['file_uploads' => 'File uploads', 'outside_comments' => 'Outside comments', 'calendar' => 'Calendar', 'team_calendar' => 'Member and team calendar', 'api' => 'API'];
 @endphp
 
 <x-layouts.dashboard title="Plans">
@@ -20,12 +25,16 @@
 
     <p class="mb-4 max-w-3xl text-xs">A paid plan can be bought once it is active and has a price. Limits apply to every client on the plan straight away; clients already subscribed keep paying the amount they signed up for. Leave a limit empty for unlimited.</p>
 
-    <div class="grid max-w-6xl gap-4 lg:grid-cols-2">
-        @foreach ($plans as $plan)
-            <x-card :title="$plan->name.' ('.$plan->code.')'" icon="credit-card">
+    <div class="max-w-2xl">
+        <x-tabs id="plans" label="Plans" :tabs="$plans->pluck('name')->all()" :selected="$selectedTab" class="mb-4" />
+
+        @foreach ($plans->values() as $index => $plan)
+            <x-tab-panel id="plans" :index="$index" :selected="$selectedTab" class="outline-none">
+            <x-card id="plan-{{ $plan->code }}" :title="$plan->name.' ('.$plan->code.')'" icon="credit-card">
                 <form method="POST" action="{{ route('admin.plans.update', $plan) }}" class="grid grid-cols-2 gap-3" data-plan-form="{{ $plan->code }}">
                     @csrf
                     @method('PATCH')
+                    <input type="hidden" name="plan" value="{{ $plan->code }}">
                     <label class="col-span-2 flex flex-col gap-1 text-xs font-medium text-ink">Name
                         <input name="name" value="{{ $plan->name }}" maxlength="64" required class="{{ $inputClasses }}">
                     </label>
@@ -62,6 +71,7 @@
                     <div class="col-span-2"><x-button type="submit" variant="primary" size="sm">Save {{ $plan->name }}</x-button></div>
                 </form>
             </x-card>
+            </x-tab-panel>
         @endforeach
     </div>
 </x-layouts.dashboard>

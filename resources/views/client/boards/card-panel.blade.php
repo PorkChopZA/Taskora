@@ -230,16 +230,76 @@
                             </form>
                         @endif
 
+                        {{-- Outside comment requests (ADR-38): ask someone without an account for one comment. --}}
+                        @php($commentRequests = $openCard->commentRequests)
+                        @if (($canEdit && ! $openCard->isArchived()) || $commentRequests->isNotEmpty())
+                            <div class="flex flex-col gap-3 rounded-lg border border-line p-3" data-comment-requests>
+                                @if ($canEdit && ! $openCard->isArchived() && ! ($canRequestComments ?? false))
+                                    {{-- Not on this plan (ADR-39); requests already sent are still listed below. --}}
+                                    <p class="text-xs text-ink" data-comment-requests-unavailable>
+                                        Asking people outside your team for a comment isn't included in your plan.
+                                        @can('manage-members', $board->client)
+                                            <a href="{{ route('client.plan.show') }}" class="font-medium text-primary hover:underline">See plans</a>
+                                        @else
+                                            An administrator can change the plan.
+                                        @endcan
+                                    </p>
+                                @elseif ($canEdit && ! $openCard->isArchived())
+                                    <details @if ($errors->getBag('commentRequest')->any()) open @endif>
+                                        <summary class="cursor-pointer text-xs font-medium text-primary">Request a comment from someone outside</summary>
+                                        <form method="POST" action="{{ route('client.boards.cards.comment-requests.store', ['board' => $board, 'card' => $openCard]) }}" class="mt-3 flex flex-col gap-3">
+                                            @csrf
+                                            <p class="text-xs">They get an email with your reason and a link. They don't need an account, can comment once, and then the card is read-only for them. The link works for {{ App\Models\CommentRequest::EXPIRES_AFTER_DAYS }} days.</p>
+                                            <x-form.field name="recipient_email" label="Their email address" type="email" maxlength="254" autocomplete="off" required bag="commentRequest" />
+                                            <x-form.textarea name="reason" label="Why you're asking" rows="3" maxlength="{{ App\Models\CommentRequest::REASON_MAX_LENGTH }}" required bag="commentRequest" hint="Shown first in the email and on the card they see." />
+                                            <fieldset class="flex flex-col gap-1.5">
+                                                <legend class="text-xs font-medium text-ink">What they can see</legend>
+                                                @foreach (['show_title' => 'Title', 'show_description' => 'Description', 'show_comments' => 'Comments made so far'] as $field => $fieldLabel)
+                                                    <label class="flex items-center gap-2 text-sm text-ink">
+                                                        <input type="checkbox" name="{{ $field }}" value="1" @checked($errors->getBag('commentRequest')->any() && old($field)) class="size-4 rounded accent-primary">
+                                                        {{ $fieldLabel }}
+                                                    </label>
+                                                @endforeach
+                                            </fieldset>
+                                            <div>
+                                                <x-button type="submit" size="sm" variant="primary">Send request</x-button>
+                                            </div>
+                                        </form>
+                                    </details>
+                                @endif
+
+                                @if ($commentRequests->isNotEmpty())
+                                    <ul class="flex flex-col gap-2" aria-label="Comment requests">
+                                        @foreach ($commentRequests as $commentRequest)
+                                            <li class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                                                <span class="min-w-0 font-medium break-all text-ink">{{ $commentRequest->recipient_email }}</span>
+                                                <x-chip :tone="match ($commentRequest->statusLabel()) { 'Commented' => 'success', 'Waiting' => 'primary', default => 'neutral' }">{{ $commentRequest->statusLabel() }}</x-chip>
+                                                <span>asked by {{ $commentRequest->requester?->name ?? 'a former member' }} · <x-time :at="$commentRequest->created_at" relative /></span>
+                                                @can('revoke', $commentRequest)
+                                                    <form method="POST" action="{{ route('client.boards.cards.comment-requests.destroy', ['board' => $board, 'card' => $openCard, 'commentRequest' => $commentRequest]) }}" class="ms-auto">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="font-medium text-danger hover:underline">Revoke<span class="sr-only"> the request to {{ $commentRequest->recipient_email }}</span></button>
+                                                    </form>
+                                                @endcan
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                            </div>
+                        @endif
+
                         @if ($comments->isEmpty())
                             <p class="text-xs">No comments yet.</p>
                         @else
                             <ol class="flex flex-col gap-4">
                                 @foreach ($comments as $entry)
                                     <li class="flex gap-2" id="comment-{{ $entry->id }}">
-                                        <x-avatar :name="$entry->author?->name ?? 'Former member'" />
+                                        <x-avatar :name="$entry->authorName()" />
                                         <div class="min-w-0 grow">
                                             <p class="text-xs">
-                                                <span class="font-medium text-ink">{{ $entry->author?->name ?? 'Former member' }}</span>
+                                                <span class="font-medium break-all text-ink">{{ $entry->authorName() }}</span>
+                                                @if ($entry->isFromOutside()) <x-chip tone="warning" title="Sent through an outside comment request">Outside</x-chip> @endif
                                                 · <x-time :at="$entry->created_at" relative />
                                                 @if ($entry->edited_at) · edited @endif
                                             </p>

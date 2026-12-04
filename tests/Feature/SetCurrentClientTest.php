@@ -9,6 +9,7 @@ use App\Models\CardComment;
 use App\Models\ChecklistItem;
 use App\Models\ChecklistTemplate;
 use App\Models\Client;
+use App\Models\CommentRequest;
 use App\Models\Invitation;
 use App\Models\Label;
 use App\Models\Membership;
@@ -93,6 +94,8 @@ class SetCurrentClientTest extends TestCase
             'add comment' => ['post', 'client.boards.cards.comments.store'],
             'edit comment' => ['patch', 'client.boards.cards.comments.update'],
             'delete comment' => ['delete', 'client.boards.cards.comments.destroy'],
+            'request outside comment' => ['post', 'client.boards.cards.comment-requests.store'],
+            'revoke outside comment request' => ['delete', 'client.boards.cards.comment-requests.destroy'],
             'add attachment' => ['post', 'client.boards.cards.attachments.store'],
             'download attachment' => ['get', 'client.boards.cards.attachments.show'],
             'delete attachment' => ['delete', 'client.boards.cards.attachments.destroy'],
@@ -156,6 +159,7 @@ class SetCurrentClientTest extends TestCase
             'admin' => $boardAdmin,
             'member' => $boardMember,
             'comment' => $comment,
+            'commentRequest' => $route === 'client.boards.cards.comment-requests.destroy' ? CommentRequest::factory()->for($card)->create() : null,
             'attachment' => in_array($route, ['client.boards.cards.attachments.show', 'client.boards.cards.attachments.destroy'], true) ? Attachment::factory()->for($card)->create() : null,
             'label' => in_array($route, ['client.boards.labels.update', 'client.boards.labels.destroy'], true) ? Label::factory()->for($board)->create() : null,
             'checklistItem' => str_contains($route, '.checklist.') && $route !== 'client.boards.cards.checklist.store' ? ChecklistItem::factory()->for($card)->create() : null,

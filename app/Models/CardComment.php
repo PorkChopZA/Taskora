@@ -13,7 +13,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * A plain-text comment on a card (ADR-12). Authors edit and delete their own; client administrators and
- * platform administrators delete any (plan Q8). Bodies are escaped when shown.
+ * platform administrators delete any (plan Q8). Bodies are escaped when shown. A comment with a comment request is
+ * from someone outside the client (ADR-38): it has no user and can't be edited.
  */
 #[Fillable(['body'])]
 class CardComment extends Model
@@ -49,5 +50,32 @@ class CardComment extends Model
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * The outside request this comment answers (ADR-38), if any.
+     *
+     * @return BelongsTo<CommentRequest, $this>
+     */
+    public function commentRequest(): BelongsTo
+    {
+        return $this->belongsTo(CommentRequest::class);
+    }
+
+    public function isFromOutside(): bool
+    {
+        return $this->comment_request_id !== null;
+    }
+
+    /**
+     * Who wrote it, as the card shows it: the member's name, an outside person's email address, or "Former member".
+     */
+    public function authorName(): string
+    {
+        if ($this->isFromOutside()) {
+            return $this->commentRequest?->recipient_email ?? 'Someone outside the team';
+        }
+
+        return $this->author?->name ?? 'Former member';
     }
 }

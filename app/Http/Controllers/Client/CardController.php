@@ -61,11 +61,13 @@ class CardController extends Controller
 
         return view('client.boards.show', BoardController::boardViewData($client, $board, $request) + [
             'closeUrl' => $this->safeReturnTo($request, withoutCard: true, field: 'from'),
-            'openCard' => $card->load('swimlane', 'creator', 'assignees', 'followers', 'labels', 'checklistItems', 'attachments.uploader'),
+            'openCard' => $card->load('swimlane', 'creator', 'assignees', 'followers', 'labels', 'checklistItems', 'attachments.uploader', 'commentRequests.requester'),
             'timeline' => self::timeline($card),
             'checklistTemplates' => $client->checklistTemplates()->withCount('items')->get(),
             // Attachments (ADR-36): only plans with file_uploads can add them.
             'canUpload' => $limits->has($client, 'file_uploads'),
+            // Outside comment requests (ADR-39): only plans with outside_comments can send them.
+            'canRequestComments' => $limits->has($client, 'outside_comments'),
         ]);
     }
 
@@ -77,7 +79,7 @@ class CardController extends Controller
      */
     public static function timeline(Card $card): Collection
     {
-        $comments = $card->comments()->with('author')->get();
+        $comments = $card->comments()->with('author', 'commentRequest')->get();
         $activities = $card->activities()->where('type', '!=', ActivityType::Commented)->with('user')->get();
 
         return $comments->toBase()->merge($activities)

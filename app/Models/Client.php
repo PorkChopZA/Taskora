@@ -29,7 +29,7 @@ class Client extends Model
      */
     public const RESERVED_SLUGS = [
         'account', 'admin', 'api', 'assets', 'build', 'dashboard', 'forgot-password', 'invitations', 'login',
-        'logout', 'password', 'payfast', 'register', 'reset-password', 'settings', 'storage', 'support', 'two-factor-challenge',
+        'logout', 'password', 'payfast', 'register', 'request', 'reset-password', 'settings', 'storage', 'support', 'two-factor-challenge',
         'up', 'vendor',
     ];
 

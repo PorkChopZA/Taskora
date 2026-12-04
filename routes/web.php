@@ -21,6 +21,7 @@ use App\Http\Controllers\Client\CardAssigneeController;
 use App\Http\Controllers\Client\CardAttachmentController;
 use App\Http\Controllers\Client\CardChecklistTemplateController;
 use App\Http\Controllers\Client\CardCommentController;
+use App\Http\Controllers\Client\CardCommentRequestController;
 use App\Http\Controllers\Client\CardController;
 use App\Http\Controllers\Client\CardFollowerController;
 use App\Http\Controllers\Client\CardLabelController;
@@ -45,6 +46,7 @@ use App\Http\Controllers\Client\SupportTicketController;
 use App\Http\Controllers\Client\SwimlaneArchiveController;
 use App\Http\Controllers\Client\SwimlaneController;
 use App\Http\Controllers\Client\SwimlaneMoveController;
+use App\Http\Controllers\CommentRequestPageController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvitationAcceptanceController;
 use App\Http\Controllers\LandingPageController;
@@ -128,6 +130,10 @@ Route::middleware(['auth', 'can:manage-clients'])->prefix('admin')->name('admin.
     Route::delete('/clients/{client}/invitations/{invitation}', [ClientInvitationController::class, 'destroy'])->whereUuid(['client', 'invitation'])->scopeBindings()->name('clients.invitations.destroy');
 });
 
+// Outside comment requests (ADR-38): the emailed link's 40-character token is the key, so no sign-in. Rate-limited per IP.
+Route::get('/request/{token}', [CommentRequestPageController::class, 'show'])->where('token', '[0-9a-f]{40}')->middleware('throttle:30,1')->name('comment-requests.show');
+Route::post('/request/{token}', [CommentRequestPageController::class, 'store'])->where('token', '[0-9a-f]{40}')->middleware('throttle:5,1')->name('comment-requests.store');
+
 // PayFast's notifications about subscriptions (ADR-33): no sign-in or CSRF token; PayFast::refusalReason checks them.
 Route::post('/payfast/notify', PayFastNotificationController::class)->middleware('throttle:60,1')->name('payfast.notify');
 
@@ -140,7 +146,7 @@ Route::get('/{card}', CardShortcutController::class)->middleware('auth')->where(
 Route::middleware(['auth', SetCurrentClient::class, EnsureClientIsWritable::class])
     ->prefix('{client:slug}')
     ->where(['client' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
-    ->whereUuid(['membership', 'invitation', 'board', 'admin', 'member', 'swimlane', 'assignee', 'follower', 'comment', 'label', 'checklistItem', 'checklistTemplate', 'attachment'])
+    ->whereUuid(['membership', 'invitation', 'board', 'admin', 'member', 'swimlane', 'assignee', 'follower', 'comment', 'label', 'checklistItem', 'checklistTemplate', 'attachment', 'commentRequest'])
     // A card is addressed by its 8-digit Card ID, or by its UUID in older links (ADR-18).
     ->where(['card' => '\d{8}|[\da-fA-F]{8}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{12}'])
     ->scopeBindings()
@@ -209,6 +215,11 @@ Route::middleware(['auth', SetCurrentClient::class, EnsureClientIsWritable::clas
         Route::post('/boards/{board}/cards/{card}/comments', [CardCommentController::class, 'store'])->name('boards.cards.comments.store');
         Route::patch('/boards/{board}/cards/{card}/comments/{comment}', [CardCommentController::class, 'update'])->name('boards.cards.comments.update');
         Route::delete('/boards/{board}/cards/{card}/comments/{comment}', [CardCommentController::class, 'destroy'])->name('boards.cards.comments.destroy');
+
+        // Outside comment requests (ADR-38): anyone who can change the card asks; the sender and board administrators
+        // revoke. {commentRequest} is looked up through the card's requests.
+        Route::post('/boards/{board}/cards/{card}/comment-requests', [CardCommentRequestController::class, 'store'])->middleware('throttle:10,60')->name('boards.cards.comment-requests.store');
+        Route::delete('/boards/{board}/cards/{card}/comment-requests/{commentRequest}', [CardCommentRequestController::class, 'destroy'])->name('boards.cards.comment-requests.destroy');
 
         // Attachments (ADR-36): on plans with file_uploads. {attachment} is looked up through the card's attachments.
         Route::post('/boards/{board}/cards/{card}/attachments', [CardAttachmentController::class, 'store'])->middleware('throttle:30,1')->name('boards.cards.attachments.store');

@@ -233,6 +233,16 @@ class Card extends Model
     }
 
     /**
+     * Requests for a comment from someone outside the client (ADR-38), newest first.
+     *
+     * @return HasMany<CommentRequest, $this>
+     */
+    public function commentRequests(): HasMany
+    {
+        return $this->hasMany(CommentRequest::class)->latest();
+    }
+
+    /**
      * @return HasMany<CardActivity, $this>
      */
     public function activities(): HasMany
@@ -276,22 +286,27 @@ class Card extends Model
         }
 
         if ($activity->type === ActivityType::Moved || $activity->type === ActivityType::Commented) {
+            $comment = $activity->type === ActivityType::Commented
+                ? CardComment::query()->withoutGlobalScopes()->with('commentRequest')->find($activity->data['comment_id'] ?? null)
+                : null;
+
+            // The person who asked for an outside comment gets their own email about it (ADR-38), not this one too.
+            $requesterId = $comment?->isFromOutside() ? $comment->commentRequest?->requested_by : null;
+
             $followers = $this->followers()->get()
                 ->reject(fn (User $follower): bool => $actor !== null && $follower->is($actor))
+                ->reject(fn (User $follower): bool => $requesterId !== null && $follower->getKey() === $requesterId)
                 ->filter(fn (User $follower): bool => $this->board->isVisibleTo($follower));
 
             if ($followers->isEmpty()) {
                 return;
             }
 
-            $commentBody = $activity->type === ActivityType::Commented
-                ? (string) CardComment::query()->withoutGlobalScopes()->whereKey($activity->data['comment_id'] ?? null)->value('body')
-                : null;
-
-            // A fresh email for each follower: a queued mailable keeps every address it was sent to.
-            $followers->each(fn (User $follower) => Mail::to($follower)->queue($commentBody === null
+            // A fresh email for each follower: a queued mailable keeps every address it was sent to. An outside
+            // comment (ADR-38) is shown as coming from the recipient's email address.
+            $followers->each(fn (User $follower) => Mail::to($follower)->queue($comment === null
                 ? new CardMovedMail($this, $actor, $activity->data['from'] ?? '?', $activity->data['to'] ?? '?')
-                : new CardCommentedMail($this, $actor, $commentBody)));
+                : new CardCommentedMail($this, $actor, (string) $comment->body, $comment->isFromOutside() ? $comment->authorName() : null)));
 
             return;
         }

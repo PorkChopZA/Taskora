@@ -19,6 +19,7 @@ class LandingPageTest extends TestCase
         $response->assertSee('href="'.route('login').'"', false);
         $response->assertSee('href="'.route('register').'"', false);
         $response->assertSee('id="features"', false);
+        $response->assertSee('Ask people outside your team for feedback on a card');
     }
 
     public function test_signed_in_users_go_to_the_dashboard(): void

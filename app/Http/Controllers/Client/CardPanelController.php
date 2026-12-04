@@ -23,7 +23,7 @@ class CardPanelController extends Controller
 
         return view('client.boards.card-panel', [
             'board' => $board,
-            'openCard' => $card->load('swimlane', 'creator', 'assignees', 'followers', 'labels', 'checklistItems', 'attachments.uploader'),
+            'openCard' => $card->load('swimlane', 'creator', 'assignees', 'followers', 'labels', 'checklistItems', 'attachments.uploader', 'commentRequests.requester'),
             'timeline' => CardController::timeline($card),
             'canEdit' => Gate::allows('updateContents', $board),
             'canManage' => Gate::allows('manageStructure', $board),
@@ -34,6 +34,8 @@ class CardPanelController extends Controller
             'members' => $board->people(),
             // Attachments (ADR-36): only plans with file_uploads can add them.
             'canUpload' => $limits->has($client, 'file_uploads'),
+            // Outside comment requests (ADR-39): only plans with outside_comments can send them.
+            'canRequestComments' => $limits->has($client, 'outside_comments'),
         ]);
     }
 }
