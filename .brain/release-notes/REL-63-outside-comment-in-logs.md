@@ -17,7 +17,7 @@ When someone outside the team responds to a comment request, the card's **Logs**
 - API clients or integrations: none.
 
 ## Validation
-Committed on branch fix/outside-comment-in-logs. Full suite passed locally: 882 tests, including the new `test_the_response_shows_in_the_card_logs_under_the_recipients_email` in `tests/Feature/CommentRequestPageControllerTest.php`. Not checked in a real browser. Not deployed yet.
+Committed on branch fix/outside-comment-in-logs as 5dce89c and fast-forwarded into main on 2026-12-04 (main at f6b5186). Pushed to origin on 2026-12-04. Full suite passed locally: 882 tests, including the new `test_the_response_shows_in_the_card_logs_under_the_recipients_email` in `tests/Feature/CommentRequestPageControllerTest.php`. Not checked in a real browser. Not deployed yet.
 
 ## Customer release note (draft)
 **Outside responses in your card's history**
