@@ -29,13 +29,23 @@ class Client extends Model
      */
     public const RESERVED_SLUGS = [
         'account', 'admin', 'api', 'assets', 'build', 'dashboard', 'forgot-password', 'invitations', 'login',
-        'logout', 'password', 'payfast', 'register', 'reset-password', 'settings', 'storage', 'support', 'up', 'vendor',
+        'logout', 'password', 'payfast', 'register', 'reset-password', 'settings', 'storage', 'support', 'two-factor-challenge',
+        'up', 'vendor',
     ];
 
     /**
      * Container key for the client whose page is being handled (set by SetCurrentClient).
      */
     public const CURRENT = 'i2wt.current-client';
+
+    /**
+     * Defaults that match the database, so new instances answer correctly before they are reloaded (KN-5).
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'requires_two_factor' => false,
+    ];
 
     /**
      * The client whose page is being handled, or null outside client pages (admin pages, console, jobs).
@@ -55,6 +65,7 @@ class Client extends Model
         return [
             'suspended_at' => 'datetime',
             'plan_nominated_at' => 'datetime',
+            'requires_two_factor' => 'boolean',
         ];
     }
 

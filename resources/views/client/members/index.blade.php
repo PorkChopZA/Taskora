@@ -30,6 +30,13 @@
                                         @endif
                                     </p>
                                     <p class="truncate text-xs">{{ $membership->user->email }}</p>
+                                    <p class="mt-0.5" data-member-two-factor>
+                                        @if ($membership->user->hasTwoFactorEnabled())
+                                            <x-chip tone="success">2FA on</x-chip>
+                                        @else
+                                            <x-chip tone="warning">2FA off</x-chip>
+                                        @endif
+                                    </p>
                                 </div>
                             </div>
 
@@ -45,6 +52,14 @@
                                     </select>
                                     <x-button type="submit" size="sm">Save<span class="sr-only"> role for {{ $membership->user->name }}</span></x-button>
                                 </form>
+
+                                @if ($membership->user->two_factor_secret !== null && Gate::allows('reset-two-factor', $membership))
+                                    <form method="POST" action="{{ route('client.members.two-factor.destroy', $membership) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <x-button type="submit" size="sm">Reset 2FA<span class="sr-only"> for {{ $membership->user->name }}</span></x-button>
+                                    </form>
+                                @endif
 
                                 <form method="POST" action="{{ route('client.members.destroy', $membership) }}">
                                     @csrf
@@ -109,6 +124,23 @@
             </x-card>
         </div>
 
+        <div class="flex flex-col gap-4">
+        <x-card title="Two-factor authentication" icon="shield-check" data-client-two-factor>
+            <form method="POST" action="{{ route('client.members.two-factor.update') }}" class="flex flex-col gap-3">
+                @csrf
+                @method('PUT')
+                <label class="flex items-start gap-2 text-sm text-ink">
+                    <input type="hidden" name="requires_two_factor" value="0">
+                    <input type="checkbox" name="requires_two_factor" value="1" @checked($client->requires_two_factor) class="mt-0.5 size-4 rounded accent-primary">
+                    Require two-factor authentication for everyone in {{ $client->name }}
+                </label>
+                <p class="text-xs">Members without it set it up the next time they open a page. Administrators always need it.</p>
+                <div>
+                    <x-button type="submit" size="sm">Save</x-button>
+                </div>
+            </form>
+        </x-card>
+
         <x-card title="Invite someone" icon="plus">
             @if ($memberLimitMessage)
                 <p class="text-xs" data-member-limit>{{ $memberLimitMessage }}</p>
@@ -148,5 +180,6 @@
             </form>
             @endif
         </x-card>
+        </div>
     </div>
 </x-layouts.dashboard>

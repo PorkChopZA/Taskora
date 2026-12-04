@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
+use App\Support\PendingTwoFactorSignIn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,12 +20,13 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * Sign in and continue to the page the user asked for.
+     * Sign in and continue to the page the user asked for, or ask for the second factor first (ADR-37).
      */
     public function store(LoginRequest $request): RedirectResponse
     {
-        $request->authenticate();
-        $request->session()->regenerate();
+        if (PendingTwoFactorSignIn::startOrSignIn($request, $request->authenticate(), $request->boolean('remember'))) {
+            return redirect()->route('two-factor.challenge');
+        }
 
         return redirect()->intended(route('dashboard'));
     }

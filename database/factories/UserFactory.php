@@ -13,6 +13,13 @@ use Illuminate\Support\Str;
 class UserFactory extends Factory
 {
     /**
+     * The authenticator secret and recovery code of users made withTwoFactor(), so tests can make valid codes.
+     */
+    public const TWO_FACTOR_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+
+    public const RECOVERY_CODE = 'abcde-12345';
+
+    /**
      * The current password being used by the factory.
      */
     protected static ?string $password;
@@ -40,6 +47,18 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'is_platform_admin' => true,
+        ]);
+    }
+
+    /**
+     * Indicate that the user has two-factor sign-in on (ADR-37), with TWO_FACTOR_SECRET and one recovery code.
+     */
+    public function withTwoFactor(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'two_factor_secret' => self::TWO_FACTOR_SECRET,
+            'two_factor_recovery_codes' => [hash('sha256', self::RECOVERY_CODE)],
+            'two_factor_confirmed_at' => now(),
         ]);
     }
 

@@ -73,6 +73,8 @@ class SetCurrentClientTest extends TestCase
             'report' => ['get', 'client.reports.show'],
             'download report' => ['get', 'client.reports.download'],
             'choose member reports' => ['put', 'client.members.reports.update'],
+            'require two-factor' => ['put', 'client.members.two-factor.update'],
+            'reset member two-factor' => ['delete', 'client.members.two-factor.destroy'],
             'plan' => ['get', 'client.plan.show'],
             'plan checkout' => ['post', 'client.plan.checkout'],
             'plan return' => ['get', 'client.plan.return'],

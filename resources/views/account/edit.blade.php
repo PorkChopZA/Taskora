@@ -53,5 +53,20 @@
                 </div>
             </form>
         </x-card>
+
+        <x-card title="Two-factor authentication" icon="shield-check" data-account-two-factor>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="space-y-1">
+                    @if ($user->hasTwoFactorEnabled())
+                        <x-chip tone="success">On</x-chip>
+                        <p class="text-xs">Signing in asks for a code from your authenticator app.</p>
+                    @else
+                        <x-chip>Off</x-chip>
+                        <p class="text-xs">Ask for a code from an app on your phone as well as your password.</p>
+                    @endif
+                </div>
+                <x-button :href="route('account.two-factor.show')" size="sm">{{ $user->hasTwoFactorEnabled() ? 'Manage' : 'Set up' }}</x-button>
+            </div>
+        </x-card>
     </div>
 </x-layouts.dashboard>

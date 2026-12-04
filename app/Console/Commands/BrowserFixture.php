@@ -14,6 +14,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PragmaRX\Google2FA\Google2FA;
 
 /**
  * Throwaway data for the browser check in tests/Browser (ADR-14): a client, one member and a board with
@@ -52,7 +53,9 @@ class BrowserFixture extends Command
             $client = (new Client(['name' => 'Browser check '.$suffix, 'slug' => self::SLUG_PREFIX.$suffix]));
             $client->save();
 
+            // A client administrator must have two-factor sign-in (ADR-37); the browser check makes its codes.
             $user = new User(['name' => 'Browser Check', 'email' => self::SLUG_PREFIX.$suffix.self::EMAIL_DOMAIN, 'password' => $password]);
+            $user->forceFill(['two_factor_secret' => app(Google2FA::class)->generateSecretKey(32), 'two_factor_confirmed_at' => now()]);
             $user->save();
 
             (new Membership(['role' => Role::Admin]))->forceFill(['client_id' => $client->id, 'user_id' => $user->id])->save();
@@ -87,6 +90,7 @@ class BrowserFixture extends Command
         $this->line('SLUG='.$client->slug);
         $this->line('EMAIL='.$user->email);
         $this->line('PASSWORD='.$password);
+        $this->line('TWO_FACTOR_SECRET='.$user->two_factor_secret);
         $this->line('BOARD_URL='.route('client.boards.show', ['client' => $client, 'board' => $board]));
 
         return self::SUCCESS;

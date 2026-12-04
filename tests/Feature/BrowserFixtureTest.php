@@ -36,6 +36,8 @@ class BrowserFixtureTest extends TestCase
         $this->assertStringStartsWith('browser-check-', $client->slug);
         $this->assertTrue(Hash::check($fixture['PASSWORD'], $user->password));
         $this->assertSame(Role::Admin, $user->roleIn($client));
+        $this->assertTrue($user->hasTwoFactorEnabled());
+        $this->assertSame($user->two_factor_secret, $fixture['TWO_FACTOR_SECRET']);
         $this->assertSame(['To do', 'Doing', 'Done'], $client->boards()->sole()->swimlanes()->orderBy('position')->pluck('name')->all());
         $this->assertSame(3, Card::count());
         $this->assertStringStartsWith(route('client.home', $client).'/boards/', $fixture['BOARD_URL']);

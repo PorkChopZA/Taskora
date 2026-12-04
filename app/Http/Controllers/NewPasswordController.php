@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\PendingTwoFactorSignIn;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -15,7 +15,7 @@ use Illuminate\View\View;
 
 /**
  * Choose a new password from an emailed reset link (ADR-9). A successful reset signs out every other
- * session for the user, then signs them in here.
+ * session for the user, then signs them in here, or asks for their second factor first (ADR-37).
  */
 class NewPasswordController extends Controller
 {
@@ -54,8 +54,10 @@ class NewPasswordController extends Controller
                 ->withErrors(['email' => 'This reset link is invalid or has expired. Ask for a new one.']);
         }
 
-        Auth::login($resetUser);
-        $request->session()->regenerate();
+        // A reset proves the email, not the second factor (ADR-37).
+        if (PendingTwoFactorSignIn::startOrSignIn($request, $resetUser, false)) {
+            return redirect()->route('two-factor.challenge')->with('status', 'Your password has been changed. Enter a code from your authenticator app to finish signing in.');
+        }
 
         return redirect()->route('dashboard')->with('status', 'Your password has been changed.');
     }

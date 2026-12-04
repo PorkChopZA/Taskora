@@ -2,12 +2,17 @@
 leaving the page.
 
 Runs against throwaway data from `php artisan i2wt:browser-fixture create`, passed in through the
-BOARD_URL, EMAIL and PASSWORD environment variables. Use tests/Browser/run.sh rather than running this
+BOARD_URL, EMAIL, PASSWORD and TWO_FACTOR_SECRET environment variables. Use tests/Browser/run.sh rather than running this
 file directly. Exits non-zero on the first failed check.
 """
 
+import base64
+import hashlib
+import hmac
 import os
+import struct
 import sys
+import time
 from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
@@ -15,8 +20,17 @@ from playwright.sync_api import sync_playwright
 BOARD_URL = os.environ["BOARD_URL"]
 EMAIL = os.environ["EMAIL"]
 PASSWORD = os.environ["PASSWORD"]
+TWO_FACTOR_SECRET = os.environ["TWO_FACTOR_SECRET"]
 BASE_URL = "{0.scheme}://{0.netloc}".format(urlsplit(BOARD_URL))
 OUT_DIR = os.environ.get("OUT_DIR", "/out")
+
+
+def authentication_code(secret):
+    """The current 6-digit code an authenticator app would show for the secret (RFC 6238, ADR-37)."""
+    key = base64.b32decode(secret)
+    digest = hmac.new(key, struct.pack(">Q", int(time.time()) // 30), hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    return str((struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF) % 1_000_000).zfill(6)
 
 
 def drag(page, source, target, edge="middle"):
@@ -57,10 +71,14 @@ with sync_playwright() as p:
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
 
-    page.goto(BASE_URL + "/")
+    page.goto(BASE_URL + "/login")
     page.fill("#email", EMAIL)
     page.fill("#password", PASSWORD)
     page.click("button[type=submit]")
+    page.wait_for_selector("#code")
+    page.fill("#code", authentication_code(TWO_FACTOR_SECRET))
+    page.click("[data-two-factor-code] button[type=submit]")
+    page.wait_for_url(lambda url: "two-factor" not in url)
     page.goto(BOARD_URL)
     check(lanes(page) == ["To do", "Doing", "Done"], "the board starts with To do, Doing and Done")
     check(titles(page, "To do") == ["First card", "Second card", "Third card"], "To do starts with three cards")

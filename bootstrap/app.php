@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureTwoFactorIsEnabled;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Guests sign in at /login; signed-in users skip the landing page and sign-in (ADR-2, ADR-35).
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('dashboard'));
+
+        // Users who must have two-factor sign-in set it up before anything else (ADR-37).
+        $middleware->web(append: [EnsureTwoFactorIsEnabled::class]);
 
         // PayFast posts its notifications without a CSRF token (ADR-33); PayFast::refusalReason checks them instead.
         $middleware->validateCsrfTokens(except: ['payfast/notify']);

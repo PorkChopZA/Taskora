@@ -19,7 +19,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'email', 'password', 'timezone'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -107,6 +107,31 @@ class User extends Authenticatable
     }
 
     /**
+     * Whether two-factor sign-in is on: set up and confirmed with a code (ADR-37).
+     */
+    public function hasTwoFactorEnabled(): bool
+    {
+        return $this->two_factor_secret !== null && $this->two_factor_confirmed_at !== null;
+    }
+
+    /**
+     * Whether the user must have two-factor sign-in on (ADR-37): platform administrators, administrators of any
+     * client, and members of a client that requires it.
+     */
+    public function mustUseTwoFactor(): bool
+    {
+        if ($this->is_platform_admin) {
+            return true;
+        }
+
+        return $this->memberships()
+            ->where(fn ($query) => $query
+                ->where('role', Role::Admin)
+                ->orWhereHas('client', fn ($client) => $client->where('requires_two_factor', true)))
+            ->exists();
+    }
+
+    /**
      * Whether the user may open the client's report (ADR-32): platform administrators, the client's
      * administrators, and members a client administrator listed for that report, when the plan includes it.
      */
@@ -146,6 +171,10 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_platform_admin' => 'boolean',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
+            'two_factor_last_used_step' => 'integer',
         ];
     }
 }

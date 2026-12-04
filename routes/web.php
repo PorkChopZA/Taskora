@@ -35,6 +35,7 @@ use App\Http\Controllers\Client\IncomingCardsController;
 use App\Http\Controllers\Client\InvitationController;
 use App\Http\Controllers\Client\LabelController;
 use App\Http\Controllers\Client\MemberController;
+use App\Http\Controllers\Client\MemberTwoFactorController;
 use App\Http\Controllers\Client\MyTasksController;
 use App\Http\Controllers\Client\PlanController;
 use App\Http\Controllers\Client\PlanKeepController;
@@ -51,6 +52,8 @@ use App\Http\Controllers\NewPasswordController;
 use App\Http\Controllers\PasswordResetLinkController;
 use App\Http\Controllers\PayFastNotificationController;
 use App\Http\Controllers\RegisteredUserController;
+use App\Http\Controllers\TwoFactorChallengeController;
+use App\Http\Controllers\TwoFactorController;
 use App\Http\Middleware\EnsureClientIsWritable;
 use App\Http\Middleware\SetCurrentClient;
 use Illuminate\Support\Facades\Route;
@@ -68,6 +71,10 @@ Route::middleware('guest')->group(function () {
     Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])->middleware('throttle:6,1')->name('password.email');
     Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
     Route::post('/reset-password', [NewPasswordController::class, 'store'])->middleware('throttle:6,1')->name('password.store');
+
+    // The second step of signing in (ADR-37). The controller limits wrong codes per user and IP.
+    Route::get('/two-factor-challenge', [TwoFactorChallengeController::class, 'create'])->name('two-factor.challenge');
+    Route::post('/two-factor-challenge', [TwoFactorChallengeController::class, 'store'])->middleware('throttle:20,1')->name('two-factor.challenge.store');
 });
 
 Route::middleware('auth')->group(function () {
@@ -78,6 +85,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/account', [AccountController::class, 'edit'])->name('account.edit');
     Route::put('/account', [AccountController::class, 'update'])->name('account.update');
     Route::put('/account/password', [AccountPasswordController::class, 'update'])->middleware('throttle:6,1')->name('account.password.update');
+
+    // Your own two-factor sign-in (ADR-37). EnsureTwoFactorIsEnabled keeps these open to users who must set it up.
+    Route::get('/account/two-factor', [TwoFactorController::class, 'show'])->name('account.two-factor.show');
+    Route::middleware('throttle:6,1')->group(function () {
+        Route::post('/account/two-factor', [TwoFactorController::class, 'store'])->name('account.two-factor.store');
+        Route::put('/account/two-factor', [TwoFactorController::class, 'confirm'])->name('account.two-factor.confirm');
+        Route::post('/account/two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('account.two-factor.recovery-codes');
+        Route::delete('/account/two-factor', [TwoFactorController::class, 'destroy'])->name('account.two-factor.destroy');
+    });
 });
 
 // Emailed invitation links (ADR-6): open to guests and signed-in users. Accepting is rate-limited.
@@ -220,6 +236,9 @@ Route::middleware(['auth', SetCurrentClient::class, EnsureClientIsWritable::clas
             Route::patch('/members/{membership}', [MemberController::class, 'update'])->name('members.update');
             Route::delete('/members/{membership}', [MemberController::class, 'destroy'])->name('members.destroy');
             Route::put('/members/{membership}/reports', [ReportViewerController::class, 'update'])->name('members.reports.update');
+            // Two-factor sign-in (ADR-37): require it of everyone, and reset a member's (gate reset-two-factor).
+            Route::put('/members/two-factor', [MemberTwoFactorController::class, 'update'])->name('members.two-factor.update');
+            Route::delete('/members/{membership}/two-factor', [MemberTwoFactorController::class, 'destroy'])->middleware('throttle:10,1')->name('members.two-factor.destroy');
 
             // The client's plan (ADR-33). Open while read-only (EnsureClientIsWritable), so the plan can be paid.
             Route::get('/plan', [PlanController::class, 'show'])->name('plan.show');

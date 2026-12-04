@@ -22,6 +22,7 @@ while IFS='=' read -r key value; do
         SLUG) SLUG="$value" ;;
         EMAIL) EMAIL="$value" ;;
         PASSWORD) PASSWORD="$value" ;;
+        TWO_FACTOR_SECRET) TWO_FACTOR_SECRET="$value" ;;
         BOARD_URL) BOARD_URL="$value" ;;
     esac
 done < <(docker compose exec -T -u www-data app php artisan i2wt:browser-fixture create)
@@ -30,7 +31,7 @@ echo "Fixture: $SLUG. Screenshots: $OUT_DIR"
 
 docker run --rm --network host --user "$(id -u):$(id -g)" \
     -e HOME=/tmp -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
-    -e BOARD_URL="$BOARD_URL" -e EMAIL="$EMAIL" -e PASSWORD="$PASSWORD" \
+    -e BOARD_URL="$BOARD_URL" -e EMAIL="$EMAIL" -e PASSWORD="$PASSWORD" -e TWO_FACTOR_SECRET="$TWO_FACTOR_SECRET" \
     -v "$PWD/tests/Browser":/scripts:ro -v "$OUT_DIR":/out -w /tmp "$IMAGE" \
     sh -c 'python -m pip install -q --disable-pip-version-check --target /tmp/pw playwright==1.49.0 2>/dev/null \
         && python -I -c "import sys; sys.path.insert(0, \"/tmp/pw\"); exec(compile(open(\"/scripts/drag_and_drop.py\").read(), \"drag_and_drop.py\", \"exec\"))"'
