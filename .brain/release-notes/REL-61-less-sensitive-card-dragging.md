@@ -17,7 +17,7 @@ On the board, a click on a card opens it even when the mouse moves a few pixels 
 - API clients or integrations: none.
 
 ## Validation
-Committed on branch feature/outside-comment-requests. In Chromium (Playwright, `tests/Browser/run.sh`) against throwaway fixture data: the new step "a click with a slight wobble opens the card, not a drag" failed with the old setting and passed with the new one, and all 68 steps passed with the fix. Not deployed yet.
+Committed on branch feature/outside-comment-requests as 45b1c74 and fast-forwarded into main on 2026-12-04 (main at ec63feb). Pushed to origin on 2026-12-04. In Chromium (Playwright, `tests/Browser/run.sh`) against throwaway fixture data: the new step "a click with a slight wobble opens the card, not a drag" failed with the old setting and passed with the new one, and all 68 steps passed with the fix. Not deployed yet.
 
 ## Customer release note (draft)
 **Opening cards is more reliable**

@@ -32,4 +32,4 @@ Option 1.
 
 ## Approval and evidence
 Approved by Charl on 2026-12-04 (Claude Code session: "I want the ability to enable external comments to be a feature to be turned on just like file uploads"). The defaults per plan follow file uploads, as that request asked.
-Implemented on branch feature/outside-comment-requests (not committed yet). Tests: tests/Feature/Client/CardCommentRequestControllerTest.php, tests/Feature/CommentRequestPageControllerTest.php, tests/Feature/Admin/PlanControllerTest.php.
+Implemented in commit c1056d1 (branch feature/outside-comment-requests, fast-forwarded into main; see REL-62). Tests: tests/Feature/Client/CardCommentRequestControllerTest.php, tests/Feature/CommentRequestPageControllerTest.php, tests/Feature/Admin/PlanControllerTest.php.

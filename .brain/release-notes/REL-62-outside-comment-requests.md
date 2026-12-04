@@ -24,7 +24,7 @@
 - API clients or integrations: none. The invitation email to the recipient is sent at once rather than queued, so the token never sits in the jobs table.
 
 ## Validation
-Committed on branch feature/outside-comment-requests. Full suite passed locally: 881 tests. New tests: `tests/Feature/Client/CardCommentRequestControllerTest.php`, `tests/Feature/CommentRequestPageControllerTest.php`; extended: `tests/Feature/Admin/PlanControllerTest.php`, `tests/Feature/LandingPageTest.php`, `tests/Feature/SetCurrentClientTest.php`. ADR-38 and ADR-39 were approved by Charl on 2026-12-04. Not checked in a real browser by a person, and no real email was sent (tests use a fake mailer). Not deployed yet.
+Committed on branch feature/outside-comment-requests as c1056d1 and fast-forwarded into main on 2026-12-04 (main at ec63feb). Pushed to origin on 2026-12-04. Full suite passed locally: 881 tests. New tests: `tests/Feature/Client/CardCommentRequestControllerTest.php`, `tests/Feature/CommentRequestPageControllerTest.php`; extended: `tests/Feature/Admin/PlanControllerTest.php`, `tests/Feature/LandingPageTest.php`, `tests/Feature/SetCurrentClientTest.php`. ADR-38 and ADR-39 were approved by Charl on 2026-12-04. Not checked in a real browser by a person, and no real email was sent (tests use a fake mailer). Not deployed yet.
 
 ## Customer release note (draft)
 **Get feedback from people outside your team**
