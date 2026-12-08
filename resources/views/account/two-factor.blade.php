@@ -89,20 +89,24 @@
                 </form>
             </x-card>
 
-            <x-card title="Turn off" icon="x-mark">
-                @if ($required)
-                    <p class="text-xs">You can't turn off two-factor authentication: your role or your organisation requires it.</p>
-                @else
-                    <form method="POST" action="{{ route('account.two-factor.destroy') }}" class="flex flex-col gap-4">
-                        @csrf
-                        @method('DELETE')
-                        <p class="text-xs">Signing in will need only your password. Your other devices will be signed out.</p>
-                        <x-form.field name="current_password" id="disable-current-password" bag="disable" label="Your password" type="password" autocomplete="current-password" required />
-                        <div>
-                            <x-button type="submit" class="text-danger">Turn off two-factor authentication</x-button>
-                        </div>
-                    </form>
-                @endif
+            <x-card title="Change or clear" icon="x-mark" data-two-factor-clear>
+                <form method="POST" action="{{ route('account.two-factor.destroy') }}" class="flex flex-col gap-4">
+                    @csrf
+                    @method('DELETE')
+                    <p class="text-xs">
+                        Clear two-factor authentication to move to a new phone or authenticator app. Your other devices will be signed out.
+                        @if ($required)
+                            <span class="font-medium text-ink">Your role or your organisation requires it, so you'll set up your app again straight away.</span>
+                        @else
+                            Signing in will need only your password until you set it up again.
+                        @endif
+                    </p>
+                    <x-form.field name="current_password" id="clear-current-password" bag="clear" label="Your password" type="password" autocomplete="current-password" required />
+                    <x-form.field name="two_factor_code" id="clear-two-factor-code" bag="clear" label="Code from the app, or a recovery code" autocomplete="one-time-code" maxlength="40" required />
+                    <div>
+                        <x-button type="submit" class="text-danger">Clear two-factor authentication</x-button>
+                    </div>
+                </form>
             </x-card>
         @endif
     </div>

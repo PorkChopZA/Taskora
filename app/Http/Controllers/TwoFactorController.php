@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Support\TwoFactor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Your own two-factor sign-in (ADR-37): set it up with an authenticator app, make new recovery codes, or turn it
- * off when nothing requires it. Starting setup, new codes and turning it off ask for your password again.
+ * Your own two-factor sign-in (ADR-37, ADR-40): set it up with an authenticator app, make new recovery codes, or
+ * clear it to move to a new app. Starting setup and new codes ask for your password again; clearing also asks for a
+ * code from the app or a recovery code.
  * EnsureTwoFactorIsEnabled sends users who must have it here until it is on.
  */
 class TwoFactorController extends Controller
@@ -84,26 +86,61 @@ class TwoFactorController extends Controller
     }
 
     /**
-     * Turn it off, or cancel a setup that wasn't finished. Refused when the user must have it.
+     * Clear it (ADR-40), or cancel a setup that wasn't finished. Clearing needs the password and a code from the
+     * app or a recovery code, so a stolen session and password can't swap in someone else's app. A user who must
+     * have it goes straight into setting up a new app; EnsureTwoFactorIsEnabled keeps them there until it is done.
      */
     public function destroy(Request $request, TwoFactor $twoFactor): RedirectResponse
     {
         $user = $request->user();
-        $wasOn = $user->hasTwoFactorEnabled();
 
-        if ($wasOn) {
-            $this->confirmPassword($request, 'disable');
+        if (! $user->hasTwoFactorEnabled()) {
+            $twoFactor->remove($user, $request->session()->getId());
 
-            if ($user->mustUseTwoFactor()) {
-                throw ValidationException::withMessages(['current_password' => 'You must keep two-factor authentication on: your role or your organisation requires it.'])->errorBag('disable');
-            }
+            return redirect()->route('account.two-factor.show')->with('status', 'Setup cancelled.');
         }
 
+        $this->confirmPassword($request, 'clear');
+        $this->confirmSecondFactor($request, $twoFactor, 'clear');
+
         $twoFactor->remove($user, $request->session()->getId());
+        Log::info('Two-factor authentication cleared by its user.', ['user_id' => $user->getKey()]);
+
+        if ($user->mustUseTwoFactor()) {
+            $twoFactor->begin($user);
+
+            return redirect()
+                ->route('account.two-factor.show')
+                ->with('status', 'Two-factor authentication is cleared and other devices have been signed out. Your role or your organisation requires it, so set up your authenticator app again to continue.');
+        }
 
         return redirect()
             ->route('account.two-factor.show')
-            ->with('status', $wasOn ? 'Two-factor authentication is off. Other devices have been signed out.' : 'Setup cancelled.');
+            ->with('status', 'Two-factor authentication is cleared and other devices have been signed out. You can set it up again at any time.');
+    }
+
+    /**
+     * A current code from the app, or one of the user's unused recovery codes (which is then used up).
+     *
+     * @throws ValidationException
+     */
+    private function confirmSecondFactor(Request $request, TwoFactor $twoFactor, string $errorBag): void
+    {
+        $validated = $request->validateWithBag($errorBag, ['two_factor_code' => ['required', 'string', 'max:40']], [
+            'two_factor_code.required' => 'Enter a code from your authenticator app, or one of your recovery codes.',
+        ]);
+
+        $code = trim($validated['two_factor_code']);
+        $isAppCode = preg_match('/^\d{6}$/', (string) preg_replace('/\s+/', '', $code)) === 1;
+        $passed = $isAppCode
+            ? $twoFactor->verifyCode($request->user(), $code)
+            : $twoFactor->useRecoveryCode($request->user(), $code);
+
+        if (! $passed) {
+            throw ValidationException::withMessages([
+                'two_factor_code' => $isAppCode ? 'That code is not right. Wait for a new one and try again.' : 'That recovery code is not right, or has been used.',
+            ])->errorBag($errorBag);
+        }
     }
 
     /**

@@ -2,7 +2,7 @@
 
 - Created: 2026-12-04 09:00 Africa/Johannesburg
 - Author: Charl (recorded with Claude Code)
-- Status: Accepted
+- Status: Accepted (partly superseded by ADR-40: users who must have 2FA may now clear it and set it up again)
 - Supersedes: None
 
 ## Context
