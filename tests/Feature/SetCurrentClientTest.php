@@ -55,6 +55,7 @@ class SetCurrentClientTest extends TestCase
             'remove board access' => ['delete', 'client.boards.members.destroy'],
             'add swimlane' => ['post', 'client.boards.swimlanes.store'],
             'rename swimlane' => ['patch', 'client.boards.swimlanes.update'],
+            'swimlane colours' => ['put', 'client.boards.swimlane-colours.update'],
             'move swimlane' => ['patch', 'client.boards.swimlanes.move'],
             'archive swimlane' => ['post', 'client.boards.swimlanes.archive'],
             'restore swimlane' => ['delete', 'client.boards.swimlanes.restore'],

@@ -313,9 +313,9 @@ class BoardControllerTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('client.boards.edit', [$this->client, $board]))->assertOk();
 
         $this->assertSame([
-            'tabs' => ['Board details', 'Board administrators', 'Board access', 'Labels'],
+            'tabs' => ['Board details', 'Board administrators', 'Board access', 'Labels', 'Swimlanes'],
             'selected' => 'Board details',
-            'panels' => ['details', 'admins', 'access', 'labels'],
+            'panels' => ['details', 'admins', 'access', 'labels', 'swimlanes'],
         ], $this->settingsTabs($response->getContent()));
     }
 
@@ -328,6 +328,10 @@ class BoardControllerTest extends TestCase
         $labels = $this->actingAs($this->admin)->from($page)->followingRedirects()
             ->post(route('client.boards.labels.store', [$this->client, $board]), ['name' => '', 'colour' => 'red']);
         $this->assertSame('Labels', $this->settingsTabs($labels->getContent())['selected']);
+
+        $swimlaneColours = $this->actingAs($this->admin)->from($page)->followingRedirects()
+            ->put(route('client.boards.swimlane-colours.update', [$this->client, $board]), ['colours' => ['x' => 'pink']]);
+        $this->assertSame('Swimlanes', $this->settingsTabs($swimlaneColours->getContent())['selected']);
 
         $access = $this->actingAs($this->admin)->from($page)->followingRedirects()
             ->post(route('client.boards.members.store', [$this->client, $board]), ['user_id' => $outsider->id]);

@@ -8,7 +8,7 @@
     @endif
 
     {{--
-        Settings in tabs (ADR-4's <x-tabs>). Redirects after a change go to #admins, #access or #labels, and
+        Settings in tabs (ADR-4's <x-tabs>). Redirects after a change go to #admins, #access, #labels or #swimlanes, and
         resources/js/app.js opens the tab holding that address. A form sent back with errors opens its own tab.
     --}}
     @php
@@ -16,8 +16,10 @@
         $settingsTabs = ['Board details', 'Board administrators', 'Board access'];
         if ($canManageLabels) {
             $settingsTabs[] = 'Labels';
+            $settingsTabs[] = 'Swimlanes';
         }
         $selectedTab = match (true) {
+            $canManageLabels && $errors->swimlaneColours->any() => 4,
             $canManageLabels && $errors->label->any() => 3,
             $errors->has('member_id') => 2,
             $errors->has('user_id') => 1,
@@ -245,6 +247,58 @@
                     </form>
                     @if ($errors->label->any())
                         <p class="mt-2 text-xs text-danger">{{ $errors->label->first() }}</p>
+                    @endif
+                </x-card>
+            </x-tab-panel>
+
+            <x-tab-panel id="board-settings" :index="4" :selected="$selectedTab" class="outline-none">
+                <x-card id="swimlanes" title="Swimlanes" icon="paint-brush">
+                    <p class="mb-4 text-xs">Give a swimlane's header a colour so it stands out on the board. Default keeps the plain header.</p>
+
+                    @php($activeSwimlanes = $swimlanes->reject(fn ($swimlane): bool => $swimlane->isArchived()))
+                    @if ($activeSwimlanes->isEmpty())
+                        <p class="text-sm">This board has no swimlanes.</p>
+                    @else
+                        <form method="POST" action="{{ route('client.boards.swimlane-colours.update', ['board' => $board]) }}" class="flex flex-col gap-4">
+                            @csrf
+                            @method('PUT')
+                            <ul class="flex flex-col divide-y divide-line">
+                                @foreach ($activeSwimlanes as $swimlane)
+                                    @php($selectedLaneColour = old("colours.{$swimlane->id}", $swimlane->colour?->value) ?? '')
+                                    <li class="py-3 first:pt-0 last:pb-0">
+                                        <fieldset>
+                                            <legend class="mb-1.5 flex items-center gap-2 text-sm text-ink">
+                                                <span @class(['rounded-md px-2 py-0.5 font-medium', $swimlane->colour?->chipClasses() ?? 'bg-surface-muted'])>{{ $swimlane->name }}</span>
+                                            </legend>
+                                            <div class="flex flex-wrap gap-2">
+                                                <label class="cursor-pointer" title="Default">
+                                                    <input type="radio" name="colours[{{ $swimlane->id }}]" value="" class="peer sr-only" @checked($selectedLaneColour === '')>
+                                                    <span class="flex size-8 items-center justify-center rounded-full ring-offset-2 peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40">
+                                                        <span class="size-6 rounded-full border border-line bg-surface-muted" aria-hidden="true"></span>
+                                                        <span class="sr-only">Default</span>
+                                                    </span>
+                                                </label>
+                                                @foreach ($colours as $colour)
+                                                    <label class="cursor-pointer" title="{{ $colour->label() }}">
+                                                        <input type="radio" name="colours[{{ $swimlane->id }}]" value="{{ $colour->value }}" class="peer sr-only" @checked($selectedLaneColour === $colour->value)>
+                                                        <span class="flex size-8 items-center justify-center rounded-full ring-offset-2 peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40">
+                                                            <span class="size-6 rounded-full {{ $colour->swatchClasses() }}" aria-hidden="true"></span>
+                                                            <span class="sr-only">{{ $colour->label() }}</span>
+                                                        </span>
+                                                    </label>
+                                                @endforeach
+                                            </div>
+                                        </fieldset>
+                                    </li>
+                                @endforeach
+                            </ul>
+                            @if ($errors->swimlaneColours->any())
+                                <p class="text-xs text-danger">{{ $errors->swimlaneColours->first() }}</p>
+                            @endif
+                            <div>
+                                <x-button type="submit" variant="primary">Save colours</x-button>
+                            </div>
+                        </form>
                     @endif
                 </x-card>
             </x-tab-panel>

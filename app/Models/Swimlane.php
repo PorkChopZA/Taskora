@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\LabelColour;
 use App\Models\Concerns\BelongsToClient;
 use App\Models\Concerns\HasPosition;
 use Database\Factories\SwimlaneFactory;
@@ -14,9 +15,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A column on a board, like a Trello list (ADR-7, plan Q1). Ordered left to right by position.
+ * A column on a board, like a Trello list (ADR-7, plan Q1). Ordered left to right by position. Its header can
+ * have one of the label colours, set in Board settings; null is the plain header.
  */
-#[Fillable(['name'])]
+#[Fillable(['name', 'colour'])]
 class Swimlane extends Model
 {
     /** @use HasFactory<SwimlaneFactory> */
@@ -44,6 +46,7 @@ class Swimlane extends Model
         return [
             'position' => 'integer',
             'archived_at' => 'datetime',
+            'colour' => LabelColour::class,
         ];
     }
 

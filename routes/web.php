@@ -44,6 +44,7 @@ use App\Http\Controllers\Client\ReportController;
 use App\Http\Controllers\Client\ReportViewerController;
 use App\Http\Controllers\Client\SupportTicketController;
 use App\Http\Controllers\Client\SwimlaneArchiveController;
+use App\Http\Controllers\Client\SwimlaneColourController;
 use App\Http\Controllers\Client\SwimlaneController;
 use App\Http\Controllers\Client\SwimlaneMoveController;
 use App\Http\Controllers\CommentRequestPageController;
@@ -191,6 +192,7 @@ Route::middleware(['auth', SetCurrentClient::class, EnsureClientIsWritable::clas
         // BoardPolicy::manageStructure (ADR-17); other card changes need updateContents. Neither on archived boards.
         Route::post('/boards/{board}/swimlanes', [SwimlaneController::class, 'store'])->name('boards.swimlanes.store');
         Route::patch('/boards/{board}/swimlanes/{swimlane}', [SwimlaneController::class, 'update'])->name('boards.swimlanes.update');
+        Route::put('/boards/{board}/swimlane-colours', SwimlaneColourController::class)->name('boards.swimlane-colours.update');
         Route::patch('/boards/{board}/swimlanes/{swimlane}/move', SwimlaneMoveController::class)->name('boards.swimlanes.move');
         Route::post('/boards/{board}/swimlanes/{swimlane}/archive', [SwimlaneArchiveController::class, 'store'])->name('boards.swimlanes.archive');
         Route::delete('/boards/{board}/swimlanes/{swimlane}/archive', [SwimlaneArchiveController::class, 'destroy'])->name('boards.swimlanes.restore');

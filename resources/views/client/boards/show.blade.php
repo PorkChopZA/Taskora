@@ -144,7 +144,10 @@
                 >
                     {{-- Double-click the header, or use the toggle, to collapse the swimlane to a narrow strip. Each viewer's
                          choice is remembered in their browser (resources/js/app.js). --}}
-                    <div class="flex items-center gap-2 px-3 pt-3 pb-2 group-data-collapsed/lane:flex-col group-data-collapsed/lane:px-0 group-data-collapsed/lane:py-3" data-swimlane-header>
+                    <div @class([
+                        'flex items-center gap-2 px-3 pt-3 pb-2 group-data-collapsed/lane:flex-col group-data-collapsed/lane:px-0 group-data-collapsed/lane:py-3',
+                        'mb-2 rounded-t-card group-data-collapsed/lane:mb-0 group-data-collapsed/lane:rounded-card '.$swimlane->colour?->chipClasses() => $swimlane->colour !== null,
+                    ]) data-swimlane-header>
                         <button
                             type="button"
                             class="sr-only flex size-5 shrink-0 items-center justify-center rounded-full hover:bg-white focus:not-sr-only group-data-collapsed/lane:not-sr-only"
@@ -158,7 +161,7 @@
                             <span class="sr-only" data-swimlane-toggle-label>Collapse {{ $swimlane->name }}</span>
                         </button>
                         <h2
-                            @class(['min-w-0 grow truncate text-sm font-medium text-ink select-none group-data-collapsed/lane:grow-0 group-data-collapsed/lane:[writing-mode:vertical-rl]', 'cursor-grab active:cursor-grabbing' => $canManage])
+                            @class(['min-w-0 grow truncate text-sm font-medium select-none group-data-collapsed/lane:grow-0 group-data-collapsed/lane:[writing-mode:vertical-rl]', 'text-ink' => $swimlane->colour === null, 'cursor-grab active:cursor-grabbing' => $canManage])
                             @if ($canManage) data-swimlane-handle title="Drag to move {{ $swimlane->name }}" @endif
                             data-swimlane-name
                         >{{ $swimlane->name }}</h2>
