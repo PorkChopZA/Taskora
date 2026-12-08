@@ -39,3 +39,4 @@ Users can move to a new phone or authenticator app without an administrator. Req
 
 ## Approval and evidence
 Approved by Charl on 2026-12-08 (Claude Code session, answer "Password + 2FA code").
+Implemented in commit 1e2a434 (branch feature/clear-own-two-factor, fast-forwarded into main, see REL-64). Tests: tests/Feature/TwoFactorControllerTest.php.

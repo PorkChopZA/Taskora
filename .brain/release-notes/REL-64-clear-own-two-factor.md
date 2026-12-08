@@ -17,7 +17,7 @@ On **Account → Two-factor authentication**, the "Turn off" box is now **"Chang
 - API clients or integrations: none.
 
 ## Validation
-Committed on branch feature/clear-own-two-factor as 1e2a434. Full suite passed locally before the commit: 886 tests, including the new clear tests in `tests/Feature/TwoFactorControllerTest.php`. Not checked in a real browser. Not deployed yet.
+Committed on branch feature/clear-own-two-factor as 1e2a434 and fast-forwarded into main on 2026-12-08 (main at caaf458). Pushed to origin on 2026-12-08. Full suite passed locally before the commit: 886 tests, including the new clear tests in `tests/Feature/TwoFactorControllerTest.php`. Not checked in a real browser. Not deployed yet.
 
 ## Customer release note (draft)
 **Move two-factor sign-in to a new phone**
